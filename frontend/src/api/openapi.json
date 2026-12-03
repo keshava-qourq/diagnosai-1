@@ -1,0 +1,908 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DiagnosAI",
+    "description": "PRD: Diagnostic Odyssey Copilot \u2014 axSpA Proof of Concept",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Login",
+        "operationId": "login_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Me",
+        "operationId": "me_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUser"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign In",
+        "description": "Sign in to a seeded account; an unknown email and a wrong password are refused alike.",
+        "operationId": "sign_in_api_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access refused."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Set Password",
+        "description": "Set a new password; required while the account holds the placeholder.",
+        "operationId": "set_password_api_auth_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetPasswordResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first."
+          },
+          "403": {
+            "description": "The current password is not correct."
+          },
+          "422": {
+            "description": "The new password is not acceptable."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign Out",
+        "description": "Revoke the current session immediately so any later request with its token is refused.",
+        "operationId": "sign_out_api_auth_logout_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignOutResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Current Account",
+        "description": "The current account and role, refreshing session activity.",
+        "operationId": "current_account_api_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/ingest/bundles": {
+      "post": {
+        "tags": [
+          "Ingest"
+        ],
+        "summary": "Load Bundles",
+        "description": "Load one or more synthetic FHIR R4 bundle files, one report per file.",
+        "operationId": "load_bundles_api_ingest_bundles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BundleLoadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BundleLoadReport"
+                  },
+                  "type": "array",
+                  "title": "Response Load Bundles Api Ingest Bundles Post"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No bundle file was found for one of the supplied keys."
+          },
+          "422": {
+            "description": "The bundle file is not a parseable FHIR R4 bundle."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/ingest/runs": {
+      "get": {
+        "tags": [
+          "Ingest"
+        ],
+        "summary": "List Ingest Runs",
+        "description": "The ingest run log with counts, failures and elapsed time per run.",
+        "operationId": "list_ingest_runs_api_ingest_runs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IngestRunRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Ingest Runs Api Ingest Runs Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/patients/{patient_id}/links": {
+      "post": {
+        "tags": [
+          "Links"
+        ],
+        "summary": "Issue Link",
+        "description": "Issue a high-entropy invite or share link for one patient; the token is shown once.",
+        "operationId": "issue_link_api_patients__patient_id__links_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIssueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkIssueResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first."
+          },
+          "404": {
+            "description": "No patient was found for this identifier."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/links/{link_id}": {
+      "delete": {
+        "tags": [
+          "Links"
+        ],
+        "summary": "Revoke Link",
+        "description": "Revoke a link so opening it returns no patient data and says it is no longer valid.",
+        "operationId": "revoke_link_api_links__link_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Link Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkRevokeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first."
+          },
+          "404": {
+            "description": "No link was found for this identifier."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "description": "Liveness probe, and the only route here that is not a stub.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccountRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "passwordChangeRequired": {
+            "type": "boolean",
+            "title": "Passwordchangerequired"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "role",
+          "passwordChangeRequired"
+        ],
+        "title": "AccountRead",
+        "description": "The signed-in account and its role, for the interface to display."
+      },
+      "BundleLoadReport": {
+        "properties": {
+          "ingestRunId": {
+            "type": "string",
+            "title": "Ingestrunid"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "countsByType": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Countsbytype"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedResource"
+            },
+            "type": "array",
+            "title": "Skipped"
+          },
+          "replaced": {
+            "type": "boolean",
+            "title": "Replaced"
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "title": "Elapsedms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ingestRunId",
+          "patientId",
+          "countsByType",
+          "skipped",
+          "replaced",
+          "elapsedMs"
+        ],
+        "title": "BundleLoadReport",
+        "description": "The outcome of loading one or more bundle files.\n\n`counts_by_type` reports how many of each of the eight used resource types were stored\nper the patient identifier; `skipped` lists each skipped or rejected resource;\n`replaced` says whether an already loaded record set was replaced (AC-003)."
+      },
+      "BundleLoadRequest": {
+        "properties": {
+          "s3Keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "S3Keys"
+          },
+          "datasetVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasetversion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "s3Keys"
+        ],
+        "title": "BundleLoadRequest",
+        "description": "Which supplied synthetic FHIR R4 bundle files to load.\n\nThe files are read from object storage by their keys, so one or more keys and the\ndataset version they belong to are all the load needs to begin."
+      },
+      "CurrentUser": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "role"
+        ],
+        "title": "CurrentUser"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "IngestRunRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "sourceFile": {
+            "type": "string",
+            "title": "Sourcefile"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "countsByType": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Countsbytype"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedResource"
+            },
+            "type": "array",
+            "title": "Failures"
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "title": "Elapsedms"
+          },
+          "ingestToSummaryMs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingesttosummaryms"
+          },
+          "startedAt": {
+            "type": "string",
+            "title": "Startedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "sourceFile",
+          "status",
+          "countsByType",
+          "failures",
+          "elapsedMs",
+          "startedAt"
+        ],
+        "title": "IngestRunRead",
+        "description": "One entry of the ingest run log."
+      },
+      "LinkIssueRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "expiresInHours": {
+            "type": "integer",
+            "title": "Expiresinhours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "expiresInHours"
+        ],
+        "title": "LinkIssueRequest",
+        "description": "Which kind of link to issue (\"invite\" or \"share\") and how long it stays valid."
+      },
+      "LinkIssueResponse": {
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "title": "Linkid"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "expiresAt": {
+            "type": "string",
+            "title": "Expiresat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "linkId",
+          "patientId",
+          "kind",
+          "token",
+          "expiresAt"
+        ],
+        "title": "LinkIssueResponse",
+        "description": "The issued link. `token` is the plaintext, returned this once; only its hash is stored."
+      },
+      "LinkRevokeResponse": {
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "title": "Linkid"
+          },
+          "revoked": {
+            "type": "boolean",
+            "title": "Revoked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "linkId",
+          "revoked"
+        ],
+        "title": "LinkRevokeResponse",
+        "description": "Confirmation that the link is revoked and no longer returns patient data."
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest"
+      },
+      "LoginResponse": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "LoginResponse"
+      },
+      "SetPasswordRequest": {
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "title": "Currentpassword"
+          },
+          "newPassword": {
+            "type": "string",
+            "title": "Newpassword"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "title": "SetPasswordRequest",
+        "description": "The current password (the placeholder on first sign-in) and the new one."
+      },
+      "SetPasswordResponse": {
+        "properties": {
+          "passwordChangeRequired": {
+            "type": "boolean",
+            "title": "Passwordchangerequired"
+          }
+        },
+        "type": "object",
+        "required": [
+          "passwordChangeRequired"
+        ],
+        "title": "SetPasswordResponse",
+        "description": "Confirmation that the new password is stored."
+      },
+      "SignInRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "SignInRequest",
+        "description": "Email and password of a seeded account."
+      },
+      "SignInResponse": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "passwordChangeRequired": {
+            "type": "boolean",
+            "title": "Passwordchangerequired"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "role",
+          "passwordChangeRequired"
+        ],
+        "title": "SignInResponse",
+        "description": "The opaque session token, with what the interface needs to route the user.\n\n`password_change_required` is true while the account holds the placeholder password."
+      },
+      "SignOutResponse": {
+        "properties": {
+          "signedOut": {
+            "type": "boolean",
+            "title": "Signedout"
+          }
+        },
+        "type": "object",
+        "required": [
+          "signedOut"
+        ],
+        "title": "SignOutResponse",
+        "description": "Confirmation that the current session is ended and its token no longer works."
+      },
+      "SkippedResource": {
+        "properties": {
+          "resourceType": {
+            "type": "string",
+            "title": "Resourcetype"
+          },
+          "identifier": {
+            "type": "string",
+            "title": "Identifier"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resourceType",
+          "identifier",
+          "reason"
+        ],
+        "title": "SkippedResource",
+        "description": "A resource the load did not store: an unused type or one that failed validation.\n\nCarries the resource's identifier and the reason so the operator can see what was\nleft out without the whole file aborting (AC-002)."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

@@ -1,0 +1,93 @@
+"""The error codes the API's endpoints return.
+
+One constant per error an endpoint can raise, each carrying the HTTP status and a short
+message. A route declares these in its `responses` so the generated client and the tests
+know every failure the endpoint can return before a handler exists.
+"""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class ApiError:
+    """An error an endpoint returns: an HTTP status and a short, fixed message."""
+
+    status: int
+    code: str
+    message: str
+
+
+# POST /api/auth/login (the same refusal for an unknown email and a wrong password)
+ACCESS_REFUSED = ApiError(
+    status=401,
+    code="access_refused",
+    message="Access refused.",
+)
+
+# GET /api/auth/me, POST /api/auth/password, POST /api/auth/logout
+# (also any request whose session was signed out, idle past the inactivity period, or
+# belongs to a deactivated account)
+NOT_SIGNED_IN = ApiError(
+    status=401,
+    code="not_signed_in",
+    message="Sign in first.",
+)
+
+# POST /api/auth/password
+CURRENT_PASSWORD_INCORRECT = ApiError(
+    status=403,
+    code="current_password_incorrect",
+    message="The current password is not correct.",
+)
+NEW_PASSWORD_NOT_ACCEPTED = ApiError(
+    status=422,
+    code="new_password_not_accepted",
+    message="The new password is not acceptable.",
+)
+
+# Any route that returns patient data
+PASSWORD_CHANGE_REQUIRED = ApiError(
+    status=403,
+    code="password_change_required",
+    message="Set a new password before continuing.",
+)
+
+# Any route whose view the signed-in role does not allow (also by direct address)
+ROLE_NOT_ALLOWED = ApiError(
+    status=403,
+    code="role_not_allowed",
+    message="Your role does not allow this view.",
+)
+
+# POST /api/patients/{patient_id}/links
+PATIENT_NOT_FOUND = ApiError(
+    status=404,
+    code="patient_not_found",
+    message="No patient was found for this identifier.",
+)
+
+# DELETE /api/links/{link_id}
+LINK_NOT_FOUND = ApiError(
+    status=404,
+    code="link_not_found",
+    message="No link was found for this identifier.",
+)
+
+# Opening a link that is revoked, expired or whose token is altered
+LINK_NO_LONGER_VALID = ApiError(
+    status=410,
+    code="link_no_longer_valid",
+    message="This link is no longer valid.",
+)
+
+# POST /api/ingest/bundles
+BUNDLE_FILE_NOT_FOUND = ApiError(
+    status=404,
+    code="bundle_file_not_found",
+    message="No bundle file was found for one of the supplied keys.",
+)
+BUNDLE_NOT_PARSEABLE = ApiError(
+    status=422,
+    code="bundle_not_parseable",
+    message="The bundle file is not a parseable FHIR R4 bundle.",
+)

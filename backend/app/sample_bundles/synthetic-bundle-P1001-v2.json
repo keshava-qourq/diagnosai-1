@@ -1,0 +1,24 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-1001", "name": [{"given": ["Jane"], "family": "Doe"}], "birthDate": "1984-02-14"}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-101", "status": "finished", "class": {"code": "AMB"}, "subject": {"reference": "Patient/P-1001"}, "period": {"start": "2021-01-10T09:00:00Z"}}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-102", "status": "finished", "class": {"code": "AMB"}, "subject": {"reference": "Patient/P-1001"}, "period": {"start": "2021-06-02T09:00:00Z"}}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-103", "status": "finished", "class": {"code": "AMB"}, "subject": {"reference": "Patient/P-1001"}, "period": {"start": "2022-02-21T09:00:00Z"}}},
+    {"resource": {"resourceType": "Condition", "id": "cond-101", "code": {"text": "Chronic low back pain"}, "subject": {"reference": "Patient/P-1001"}, "onsetDateTime": "2020-09-01"}},
+    {"resource": {"resourceType": "Condition", "id": "cond-102", "code": {"text": "Morning stiffness"}, "subject": {"reference": "Patient/P-1001"}, "onsetDateTime": "2021-03-15"}},
+    {"resource": {"resourceType": "Observation", "id": "obs-101", "status": "final", "code": {"text": "C-reactive protein"}, "subject": {"reference": "Patient/P-1001"}, "effectiveDateTime": "2021-01-10", "valueQuantity": {"value": 9.2, "unit": "mg/L"}}},
+    {"resource": {"resourceType": "Observation", "id": "obs-102", "status": "final", "code": {"text": "Erythrocyte sedimentation rate"}, "subject": {"reference": "Patient/P-1001"}, "effectiveDateTime": "2021-01-10", "valueQuantity": {"value": 28, "unit": "mm/h"}}},
+    {"resource": {"resourceType": "Observation", "id": "obs-103", "status": "final", "code": {"text": "HLA-B27"}, "subject": {"reference": "Patient/P-1001"}, "effectiveDateTime": "2021-06-02", "valueString": "Positive"}},
+    {"resource": {"resourceType": "Observation", "id": "obs-104", "status": "final", "code": {"text": "Hemoglobin"}, "subject": {"reference": "Patient/P-1001"}, "effectiveDateTime": "2022-02-21", "valueQuantity": {"value": 13.1, "unit": "g/dL"}}},
+    {"resource": {"resourceType": "Observation", "id": "obs-105", "status": "final", "code": {"text": "Pain score"}, "subject": {"reference": "Patient/P-1001"}, "effectiveDateTime": "2022-02-21", "valueQuantity": {"value": 6, "unit": "points"}}},
+    {"resource": {"resourceType": "MedicationRequest", "id": "med-101", "status": "active", "intent": "order", "medicationCodeableConcept": {"text": "Naproxen"}, "subject": {"reference": "Patient/P-1001"}, "authoredOn": "2021-01-10"}},
+    {"resource": {"resourceType": "MedicationRequest", "id": "med-102", "status": "completed", "intent": "order", "medicationCodeableConcept": {"text": "Physiotherapy referral"}, "subject": {"reference": "Patient/P-1001"}, "authoredOn": "2021-06-02"}},
+    {"resource": {"resourceType": "Procedure", "id": "proc-101", "status": "completed", "code": {"text": "Sacroiliac joint injection"}, "subject": {"reference": "Patient/P-1001"}, "performedDateTime": "2021-09-14"}},
+    {"resource": {"resourceType": "DiagnosticReport", "id": "dr-101", "status": "final", "code": {"text": "Pelvis X-ray"}, "subject": {"reference": "Patient/P-1001"}, "effectiveDateTime": "2021-02-01"}},
+    {"resource": {"resourceType": "DiagnosticReport", "id": "dr-102", "status": "final", "code": {"text": "Sacroiliac MRI"}, "subject": {"reference": "Patient/P-1001"}, "effectiveDateTime": "2022-03-01"}},
+    {"resource": {"resourceType": "DocumentReference", "id": "doc-101", "status": "current", "subject": {"reference": "Patient/P-1001"}, "description": "Primary care letter", "content": [{"attachment": {"contentType": "text/plain"}}]}},
+    {"resource": {"resourceType": "DocumentReference", "id": "doc-102", "status": "current", "subject": {"reference": "Patient/P-1001"}, "description": "Rheumatology note", "content": [{"attachment": {"contentType": "text/plain"}}]}}
+  ]
+}

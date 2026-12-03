@@ -1,0 +1,276 @@
+"""Ingest service: parse a FHIR R4 bundle, store its resources and report the outcome.
+
+Stores only the eight resource types the application uses (RESOURCE_TYPES), skips every
+other type and every resource that fails FHIR R4 structural validation, and never aborts
+the whole file for one bad resource (AC-002). A resource already stored for its patient is
+updated in place rather than duplicated, keyed by (patient, resource type, FHIR id), so
+loading the same file twice reports the content as replaced rather than doubled (AC-003).
+"""
+
+import json
+import os
+import time
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+from fhir.resources.R4B import get_fhir_model_class
+from pydantic import ValidationError
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import FhirResource, Patient
+
+# The eight resource types the application stores (AC-001). Anything else in a bundle
+# is skipped, not rejected: the file still loads (AC-002).
+RESOURCE_TYPES = (
+    "Patient",
+    "Encounter",
+    "Condition",
+    "Observation",
+    "MedicationRequest",
+    "Procedure",
+    "DiagnosticReport",
+    "DocumentReference",
+)
+
+_DATE_FIELDS = (
+    "effectiveDateTime",
+    "onsetDateTime",
+    "recordedDate",
+    "authoredOn",
+    "performedDateTime",
+    "date",
+)
+
+# The local stand-in for the bucket the architecture names
+# (docs/sdlc/architecture/adr/file-storage.md). A deployment points this at a mount or
+# volume that holds the supplied synthetic bundle files; nothing else in this service
+# changes if that storage later becomes a real S3 client.
+BUNDLE_STORAGE_DIR = os.getenv("BUNDLE_STORAGE_DIR", "./data/bundles")
+
+# The synthetic bundle files that ship with the application. A key not found in
+# BUNDLE_STORAGE_DIR is looked for here, so a fresh deployment can load them at once.
+SAMPLE_BUNDLE_DIR = Path(__file__).resolve().parent / "sample_bundles"
+
+
+class BundleNotFound(Exception):
+    """No bundle file exists for the given storage key."""
+
+
+class BundleNotParseable(Exception):
+    """The file is not a parseable FHIR R4 bundle, or names no storable patient."""
+
+
+@dataclass
+class SkippedEntry:
+    resource_type: str
+    identifier: str
+    reason: str
+
+
+@dataclass
+class LoadOutcome:
+    patient_id: str
+    counts_by_type: dict[str, int]
+    skipped: list[SkippedEntry]
+    replaced: bool
+    elapsed_ms: int
+    dataset_patient_id: str = ""
+
+
+def read_bundle_file(s3_key: str) -> bytes:
+    """The raw bytes of a supplied bundle file, by its storage key."""
+    if not s3_key or ".." in Path(s3_key).parts or Path(s3_key).is_absolute():
+        raise BundleNotFound(s3_key)
+    for folder in (Path(BUNDLE_STORAGE_DIR), SAMPLE_BUNDLE_DIR):
+        try:
+            return (folder / s3_key).read_bytes()
+        except OSError:
+            continue
+    raise BundleNotFound(s3_key)
+
+
+def _as_date(value: Any) -> date | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        return datetime.fromisoformat(value[:10]).date()
+    except ValueError:
+        return None
+
+
+def _resource_effective_date(raw: dict[str, Any]) -> date | None:
+    for field_name in _DATE_FIELDS:
+        if field_name in raw:
+            parsed = _as_date(raw[field_name])
+            if parsed is not None:
+                return parsed
+    period = raw.get("period")
+    if isinstance(period, dict):
+        return _as_date(period.get("start"))
+    return None
+
+
+def _patient_fields(raw: dict[str, Any]) -> tuple[str | None, date | None]:
+    names = raw.get("name")
+    display_name = None
+    if isinstance(names, list) and names:
+        first = names[0]
+        if isinstance(first, dict):
+            given = " ".join(first.get("given", []) or [])
+            family = first.get("family", "") or ""
+            display_name = " ".join(part for part in (given, family) if part) or None
+    return display_name, _as_date(raw.get("birthDate"))
+
+
+def _validate_structurally(resource_type: str, resource_raw: dict[str, Any]) -> str | None:
+    """None when the resource passes FHIR R4 structural validation, else the reason."""
+    try:
+        model_cls = get_fhir_model_class(resource_type)
+        model_cls.model_validate(resource_raw)
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        where = ".".join(str(part) for part in first.get("loc", ())) or resource_type
+        return f"failed FHIR R4 structural validation at {where}: {first['msg']}"
+    return None
+
+
+def load_bundle(
+    session: Session,
+    *,
+    raw: bytes,
+    source_file: str,
+    dataset_version: str | None = None,
+) -> LoadOutcome:
+    """Parse one bundle file and store its eight used resource types for its patient."""
+    started = time.monotonic()
+    try:
+        document = json.loads(raw)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise BundleNotParseable("the file is not valid JSON") from exc
+    if not isinstance(document, dict) or document.get("resourceType") != "Bundle":
+        raise BundleNotParseable("the file is not a FHIR Bundle")
+    entries = document.get("entry")
+    if not isinstance(entries, list):
+        entries = []
+
+    skipped: list[SkippedEntry] = []
+    accepted: list[dict[str, Any]] = []
+    patient_raw: dict[str, Any] | None = None
+
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        resource_raw = entry.get("resource")
+        if not isinstance(resource_raw, dict):
+            continue
+        resource_type = resource_raw.get("resourceType") or ""
+        identifier = str(resource_raw.get("id") or "<missing id>")
+        if resource_type not in RESOURCE_TYPES:
+            skipped.append(
+                SkippedEntry(
+                    resource_type=resource_type or "<unknown>",
+                    identifier=identifier,
+                    reason="resource type is not used: it is not one the application uses",
+                )
+            )
+            continue
+        reason = _validate_structurally(resource_type, resource_raw)
+        if reason is not None:
+            skipped.append(
+                SkippedEntry(resource_type=resource_type, identifier=identifier, reason=reason)
+            )
+            continue
+        if resource_type == "Patient" and patient_raw is None:
+            patient_raw = resource_raw
+        accepted.append(resource_raw)
+
+    if patient_raw is None and not accepted and skipped:
+        # Nothing in the file is usable: store nothing, but report each skipped resource.
+        return LoadOutcome(
+            patient_id="",
+            counts_by_type={},
+            skipped=skipped,
+            replaced=False,
+            elapsed_ms=int((time.monotonic() - started) * 1000),
+        )
+
+    if patient_raw is None:
+        raise BundleNotParseable("the bundle has no valid Patient resource to store against")
+
+    dataset_patient_id = str(patient_raw["id"])
+    display_name, birth_date = _patient_fields(patient_raw)
+
+    existing_patient = session.scalars(
+        select(Patient).where(Patient.dataset_patient_id == dataset_patient_id)
+    ).first()
+    replaced = existing_patient is not None and (
+        session.scalars(
+            select(FhirResource.id).where(FhirResource.patient_id == existing_patient.id)
+        ).first()
+        is not None
+    )
+
+    if existing_patient is None:
+        patient = Patient(
+            id=str(uuid4()),
+            dataset_patient_id=dataset_patient_id,
+            display_name=display_name,
+            birth_date=birth_date,
+            dataset_version=dataset_version,
+            is_synthetic=True,
+        )
+        session.add(patient)
+        session.flush()
+    else:
+        patient = existing_patient
+        patient.display_name = display_name
+        patient.birth_date = birth_date
+        if dataset_version:
+            patient.dataset_version = dataset_version
+
+    counts_by_type: dict[str, int] = {}
+    now = datetime.now(UTC)
+    for resource_raw in accepted:
+        resource_type = str(resource_raw["resourceType"])
+        resource_fhir_id = str(resource_raw["id"])
+        existing = session.scalars(
+            select(FhirResource).where(
+                FhirResource.patient_id == patient.id,
+                FhirResource.resource_type == resource_type,
+                FhirResource.resource_fhir_id == resource_fhir_id,
+            )
+        ).first()
+        if existing is None:
+            session.add(
+                FhirResource(
+                    id=str(uuid4()),
+                    patient_id=patient.id,
+                    resource_type=resource_type,
+                    resource_fhir_id=resource_fhir_id,
+                    effective_date=_resource_effective_date(resource_raw),
+                    resource=resource_raw,
+                    source_file=source_file,
+                    loaded_at=now,
+                )
+            )
+        else:
+            existing.resource = resource_raw
+            existing.effective_date = _resource_effective_date(resource_raw)
+            existing.source_file = source_file
+            existing.loaded_at = now
+        counts_by_type[resource_type] = counts_by_type.get(resource_type, 0) + 1
+
+    session.flush()
+    elapsed_ms = int((time.monotonic() - started) * 1000)
+    return LoadOutcome(
+        patient_id=patient.id,
+        counts_by_type=counts_by_type,
+        skipped=skipped,
+        replaced=replaced,
+        elapsed_ms=elapsed_ms,
+        dataset_patient_id=dataset_patient_id,
+    )

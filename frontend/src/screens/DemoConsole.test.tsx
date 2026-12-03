@@ -1,0 +1,134 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const post = vi.fn();
+const get = vi.fn();
+vi.mock("@/api/client", () => ({
+  api: { POST: (...a: unknown[]) => post(...a), GET: (...a: unknown[]) => get(...a) },
+}));
+
+import DemoConsole from "./DemoConsole";
+
+const report = (over = {}) => ({
+  ingestRunId: "run-a1",
+  patientId: "synth-hero-04",
+  countsByType: { Patient: 1, Encounter: 31, Condition: 9 },
+  skipped: [],
+  replaced: false,
+  elapsedMs: 1720,
+  ...over,
+});
+
+const renderConsole = () =>
+  render(
+    <MemoryRouter>
+      <DemoConsole />
+    </MemoryRouter>,
+  );
+
+beforeEach(() => {
+  post.mockReset();
+  get.mockReset();
+  get.mockResolvedValue({ data: [] });
+});
+
+describe("DemoConsole link-reached screen", () => {
+  it("[AC-143] labels the screen as synthetic demonstration data", () => {
+    renderConsole();
+    expect(screen.getAllByText("Synthetic demonstration data").length).toBeGreaterThan(0);
+  });
+
+  it("[AC-142] states a revoked or expired link is no longer valid", () => {
+    window.history.pushState({}, "", "/?link=revoked");
+    renderConsole();
+    expect(screen.getByText("This link is no longer valid.")).toBeInTheDocument();
+    expect(screen.getByText("No patient data is shown.")).toBeInTheDocument();
+    window.history.pushState({}, "", "/");
+  });
+});
+
+describe("DemoConsole dataset load", () => {
+  it("[AC-001] shows the stored count per resource type", async () => {
+    post.mockResolvedValue({ data: [report()] });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: /Load bundle/ }));
+    const table = await screen.findByRole("table", { name: "Counts stored by this load" });
+    expect(within(table).getByText("Encounter")).toBeInTheDocument();
+    expect(within(table).getByText("31")).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith("/api/ingest/bundles", {
+      body: { s3Keys: ["synth-hero-04.bundle.json"] },
+    });
+  });
+
+  it("[AC-002] lists each skipped resource with identifier and reason", async () => {
+    post.mockResolvedValue({
+      data: [
+        report({
+          skipped: [
+            {
+              resourceType: "Media",
+              identifier: "Media/img-1",
+              reason: "Resource type Media is not used",
+            },
+          ],
+        }),
+      ],
+    });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: /Load bundle/ }));
+    const table = await screen.findByRole("table", { name: "Items not stored" });
+    expect(within(table).getByText("Media/img-1")).toBeInTheDocument();
+    expect(within(table).getByText("Resource type Media is not used")).toBeInTheDocument();
+  });
+
+  it("[AC-003] says the content was already present when it is replaced", async () => {
+    post.mockResolvedValue({ data: [report({ replaced: true })] });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: /Load bundle/ }));
+    expect((await screen.findAllByText(/nothing is duplicated/)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Already present").length).toBeGreaterThan(0);
+  });
+
+  it("[AC-001] shows an error when the load fails", async () => {
+    post.mockResolvedValue({ error: {}, response: { status: 422 } });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: /Load bundle/ }));
+    expect(await screen.findByTestId("load-error")).toHaveTextContent(
+      "The bundle file is not a parseable FHIR R4 bundle.",
+    );
+  });
+
+  it("[AC-001] shows the recent ingest runs", async () => {
+    get.mockResolvedValue({
+      data: [
+        {
+          id: "run-z9",
+          kind: "Bundles",
+          sourceFile: "synth-hero-01.bundle.json",
+          status: "Completed",
+          countsByType: { Patient: 1 },
+          failures: [],
+          elapsedMs: 900,
+          ingestToSummaryMs: 16800,
+          startedAt: "2026-12-02T15:51:00Z",
+        },
+      ],
+    });
+    renderConsole();
+    expect(await screen.findByText("run-z9")).toBeInTheDocument();
+    expect(screen.getAllByText("16.8 s").length).toBeGreaterThan(0);
+  });
+
+  it("[AC-001] shows the empty state of the run log", async () => {
+    renderConsole();
+    await waitFor(() => expect(screen.getByText("No ingest runs yet.")).toBeInTheDocument());
+  });
+
+  it("[AC-001] shows an error when the run log cannot be loaded", async () => {
+    get.mockResolvedValue({ error: {} });
+    renderConsole();
+    expect(await screen.findByText("The ingest runs could not be loaded.")).toBeInTheDocument();
+  });
+});

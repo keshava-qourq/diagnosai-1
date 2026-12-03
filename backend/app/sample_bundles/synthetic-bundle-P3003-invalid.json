@@ -1,0 +1,8 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Device", "id": "dev-09"}},
+    {"resource": {"resourceType": "Condition", "id": "cond-bad-02", "code": {"text": "Missing subject reference"}}}
+  ]
+}
