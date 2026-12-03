@@ -1,0 +1,444 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DiagnosAI",
+    "description": "PRD: Diagnostic Odyssey Copilot \u2014 axSpA Proof of Concept",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Login",
+        "operationId": "login_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Me",
+        "operationId": "me_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUser"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/ingest/bundles": {
+      "post": {
+        "tags": [
+          "Ingest"
+        ],
+        "summary": "Load Bundles",
+        "description": "Load one or more synthetic FHIR R4 bundle files for a patient.",
+        "operationId": "load_bundles_api_ingest_bundles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BundleLoadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BundleLoadReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No bundle file was found for one of the supplied keys."
+          },
+          "422": {
+            "description": "The bundle file is not a parseable FHIR R4 bundle."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/ingest/runs": {
+      "get": {
+        "tags": [
+          "Ingest"
+        ],
+        "summary": "List Ingest Runs",
+        "description": "The ingest run log with counts, failures and elapsed time per run.",
+        "operationId": "list_ingest_runs_api_ingest_runs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IngestRunRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Ingest Runs Api Ingest Runs Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "description": "Liveness probe, and the only route here that is not a stub.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BundleLoadReport": {
+        "properties": {
+          "ingestRunId": {
+            "type": "string",
+            "title": "Ingestrunid"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "countsByType": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Countsbytype"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedResource"
+            },
+            "type": "array",
+            "title": "Skipped"
+          },
+          "replaced": {
+            "type": "boolean",
+            "title": "Replaced"
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "title": "Elapsedms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ingestRunId",
+          "patientId",
+          "countsByType",
+          "skipped",
+          "replaced",
+          "elapsedMs"
+        ],
+        "title": "BundleLoadReport",
+        "description": "The outcome of loading one or more bundle files.\n\n`counts_by_type` reports how many of each of the eight used resource types were stored\nper the patient identifier; `skipped` lists each skipped or rejected resource;\n`replaced` says whether an already loaded record set was replaced (AC-003)."
+      },
+      "BundleLoadRequest": {
+        "properties": {
+          "s3Keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "S3Keys"
+          },
+          "datasetVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasetversion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "s3Keys"
+        ],
+        "title": "BundleLoadRequest",
+        "description": "Which supplied synthetic FHIR R4 bundle files to load.\n\nThe files are read from object storage by their keys, so one or more keys and the\ndataset version they belong to are all the load needs to begin."
+      },
+      "CurrentUser": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "role"
+        ],
+        "title": "CurrentUser"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "IngestRunRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "sourceFile": {
+            "type": "string",
+            "title": "Sourcefile"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "countsByType": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Countsbytype"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedResource"
+            },
+            "type": "array",
+            "title": "Failures"
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "title": "Elapsedms"
+          },
+          "ingestToSummaryMs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingesttosummaryms"
+          },
+          "startedAt": {
+            "type": "string",
+            "title": "Startedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "sourceFile",
+          "status",
+          "countsByType",
+          "failures",
+          "elapsedMs",
+          "startedAt"
+        ],
+        "title": "IngestRunRead",
+        "description": "One entry of the ingest run log."
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest"
+      },
+      "LoginResponse": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "LoginResponse"
+      },
+      "SkippedResource": {
+        "properties": {
+          "resourceType": {
+            "type": "string",
+            "title": "Resourcetype"
+          },
+          "identifier": {
+            "type": "string",
+            "title": "Identifier"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resourceType",
+          "identifier",
+          "reason"
+        ],
+        "title": "SkippedResource",
+        "description": "A resource the load did not store: an unused type or one that failed validation.\n\nCarries the resource's identifier and the reason so the operator can see what was\nleft out without the whole file aborting (AC-002)."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

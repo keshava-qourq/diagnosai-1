@@ -30,3 +30,56 @@ class UserRead(ApiModel):
     id: str
     email: str
     role: str
+
+
+class BundleLoadRequest(ApiModel):
+    """Which supplied synthetic FHIR R4 bundle files to load.
+
+    The files are read from object storage by their keys, so one or more keys and the
+    dataset version they belong to are all the load needs to begin.
+    """
+
+    s3_keys: list[str]
+    dataset_version: str | None = None
+
+
+class SkippedResource(ApiModel):
+    """A resource the load did not store: an unused type or one that failed validation.
+
+    Carries the resource's identifier and the reason so the operator can see what was
+    left out without the whole file aborting (AC-002).
+    """
+
+    resource_type: str
+    identifier: str
+    reason: str
+
+
+class BundleLoadReport(ApiModel):
+    """The outcome of loading one or more bundle files.
+
+    `counts_by_type` reports how many of each of the eight used resource types were stored
+    per the patient identifier; `skipped` lists each skipped or rejected resource;
+    `replaced` says whether an already loaded record set was replaced (AC-003).
+    """
+
+    ingest_run_id: str
+    patient_id: str
+    counts_by_type: dict[str, int]
+    skipped: list[SkippedResource]
+    replaced: bool
+    elapsed_ms: int
+
+
+class IngestRunRead(ApiModel):
+    """One entry of the ingest run log."""
+
+    id: str
+    kind: str
+    source_file: str
+    status: str
+    counts_by_type: dict[str, int]
+    failures: list[SkippedResource]
+    elapsed_ms: int
+    ingest_to_summary_ms: int | None = None
+    started_at: str
