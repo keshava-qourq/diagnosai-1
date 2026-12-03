@@ -2,6 +2,1265 @@
 openapi: 3.1.0
 info:
   title: DiagnosAI
-  version: architecture-v0
+  version: architecture-v1
   description: Designed API from the approved architecture (not extracted from code).
-paths: {}
+paths:
+  /api/auth/login:
+    post:
+      summary: Sign in to a seeded account. Returns an opaque session token in the
+        response body; an unknown email and a wrong password
+      description: Sign in to a seeded account. Returns an opaque session token in
+        the response body; an unknown email and a wrong password return the same refusal.
+      operationId: post_api_auth_login
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{email, password}'
+      responses:
+        '200':
+          description: '200 {token, role, display_name, must_set_password} | 401 {detail:
+            ''Access refused''}'
+  /api/auth/logout:
+    post:
+      summary: Revoke the current session immediately so any later request with that
+        token is refused.
+      description: Revoke the current session immediately so any later request with
+        that token is refused.
+      operationId: post_api_auth_logout
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '-'
+      responses:
+        '200':
+          description: '204'
+      security:
+      - bearerAuth: []
+  /api/auth/me:
+    get:
+      summary: Current account and role for the interface to display, refreshing session
+        activity.
+      description: Current account and role for the interface to display, refreshing
+        session activity.
+      operationId: get_api_auth_me
+      parameters: []
+      responses:
+        '200':
+          description: 200 {user_id, email, role, must_set_password}
+      security:
+      - bearerAuth: []
+  /api/auth/password:
+    post:
+      summary: Set a new password. Required before any patient data is returned while
+        the account still holds the placeholder <set-at-f
+      description: Set a new password. Required before any patient data is returned
+        while the account still holds the placeholder <set-at-first-login>.
+      operationId: post_api_auth_password
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{current_password, new_password}'
+      responses:
+        '200':
+          description: 204 | 400 {detail}
+      security:
+      - bearerAuth: []
+  /api/condition-pack/active:
+    get:
+      summary: The active pack's name, version and checksum, shown on the case summary
+        and stamped on every result.
+      description: The active pack's name, version and checksum, shown on the case
+        summary and stamped on every result.
+      operationId: get_api_condition_pack_active
+      parameters: []
+      responses:
+        '200':
+          description: 200 {name, version, checksum, loaded_at}
+      security:
+      - bearerAuth: []
+  /api/condition-pack/reload:
+    post:
+      summary: Load or reload the declarative axSpA condition pack file. A pack with
+        an unknown field, a missing required field or an o
+      description: Load or reload the declarative axSpA condition pack file. A pack
+        with an unknown field, a missing required field or an out-of-range threshold
+        is rejected naming the field and line, and the previously loaded pack stays
+        in force.
+      operationId: post_api_condition_pack_reload
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: multipart pack file or {path}
+      responses:
+        '200':
+          description: 200 {name, version, checksum} | 422 {field, line, detail}
+      security:
+      - bearerAuth: []
+  /api/decisions/export:
+    get:
+      summary: Export all recorded decisions with reasons, patients, tiers and pack
+        versions as a machine-readable file for later engin
+      description: Export all recorded decisions with reasons, patients, tiers and
+        pack versions as a machine-readable file for later engine tuning.
+      operationId: get_api_decisions_export
+      parameters: []
+      responses:
+        '200':
+          description: 200 file download
+      security:
+      - bearerAuth: []
+  /api/demo/personas:
+    get:
+      summary: List the six hero personas for the demo persona picker and issue a
+        valid invite link for the selected persona.
+      description: List the six hero personas for the demo persona picker and issue
+        a valid invite link for the selected persona.
+      operationId: get_api_demo_personas
+      parameters: []
+      responses:
+        '200':
+          description: 200 [{persona_key, patient_id, display_name}]
+      security:
+      - bearerAuth: []
+  /api/evaluation/runs:
+    post:
+      summary: Start a full-cohort evaluation at a chosen threshold. Returns immediately
+        with a run id while the background worker comp
+      description: Start a full-cohort evaluation at a chosen threshold. Returns immediately
+        with a run id while the background worker computes the metrics. Refused to
+        demo-viewer accounts.
+      operationId: post_api_evaluation_runs
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{threshold}'
+      responses:
+        '200':
+          description: '202 {run_id, status: ''queued''}'
+      security:
+      - bearerAuth: []
+  /api/evaluation/runs/{run_id}:
+    get:
+      summary: 'Poll an evaluation run: median lead time, per-journey sensitivity,
+        false-High rate per look-alike type, PPV re-weighted '
+      description: 'Poll an evaluation run: median lead time, per-journey sensitivity,
+        false-High rate per look-alike type, PPV re-weighted to 5% prevalence, Insufficient-history
+        coverage, evidence-link completeness and the confusion matrix with listable
+        patient counts, labelled as computed on synthetic data with the dataset and
+        pack versions and a note that it demonstrates mechanical behaviour and not
+        clinical accuracy.'
+      operationId: get_api_evaluation_runs_run_id
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 {status, threshold, metrics, confusion_matrix, dataset_version,
+            pack_version, labels}
+      security:
+      - bearerAuth: []
+  /api/ingest/bundles:
+    post:
+      summary: Load one or more synthetic FHIR R4 bundle files. Stores the eight used
+        resource types per patient, reports counts per ty
+      description: Load one or more synthetic FHIR R4 bundle files. Stores the eight
+        used resource types per patient, reports counts per type and lists each skipped
+        or rejected resource with identifier and reason.
+      operationId: post_api_ingest_bundles
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: 'multipart file upload or {s3_keys: [...], dataset_version}'
+      responses:
+        '200':
+          description: '202 {ingest_run_id} / 200 {counts_by_type, skipped: [{identifier,
+            reason}], replaced: bool, elapsed_ms}'
+      security:
+      - bearerAuth: []
+  /api/ingest/claims:
+    post:
+      summary: 'Load the synthetic claims file, linking each claim line to the same
+        patient. Unmatched patient identifiers are reported '
+      description: Load the synthetic claims file, linking each claim line to the
+        same patient. Unmatched patient identifiers are reported as errors and attached
+        to no patient.
+      operationId: post_api_ingest_claims
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: multipart file upload or {s3_key}
+      responses:
+        '200':
+          description: '200 {lines_stored, unmatched: [identifier], elapsed_ms}'
+      security:
+      - bearerAuth: []
+  /api/ingest/model-scores:
+    post:
+      summary: Import the pre-computed boosted-tree scores supplied with the dataset,
+        recording model name and version and listing pati
+      description: Import the pre-computed boosted-tree scores supplied with the dataset,
+        recording model name and version and listing patients with no supplied score.
+        Import only - no training capability exists.
+      operationId: post_api_ingest_model_scores
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: multipart file upload or {s3_key}
+      responses:
+        '200':
+          description: '200 {scores_stored, model_name, model_version, patients_without_score:
+            [...]}'
+      security:
+      - bearerAuth: []
+  /api/ingest/runs:
+    get:
+      summary: Ingest run log with counts, failures, elapsed time and the measured
+        ingest-to-summary time.
+      description: Ingest run log with counts, failures, elapsed time and the measured
+        ingest-to-summary time.
+      operationId: get_api_ingest_runs
+      parameters: []
+      responses:
+        '200':
+          description: 200 [{id, kind, status, counts, failures, elapsed_ms, ingest_to_summary_ms}]
+      security:
+      - bearerAuth: []
+  /api/links/{link_id}:
+    delete:
+      summary: Revoke an invite or share link so opening it returns no patient data
+        and states the link is no longer valid.
+      description: Revoke an invite or share link so opening it returns no patient
+        data and states the link is no longer valid.
+      operationId: delete_api_links_link_id
+      parameters:
+      - name: link_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '204'
+      security:
+      - bearerAuth: []
+  /api/patients/{patient_id}/case-summary:
+    get:
+      summary: 'One-page summary: tier, as-of date, pack version, up to five top evidence
+        items, evidence against (explicitly stating wh'
+      description: 'One-page summary: tier, as-of date, pack version, up to five top
+        evidence items, evidence against (explicitly stating when none was found),
+        conflicting labels, ASAS/SPARTAN criteria met, not met or unknown, named alternatives,
+        suggested workup with reasoning or a ''what we need'' list, and the synthetic-data
+        label. States a consideration, never a diagnosis, and exposes no ordering,
+        prescribing, scheduling or billing action.'
+      operationId: get_api_patients_patient_id_case_summary
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 {tier, as_of, pack_version, evidence_for, evidence_against,
+            conflicting_labels, criteria, alternatives, workup, what_we_need, decisions,
+            outcomes}
+      security:
+      - bearerAuth: []
+  /api/patients/{patient_id}/decisions:
+    post:
+      summary: Record agree, disagree or need more info with a reason (required for
+        disagree and need more info), stored with clinician
+      description: Record agree, disagree or need more info with a reason (required
+        for disagree and need more info), stored with clinician identity, timestamp,
+        tier shown and pack version. New decisions never overwrite history.
+      operationId: post_api_patients_patient_id_decisions
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{decision, reason}'
+      responses:
+        '200':
+          description: '201 {decision_id, created_at} | 422 {detail: ''reason is required''}'
+      security:
+      - bearerAuth: []
+  /api/patients/{patient_id}/links:
+    post:
+      summary: Issue a high-entropy invite or share link for one patient with an expiry.
+        Only the token hash is stored; the plaintext t
+      description: Issue a high-entropy invite or share link for one patient with
+        an expiry. Only the token hash is stored; the plaintext token is returned
+        once.
+      operationId: post_api_patients_patient_id_links
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{kind: ''invite''|''share'', expires_in_hours}'
+      responses:
+        '200':
+          description: 201 {url, token, expires_at}
+      security:
+      - bearerAuth: []
+  /api/patients/{patient_id}/outcomes:
+    post:
+      summary: Record a post-workup outcome. A negative result lowers the tier by
+        the pack's outcome rule with the reason 'workup negat
+      description: Record a post-workup outcome. A negative result lowers the tier
+        by the pack's outcome rule with the reason 'workup negative', the previous
+        tier is kept in history, and the patient update text is generated with no
+        tier or score in it.
+      operationId: post_api_patients_patient_id_outcomes
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{result, tests: [{name, value, date}]}'
+      responses:
+        '200':
+          description: 201 {previous_tier, new_tier, applied_rule}
+      security:
+      - bearerAuth: []
+  /api/patients/{patient_id}/referral-packet:
+    post:
+      summary: Render the referral packet PDF server-side with tier, evidence for
+        and against, conflicting labels, criteria, alternativ
+      description: Render the referral packet PDF server-side with tier, evidence
+        for and against, conflicting labels, criteria, alternatives, workup with reasoning,
+        timeline, labs, imaging findings and any recorded decision, each item printed
+        with date and source tag, plus pack version, generation date and a visible
+        synthetic-data marker. Stored in S3 and returned as a time-limited pre-signed
+        URL.
+      operationId: post_api_patients_patient_id_referral_packet
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '-'
+      responses:
+        '200':
+          description: 201 {download_url, expires_at}
+      security:
+      - bearerAuth: []
+  /api/patients/{patient_id}/replay:
+    get:
+      summary: 'Replay the engine across the history: the actual timeline against
+        the earliest date each tier would first have fired wit'
+      description: 'Replay the engine across the history: the actual timeline against
+        the earliest date each tier would first have fired with the evidence present
+        then, the lead time against the simulated diagnosis date and the facts nobody
+        connected, each linked to its source.'
+      operationId: get_api_patients_patient_id_replay
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 {actual_track, engine_track, first_moderate_date, first_high_date,
+            lead_time_months, facts_nobody_connected}
+      security:
+      - bearerAuth: []
+  /api/patients/{patient_id}/score:
+    post:
+      summary: Score the patient as of a chosen date using only data on or before
+        it. Deterministic for the same patient and date.
+      description: Score the patient as of a chosen date using only data on or before
+        it. Deterministic for the same patient and date.
+      operationId: post_api_patients_patient_id_score
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{as_of: ''YYYY-MM-DD''}'
+      responses:
+        '200':
+          description: 200 {assessment_id, tier, as_of, rules_score, model_score,
+            combination_rule, evidence, criteria}
+      security:
+      - bearerAuth: []
+  /api/patients/{patient_id}/timeline:
+    get:
+      summary: 'Merged chronological timeline with source tags, merged record-plus-claim
+        items, category filter with hidden-item count, '
+      description: Merged chronological timeline with source tags, merged record-plus-claim
+        items, category filter with hidden-item count, unreachable-history bands and
+        gaps of 12 months or more, plus the reachability header.
+      operationId: get_api_patients_patient_id_timeline
+      parameters:
+      - name: patient_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '200 {header: {earliest_reachable_date, span, sources_present},
+            items: [...], gaps: [...], hidden_count}'
+      security:
+      - bearerAuth: []
+  /api/portal/{token}/health-story:
+    get:
+      summary: 'Patient health story for the invite-link holder only: merged dated
+        items in plain language with source tags, gaps worded'
+      description: 'Patient health story for the invite-link holder only: merged dated
+        items in plain language with source tags, gaps worded as records we could
+        not reach, expandable summary lines and a synthetic-demonstration label. Contains
+        no risk score, no tier and no named disease.'
+      operationId: get_api_portal_token_health_story
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '200 {header, items, gaps, update_banner} | 404 {detail: ''This
+            link is no longer valid''}'
+      security:
+      - bearerAuth: []
+  /api/portal/{token}/intake/answers:
+    post:
+      summary: 'Save one intake answer, including ''I''m not sure'' which is stored
+        as unknown rather than a negative answer, and re-score '
+      description: Save one intake answer, including 'I'm not sure' which is stored
+        as unknown rather than a negative answer, and re-score the patient so the
+        answer appears as 'You told us' evidence.
+      operationId: post_api_portal_token_intake_answers
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{question_key, value | is_unknown: true}'
+      responses:
+        '200':
+          description: '201 {saved: true, next_question_key}'
+      security:
+      - bearerAuth: []
+  /api/portal/{token}/intake/next:
+    get:
+      summary: The next unanswered intake question with its 'why we ask' note and
+        progress position, so a reopened link resumes where t
+      description: The next unanswered intake question with its 'why we ask' note
+        and progress position, so a reopened link resumes where the patient stopped.
+      operationId: get_api_portal_token_intake_next
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '200 {question_key, text, why_we_ask, input_type, position,
+            remaining} | 200 {complete: true}'
+      security:
+      - bearerAuth: []
+  /api/portal/{token}/share:
+    post:
+      summary: Produce a tokenised share link and the matching QR payload for the
+        clinician case summary, and allow the patient to revo
+      description: Produce a tokenised share link and the matching QR payload for
+        the clinician case summary, and allow the patient to revoke it.
+      operationId: post_api_portal_token_share
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              description: '{action: ''create''|''revoke''}'
+      responses:
+        '200':
+          description: 201 {share_url, qr_payload, expires_at} | 204
+      security:
+      - bearerAuth: []
+  /api/portal/{token}/visit-prep:
+    get:
+      summary: Plain-language account of the history, patterns worth raising with
+        their dates and suggested questions to ask. Template-
+      description: Plain-language account of the history, patterns worth raising with
+        their dates and suggested questions to ask. Template-generated; the optional
+        Claude pass only changes wording and never the facts. No score, tier or named
+        disease.
+      operationId: get_api_portal_token_visit_prep
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 {narrative, patterns, questions, fluency_pass_used}
+      security:
+      - bearerAuth: []
+  /api/sources/{source_type}/{source_ref_id}:
+    get:
+      summary: Resolve any evidence item, criterion or imaging finding to its underlying
+        FHIR resource, claim line, intake answer or re
+      description: Resolve any evidence item, criterion or imaging finding to its
+        underlying FHIR resource, claim line, intake answer or report text in one
+        interaction, with date, source tag, raw values and the quoted-sentence offsets
+        for highlighting.
+      operationId: get_api_sources_source_type_source_ref_id
+      parameters:
+      - name: source_type
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: source_ref_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 200 {source_type, source_tag, date, raw, quoted_sentence, char_start,
+            char_end} | 404
+      security:
+      - bearerAuth: []
+  /api/worklist:
+    get:
+      summary: Patients ordered High, Moderate, Insufficient history, Low with the
+        one-line reason, reachable history span, intake comp
+      description: Patients ordered High, Moderate, Insufficient history, Low with
+        the one-line reason, reachable history span, intake completeness, current
+        tier and last-scored date. Supports status filter and name or identifier search
+        with a matching count.
+      operationId: get_api_worklist
+      parameters: []
+      responses:
+        '200':
+          description: '200 {ordering_rule, total_matching, rows: [{patient_id, name,
+            tier, reason_line, reachable_span, intake_complete, last_scored_at}]}'
+      security:
+      - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    users:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        password_hash:
+          type: string
+        must_set_password:
+          type: boolean
+        role:
+          type: string
+        display_name:
+          type: string
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - email
+      - password_hash
+      - must_set_password
+      - role
+      - display_name
+      - is_active
+      - created_at
+    sessions:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        token_hash:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        last_activity_at:
+          type: string
+          format: date-time
+        idle_expires_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - user_id
+      - token_hash
+      - created_at
+      - last_activity_at
+      - idle_expires_at
+    patients:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        dataset_patient_id:
+          type: string
+        display_name:
+          type: string
+        birth_date:
+          type: string
+          format: date
+        persona_key:
+          type: string
+        cohort_label:
+          type: string
+        simulated_diagnosis_date:
+          type: string
+          format: date
+        earliest_reachable_date:
+          type: string
+          format: date
+        dataset_version:
+          type: string
+        is_synthetic:
+          type: boolean
+      required:
+      - id
+      - dataset_patient_id
+      - display_name
+      - dataset_version
+      - is_synthetic
+    fhir_resources:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        resource_type:
+          type: string
+        resource_fhir_id:
+          type: string
+        effective_date:
+          type: string
+          format: date
+        primary_codes:
+          type: string
+        resource:
+          type: string
+        source_file:
+          type: string
+        loaded_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - patient_id
+      - resource_type
+      - resource_fhir_id
+      - resource
+      - source_file
+      - loaded_at
+    claim_lines:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        claim_line_ref:
+          type: string
+        service_date:
+          type: string
+          format: date
+        diagnosis_codes:
+          type: string
+        procedure_codes:
+          type: string
+        place_of_service:
+          type: string
+        provider_name:
+          type: string
+        provider_type:
+          type: string
+        raw:
+          type: string
+      required:
+      - id
+      - patient_id
+      - claim_line_ref
+      - service_date
+      - raw
+    intake_answers:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        question_key:
+          type: string
+        question_text:
+          type: string
+        answer_value:
+          type: string
+        is_unknown:
+          type: boolean
+        answered_at:
+          type: string
+          format: date-time
+        reported_event_date:
+          type: string
+          format: date
+      required:
+      - id
+      - patient_id
+      - question_key
+      - question_text
+      - is_unknown
+      - answered_at
+    timeline_items:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        item_date:
+          type: string
+          format: date
+        category:
+          type: string
+        description:
+          type: string
+        source_tags:
+          type: string
+        source_refs:
+          type: string
+        not_in_records_or_claims:
+          type: boolean
+      required:
+      - id
+      - patient_id
+      - item_date
+      - category
+      - description
+      - source_tags
+      - source_refs
+      - not_in_records_or_claims
+    timeline_gaps:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        duration_months:
+          type: integer
+      required:
+      - id
+      - patient_id
+      - kind
+      - end_date
+      - duration_months
+    condition_packs:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        version:
+          type: string
+        content:
+          type: string
+        checksum:
+          type: string
+        is_active:
+          type: boolean
+        loaded_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - name
+      - version
+      - content
+      - checksum
+      - is_active
+      - loaded_at
+    model_scores:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        model_name:
+          type: string
+        model_version:
+          type: string
+        score:
+          type: number
+        imported_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - patient_id
+      - model_name
+      - model_version
+      - score
+      - imported_at
+    risk_assessments:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        condition_pack_id:
+          type: string
+          format: uuid
+        as_of_date:
+          type: string
+          format: date
+        tier:
+          type: string
+        rules_score:
+          type: number
+        model_score:
+          type: number
+        combination_rule:
+          type: string
+        threshold_used:
+          type: number
+        reason_line:
+          type: string
+        alternatives:
+          type: string
+        counter_evidence_rules_fired:
+          type: string
+        what_we_need:
+          type: string
+        suggested_workup:
+          type: string
+        is_current:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - patient_id
+      - condition_pack_id
+      - as_of_date
+      - tier
+      - rules_score
+      - combination_rule
+      - threshold_used
+      - reason_line
+      - is_current
+      - created_at
+    evidence_items:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        assessment_id:
+          type: string
+          format: uuid
+        polarity:
+          type: string
+        signal_key:
+          type: string
+        label:
+          type: string
+        item_date:
+          type: string
+          format: date
+        source_type:
+          type: string
+        source_ref_id:
+          type: string
+          format: uuid
+        source_tag:
+          type: string
+        rank:
+          type: integer
+        link_resolved:
+          type: boolean
+      required:
+      - id
+      - assessment_id
+      - polarity
+      - signal_key
+      - label
+      - source_type
+      - source_ref_id
+      - source_tag
+      - link_resolved
+    criteria_results:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        assessment_id:
+          type: string
+          format: uuid
+        framework:
+          type: string
+        criterion_key:
+          type: string
+        status:
+          type: string
+        points:
+          type: integer
+        resolution_hint:
+          type: string
+        supporting_refs:
+          type: string
+      required:
+      - id
+      - assessment_id
+      - framework
+      - criterion_key
+      - status
+    imaging_findings:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        fhir_resource_id:
+          type: string
+          format: uuid
+        report_date:
+          type: string
+          format: date
+        modality:
+          type: string
+        matched_phrase:
+          type: string
+        quoted_sentence:
+          type: string
+        char_start:
+          type: integer
+        char_end:
+          type: integer
+      required:
+      - id
+      - patient_id
+      - fhir_resource_id
+      - report_date
+      - matched_phrase
+      - quoted_sentence
+      - char_start
+      - char_end
+    clinician_decisions:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        assessment_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        decision:
+          type: string
+        reason:
+          type: string
+        tier_shown:
+          type: string
+        pack_version:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - patient_id
+      - assessment_id
+      - user_id
+      - decision
+      - tier_shown
+      - pack_version
+      - created_at
+    workup_outcomes:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        result:
+          type: string
+        tests:
+          type: string
+        previous_tier:
+          type: string
+        new_tier:
+          type: string
+        applied_rule:
+          type: string
+        patient_update_text:
+          type: string
+        recorded_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - patient_id
+      - user_id
+      - result
+      - tests
+      - previous_tier
+      - new_tier
+      - recorded_at
+    access_links:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        token_hash:
+          type: string
+        created_by_user_id:
+          type: string
+          format: uuid
+        expires_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - patient_id
+      - kind
+      - token_hash
+      - expires_at
+      - created_at
+    ingest_runs:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        source_file:
+          type: string
+        status:
+          type: string
+        counts:
+          type: string
+        failures:
+          type: string
+        elapsed_ms:
+          type: integer
+        ingest_to_summary_ms:
+          type: integer
+        started_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - kind
+      - source_file
+      - status
+      - started_at
+    evaluation_runs:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        requested_by_user_id:
+          type: string
+          format: uuid
+        condition_pack_id:
+          type: string
+          format: uuid
+        dataset_version:
+          type: string
+        threshold:
+          type: number
+        status:
+          type: string
+        metrics:
+          type: string
+        confusion_matrix:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - requested_by_user_id
+      - condition_pack_id
+      - dataset_version
+      - threshold
+      - status
+      - started_at
+    audit_log:
+      type: object
+      properties:
+        id:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+        user_id:
+          type: string
+          format: uuid
+        access_link_id:
+          type: string
+          format: uuid
+        patient_id:
+          type: string
+          format: uuid
+        action:
+          type: string
+        detail:
+          type: string
+        client_ip:
+          type: string
+      required:
+      - id
+      - occurred_at
+      - action
