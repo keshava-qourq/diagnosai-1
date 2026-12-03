@@ -32,6 +32,46 @@ class UserRead(ApiModel):
     role: str
 
 
+class SignInRequest(ApiModel):
+    """Email and password of a seeded account."""
+
+    email: str
+    password: str
+
+
+class SignInResponse(ApiModel):
+    """The opaque session token, with what the interface needs to route the user.
+
+    `password_change_required` is true while the account holds the placeholder password.
+    """
+
+    token: str
+    role: str
+    password_change_required: bool
+
+
+class SetPasswordRequest(ApiModel):
+    """The current password (the placeholder on first sign-in) and the new one."""
+
+    current_password: str
+    new_password: str
+
+
+class SetPasswordResponse(ApiModel):
+    """Confirmation that the new password is stored."""
+
+    password_change_required: bool
+
+
+class AccountRead(ApiModel):
+    """The signed-in account and its role, for the interface to display."""
+
+    id: str
+    email: str
+    role: str
+    password_change_required: bool
+
+
 class BundleLoadRequest(ApiModel):
     """Which supplied synthetic FHIR R4 bundle files to load.
 

@@ -73,6 +73,127 @@
         ]
       }
     },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign In",
+        "description": "Sign in to a seeded account; an unknown email and a wrong password are refused alike.",
+        "operationId": "sign_in_api_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access refused."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Set Password",
+        "description": "Set a new password; required while the account holds the placeholder.",
+        "operationId": "set_password_api_auth_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetPasswordResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first."
+          },
+          "403": {
+            "description": "The current password is not correct."
+          },
+          "422": {
+            "description": "The new password is not acceptable."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Current Account",
+        "description": "The current account and role, refreshing session activity.",
+        "operationId": "current_account_api_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/ingest/bundles": {
       "post": {
         "tags": [
@@ -174,6 +295,35 @@
   },
   "components": {
     "schemas": {
+      "AccountRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "passwordChangeRequired": {
+            "type": "boolean",
+            "title": "Passwordchangerequired"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "role",
+          "passwordChangeRequired"
+        ],
+        "title": "AccountRead",
+        "description": "The signed-in account and its role, for the interface to display."
+      },
       "BundleLoadReport": {
         "properties": {
           "ingestRunId": {
@@ -379,6 +529,82 @@
           "token"
         ],
         "title": "LoginResponse"
+      },
+      "SetPasswordRequest": {
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "title": "Currentpassword"
+          },
+          "newPassword": {
+            "type": "string",
+            "title": "Newpassword"
+          }
+        },
+        "type": "object",
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "title": "SetPasswordRequest",
+        "description": "The current password (the placeholder on first sign-in) and the new one."
+      },
+      "SetPasswordResponse": {
+        "properties": {
+          "passwordChangeRequired": {
+            "type": "boolean",
+            "title": "Passwordchangerequired"
+          }
+        },
+        "type": "object",
+        "required": [
+          "passwordChangeRequired"
+        ],
+        "title": "SetPasswordResponse",
+        "description": "Confirmation that the new password is stored."
+      },
+      "SignInRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "SignInRequest",
+        "description": "Email and password of a seeded account."
+      },
+      "SignInResponse": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "passwordChangeRequired": {
+            "type": "boolean",
+            "title": "Passwordchangerequired"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "role",
+          "passwordChangeRequired"
+        ],
+        "title": "SignInResponse",
+        "description": "The opaque session token, with what the interface needs to route the user.\n\n`password_change_required` is true while the account holds the placeholder password."
       },
       "SkippedResource": {
         "properties": {

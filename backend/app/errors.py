@@ -17,6 +17,39 @@ class ApiError:
     message: str
 
 
+# POST /api/auth/login (the same refusal for an unknown email and a wrong password)
+ACCESS_REFUSED = ApiError(
+    status=401,
+    code="access_refused",
+    message="Access refused.",
+)
+
+# GET /api/auth/me, POST /api/auth/password
+NOT_SIGNED_IN = ApiError(
+    status=401,
+    code="not_signed_in",
+    message="Sign in first.",
+)
+
+# POST /api/auth/password
+CURRENT_PASSWORD_INCORRECT = ApiError(
+    status=403,
+    code="current_password_incorrect",
+    message="The current password is not correct.",
+)
+NEW_PASSWORD_NOT_ACCEPTED = ApiError(
+    status=422,
+    code="new_password_not_accepted",
+    message="The new password is not acceptable.",
+)
+
+# Any route that returns patient data
+PASSWORD_CHANGE_REQUIRED = ApiError(
+    status=403,
+    code="password_change_required",
+    message="Set a new password before continuing.",
+)
+
 # POST /api/ingest/bundles
 BUNDLE_FILE_NOT_FOUND = ApiError(
     status=404,

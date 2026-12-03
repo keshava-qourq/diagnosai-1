@@ -6,6 +6,8 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { api } from "@/api/client";
+import { clearSessionToken, setSessionToken } from "@/lib/api";
 
 const { Select, Avatar } = UI;
 
@@ -122,6 +124,7 @@ export default function Screen() {
   const [pwError, setPwError] = React.useState("");
   const headingRef = React.useRef(null);
   const timer = React.useRef(null);
+  const currentPw = React.useRef("");
 
   React.useEffect(() => () => clearTimeout(timer.current), []);
   React.useEffect(() => {
@@ -139,24 +142,35 @@ export default function Screen() {
     }
     setError("");
     setBusy(true);
-    timer.current = setTimeout(() => {
-      setBusy(false);
-      const acct = ACCOUNTS.find((a) => a.email === email.trim().toLowerCase());
-      let ok = false;
-      if (acct && acct.active) {
-        ok = acct.mustSet ? password === PLACEHOLDER_PASSWORD : password.length >= 8;
-      }
-      if (!ok) {
+    const entered = password;
+    api
+      .POST("/api/auth/login", { body: { email: email.trim(), password: entered } })
+      .then(({ data }) => {
+        setBusy(false);
+        setPassword("");
+        if (!data) {
+          setError(
+            "That email and password do not match an active account. Check both and try again, or ask your demo operator.",
+          );
+          return;
+        }
+        setSessionToken(data.token);
+        const roleKey = String(data.role).toLowerCase().includes("viewer") ? "viewer" : "clinician";
+        setUser({ name: email.trim(), role: roleKey });
+        if (data.passwordChangeRequired) {
+          currentPw.current = entered;
+          setStep("setpw");
+        } else {
+          setStep("done");
+        }
+      })
+      .catch(() => {
+        setBusy(false);
         setPassword("");
         setError(
           "That email and password do not match an active account. Check both and try again, or ask your demo operator.",
         );
-        return;
-      }
-      setUser(acct);
-      setPassword("");
-      setStep(acct.mustSet ? "setpw" : "done");
-    }, 700);
+      });
   }
 
   const rules = [
@@ -177,12 +191,28 @@ export default function Screen() {
       return;
     }
     setPwError("");
-    setNewPw("");
-    setConfirmPw("");
-    setStep("done");
+    api
+      .POST("/api/auth/password", {
+        body: { currentPassword: currentPw.current, newPassword: newPw },
+      })
+      .then(({ data }) => {
+        if (!data) {
+          setPwError("Your new password could not be saved. Choose a different one and try again.");
+          return;
+        }
+        currentPw.current = "";
+        setNewPw("");
+        setConfirmPw("");
+        setStep("done");
+      })
+      .catch(() => {
+        setPwError("Your new password could not be saved. Choose a different one and try again.");
+      });
   }
 
   function signOut() {
+    clearSessionToken();
+    currentPw.current = "";
     setUser(null);
     setEmail("");
     setPassword("");
