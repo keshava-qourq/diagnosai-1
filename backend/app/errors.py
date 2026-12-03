@@ -24,7 +24,9 @@ ACCESS_REFUSED = ApiError(
     message="Access refused.",
 )
 
-# GET /api/auth/me, POST /api/auth/password
+# GET /api/auth/me, POST /api/auth/password, POST /api/auth/logout
+# (also any request whose session was signed out, idle past the inactivity period, or
+# belongs to a deactivated account)
 NOT_SIGNED_IN = ApiError(
     status=401,
     code="not_signed_in",

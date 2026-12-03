@@ -164,6 +164,36 @@
         ]
       }
     },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign Out",
+        "description": "Revoke the current session immediately so any later request with its token is refused.",
+        "operationId": "sign_out_api_auth_logout_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignOutResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/auth/me": {
       "get": {
         "tags": [
@@ -605,6 +635,20 @@
         ],
         "title": "SignInResponse",
         "description": "The opaque session token, with what the interface needs to route the user.\n\n`password_change_required` is true while the account holds the placeholder password."
+      },
+      "SignOutResponse": {
+        "properties": {
+          "signedOut": {
+            "type": "boolean",
+            "title": "Signedout"
+          }
+        },
+        "type": "object",
+        "required": [
+          "signedOut"
+        ],
+        "title": "SignOutResponse",
+        "description": "Confirmation that the current session is ended and its token no longer works."
       },
       "SkippedResource": {
         "properties": {

@@ -78,6 +78,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign Out
+         * @description Revoke the current session immediately so any later request with its token is refused.
+         */
+        post: operations["sign_out_api_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/me": {
         parameters: {
             query?: never;
@@ -308,6 +328,14 @@ export interface components {
             passwordChangeRequired: boolean;
         };
         /**
+         * SignOutResponse
+         * @description Confirmation that the current session is ended and its token no longer works.
+         */
+        SignOutResponse: {
+            /** Signedout */
+            signedOut: boolean;
+        };
+        /**
          * SkippedResource
          * @description A resource the load did not store: an unused type or one that failed validation.
          *
@@ -471,6 +499,33 @@ export interface operations {
             };
             /** @description The new password is not acceptable. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sign_out_api_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignOutResponse"];
+                };
+            };
+            /** @description Sign in first. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

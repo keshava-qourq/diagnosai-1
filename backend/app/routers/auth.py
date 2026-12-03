@@ -3,13 +3,16 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
 from app import errors
 from app.auth import (
     MIN_PASSWORD_LENGTH,
+    _bearer,
     authenticate,
     issue_token,
+    revoke_token,
     set_new_password,
     signed_in_user,
     verify_password,
@@ -22,6 +25,7 @@ from app.schemas import (
     SetPasswordResponse,
     SignInRequest,
     SignInResponse,
+    SignOutResponse,
 )
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
@@ -74,6 +78,23 @@ def set_password(
     set_new_password(session, user, body.new_password)
     session.commit()
     return SetPasswordResponse(password_change_required=False)
+
+
+@router.post(
+    "/logout",
+    response_model=SignOutResponse,
+    responses={errors.NOT_SIGNED_IN.status: {"description": errors.NOT_SIGNED_IN.message}},
+)
+def sign_out(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+    _user: Annotated[User, Depends(signed_in_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> SignOutResponse:
+    """Revoke the current session immediately so any later request with its token is refused."""
+    if credentials is not None:
+        revoke_token(session, credentials.credentials)
+        session.commit()
+    return SignOutResponse(signed_out=True)
 
 
 @router.get(

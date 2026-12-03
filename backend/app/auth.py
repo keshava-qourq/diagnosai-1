@@ -10,6 +10,7 @@ password is set. `signed_in_user` lets it through, for /me and the set-password 
 """
 
 import hashlib
+import os
 import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
@@ -18,7 +19,7 @@ from uuid import uuid4
 import bcrypt
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app import errors
@@ -99,7 +100,18 @@ def authenticate(session: Session, email: str, password: str) -> User | None:
     if user is None:
         verify_password(password, _DUMMY_HASH)
         return None
-    return user if verify_password(password, user.password_hash) else None
+    if not verify_password(password, user.password_hash) or not user.is_active:
+        return None
+    return user
+
+
+def inactivity_period() -> timedelta:
+    """How long a session may sit idle, from SESSION_IDLE_MINUTES (default 30)."""
+    try:
+        minutes = int(os.getenv("SESSION_IDLE_MINUTES", "30"))
+    except ValueError:
+        minutes = 30
+    return timedelta(minutes=max(minutes, 1))
 
 
 def _digest(token: str) -> str:
@@ -130,6 +142,12 @@ def set_new_password(session: Session, user: User, new_password: str) -> None:
     session.flush()
 
 
+def revoke_token(session: Session, token: str) -> None:
+    """End the session of this token at once."""
+    session.execute(delete(UserSession).where(UserSession.token_hash == _digest(token)))
+    session.flush()
+
+
 def _refused() -> HTTPException:
     return HTTPException(
         errors.NOT_SIGNED_IN.status,
@@ -154,8 +172,13 @@ def signed_in_user(
     now = datetime.now(UTC)
     if expires <= now:
         raise _refused()
+    last_active = (
+        row.last_active_at if row.last_active_at.tzinfo else row.last_active_at.replace(tzinfo=UTC)
+    )
+    if last_active + inactivity_period() <= now:
+        raise _refused()
     user = session.get(User, row.user_id)
-    if user is None:
+    if user is None or not user.is_active:
         raise _refused()
     row.last_active_at = now
     session.flush()

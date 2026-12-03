@@ -41,7 +41,19 @@ function Shell() {
     return () => {
       live = false;
     };
-  }, []);
+    // Checked again on every move to another screen, so an ended or expired session
+    // returns the user to sign-in on their next action.
+  }, [location.pathname]);
+
+  async function signOut() {
+    try {
+      await api.POST("/api/auth/logout");
+    } catch {
+      // The local session is cleared either way.
+    }
+    clearSessionToken();
+    setFailed(true);
+  }
 
   if (failed) {
     clearSessionToken();
@@ -94,6 +106,13 @@ function Shell() {
             </NavLink>
           )}
         </nav>
+        <button
+          type="button"
+          onClick={signOut}
+          className="mt-4 block w-full rounded-[var(--brand-radius)] px-3 py-2 text-left text-sm font-medium text-[var(--brand-fg-muted)]"
+        >
+          {"Sign out"}
+        </button>
       </aside>
       <main className="flex-1 overflow-auto">
         <Outlet />

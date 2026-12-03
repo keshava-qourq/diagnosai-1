@@ -63,6 +63,12 @@ class SetPasswordResponse(ApiModel):
     password_change_required: bool
 
 
+class SignOutResponse(ApiModel):
+    """Confirmation that the current session is ended and its token no longer works."""
+
+    signed_out: bool
+
+
 class AccountRead(ApiModel):
     """The signed-in account and its role, for the interface to display."""
 
