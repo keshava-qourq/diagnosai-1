@@ -28,6 +28,8 @@ from app.models import User, UserSession
 
 ADMIN_ROLE = "admin"
 USER_ROLE = "user"
+CLINICIAN_ROLE = "clinician"
+DEMO_VIEWER_ROLE = "demo-viewer"
 PLACEHOLDER_PASSWORD = "<set-at-first-login>"  # noqa: S105 - a marker, not a credential
 SESSION_LIFETIME = timedelta(hours=12)
 MIN_PASSWORD_LENGTH = 8
@@ -170,6 +172,23 @@ def current_user(user: Annotated[User, Depends(signed_in_user)]) -> User:
             errors.PASSWORD_CHANGE_REQUIRED.status, errors.PASSWORD_CHANGE_REQUIRED.message
         )
     return user
+
+
+def require_roles(*roles: str):  # noqa: ANN201 - returns a FastAPI dependency
+    """A dependency that refuses, before any data is read, a user whose role is not listed."""
+
+    def _guard(user: Annotated[User, Depends(current_user)]) -> User:
+        if user.role not in roles:
+            raise HTTPException(errors.ROLE_NOT_ALLOWED.status, errors.ROLE_NOT_ALLOWED.message)
+        return user
+
+    return _guard
+
+
+# Clinical views: worklist, case summaries, decision/outcome capture, packet export, evaluation.
+clinician_user = require_roles(CLINICIAN_ROLE)
+# The odyssey replay: open to the demo viewer and to the clinician.
+replay_user = require_roles(DEMO_VIEWER_ROLE, CLINICIAN_ROLE)
 
 
 @router.post("/login")

@@ -1,18 +1,62 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const get = vi.fn();
+vi.mock("@/api/client", () => ({
+  api: { GET: (...a: unknown[]) => get(...a), POST: vi.fn() },
+}));
+vi.mock("@/screens/SignIn", () => ({ default: () => <p>{"sign-in-screen"}</p> }));
+vi.mock("@/screens/Worklist", () => ({ default: () => <p>{"worklist-screen"}</p> }));
+vi.mock("@/screens/CaseSummary", () => ({ default: () => <p>{"case-screen"}</p> }));
+vi.mock("@/screens/PatientPortal", () => ({ default: () => <p>{"portal-screen"}</p> }));
+vi.mock("@/screens/OdysseyReplay", () => ({ default: () => <p>{"replay-screen"}</p> }));
+vi.mock("@/screens/DemoConsole", () => ({ default: () => <p>{"console-screen"}</p> }));
 
 import App from "./App";
 
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  );
+
+beforeEach(() => get.mockReset());
+
 describe("App", () => {
   it("opens on Sign in, with no menu around it", () => {
-    const { container } = render(
-      <MemoryRouter>
-        <App />
-      </MemoryRouter>,
-    );
-    expect(container.firstChild).not.toBeNull();
-    // The menu belongs to the screens behind sign-in, so none of its links is here.
+    renderAt("/");
+    expect(screen.getByText("sign-in-screen")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Worklist" })).toBeNull();
+  });
+
+  it("[AC-134] a clinician reaches the worklist and sees the clinical menu", async () => {
+    get.mockResolvedValue({ data: { role: "clinician" } });
+    renderAt("/worklist");
+    expect(await screen.findByText("worklist-screen")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Case summary" })).toBeTruthy();
+  });
+
+  it("[AC-135] a demo viewer is taken to the replay and the menu hides other views", async () => {
+    get.mockResolvedValue({ data: { role: "demo-viewer" } });
+    renderAt("/odyssey-replay");
+    expect(await screen.findByText("replay-screen")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Worklist" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Demo console" })).toBeNull();
+  });
+
+  it("[AC-136] a demo viewer typing a clinician address is refused", async () => {
+    get.mockResolvedValue({ data: { role: "demo-viewer" } });
+    renderAt("/case-summary");
+    expect(await screen.findByText("replay-screen")).toBeTruthy();
+    expect(screen.queryByText("case-screen")).toBeNull();
+  });
+
+  it("[AC-136] without a session the screen is not shown", async () => {
+    get.mockResolvedValue({ error: {} });
+    renderAt("/worklist");
+    expect(await screen.findByText("sign-in-screen")).toBeTruthy();
+    expect(screen.queryByText("worklist-screen")).toBeNull();
   });
 });

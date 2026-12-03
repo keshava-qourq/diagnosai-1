@@ -50,6 +50,13 @@ PASSWORD_CHANGE_REQUIRED = ApiError(
     message="Set a new password before continuing.",
 )
 
+# Any route whose view the signed-in role does not allow (also by direct address)
+ROLE_NOT_ALLOWED = ApiError(
+    status=403,
+    code="role_not_allowed",
+    message="Your role does not allow this view.",
+)
+
 # POST /api/ingest/bundles
 BUNDLE_FILE_NOT_FOUND = ApiError(
     status=404,
