@@ -302,6 +302,124 @@
         ]
       }
     },
+    "/api/patients/{patient_id}/links": {
+      "post": {
+        "tags": [
+          "Links"
+        ],
+        "summary": "Issue Link",
+        "description": "Issue a high-entropy invite or share link for one patient; the token is shown once.",
+        "operationId": "issue_link_api_patients__patient_id__links_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIssueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkIssueResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first."
+          },
+          "404": {
+            "description": "No patient was found for this identifier."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/links/{link_id}": {
+      "delete": {
+        "tags": [
+          "Links"
+        ],
+        "summary": "Revoke Link",
+        "description": "Revoke a link so opening it returns no patient data and says it is no longer valid.",
+        "operationId": "revoke_link_api_links__link_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Link Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkRevokeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first."
+          },
+          "404": {
+            "description": "No link was found for this identifier."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -528,6 +646,78 @@
         ],
         "title": "IngestRunRead",
         "description": "One entry of the ingest run log."
+      },
+      "LinkIssueRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "expiresInHours": {
+            "type": "integer",
+            "title": "Expiresinhours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "expiresInHours"
+        ],
+        "title": "LinkIssueRequest",
+        "description": "Which kind of link to issue (\"invite\" or \"share\") and how long it stays valid."
+      },
+      "LinkIssueResponse": {
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "title": "Linkid"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "expiresAt": {
+            "type": "string",
+            "title": "Expiresat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "linkId",
+          "patientId",
+          "kind",
+          "token",
+          "expiresAt"
+        ],
+        "title": "LinkIssueResponse",
+        "description": "The issued link. `token` is the plaintext, returned this once; only its hash is stored."
+      },
+      "LinkRevokeResponse": {
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "title": "Linkid"
+          },
+          "revoked": {
+            "type": "boolean",
+            "title": "Revoked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "linkId",
+          "revoked"
+        ],
+        "title": "LinkRevokeResponse",
+        "description": "Confirmation that the link is revoked and no longer returns patient data."
       },
       "LoginRequest": {
         "properties": {

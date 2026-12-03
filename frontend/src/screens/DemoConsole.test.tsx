@@ -34,6 +34,21 @@ beforeEach(() => {
   get.mockResolvedValue({ data: [] });
 });
 
+describe("DemoConsole link-reached screen", () => {
+  it("[AC-143] labels the screen as synthetic demonstration data", () => {
+    renderConsole();
+    expect(screen.getAllByText("Synthetic demonstration data").length).toBeGreaterThan(0);
+  });
+
+  it("[AC-142] states a revoked or expired link is no longer valid", () => {
+    window.history.pushState({}, "", "/?link=revoked");
+    renderConsole();
+    expect(screen.getByText("This link is no longer valid.")).toBeInTheDocument();
+    expect(screen.getByText("No patient data is shown.")).toBeInTheDocument();
+    window.history.pushState({}, "", "/");
+  });
+});
+
 describe("DemoConsole dataset load", () => {
   it("[AC-001] shows the stored count per resource type", async () => {
     post.mockResolvedValue({ data: [report()] });

@@ -1011,6 +1011,9 @@ function Spinner() {
 
 export default function Screen() {
   const navigate = useNavigate();
+  const linkInvalid = ["revoked", "expired", "invalid"].includes(
+    new URLSearchParams(window.location.search).get("link") ?? "",
+  );
   const [tab, setTab] = React.useState("load");
   const [docTab, setDocTab] = React.useState("loading");
   const [loaded, setLoaded] = React.useState({
@@ -3087,6 +3090,13 @@ export default function Screen() {
         className="px-6 md:px-10 py-10 flex flex-col gap-10"
         style={{ maxWidth: 1440, margin: "0 auto" }}
       >
+        {linkInvalid && (
+          <div role="alert" data-link-state="invalid">
+            <p className="dc-pill">Synthetic demonstration data</p>
+            <p style={{ fontWeight: 600 }}>This link is no longer valid.</p>
+            <p className="dc-muted">No patient data is shown.</p>
+          </div>
+        )}
         <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
           <div className="flex flex-col gap-2">
             <p className="dc-muted" style={{ fontSize: 13 }}>

@@ -59,6 +59,27 @@ ROLE_NOT_ALLOWED = ApiError(
     message="Your role does not allow this view.",
 )
 
+# POST /api/patients/{patient_id}/links
+PATIENT_NOT_FOUND = ApiError(
+    status=404,
+    code="patient_not_found",
+    message="No patient was found for this identifier.",
+)
+
+# DELETE /api/links/{link_id}
+LINK_NOT_FOUND = ApiError(
+    status=404,
+    code="link_not_found",
+    message="No link was found for this identifier.",
+)
+
+# Opening a link that is revoked, expired or whose token is altered
+LINK_NO_LONGER_VALID = ApiError(
+    status=410,
+    code="link_no_longer_valid",
+    message="This link is no longer valid.",
+)
+
 # POST /api/ingest/bundles
 BUNDLE_FILE_NOT_FOUND = ApiError(
     status=404,

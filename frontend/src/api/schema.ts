@@ -158,6 +158,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patient_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue Link
+         * @description Issue a high-entropy invite or share link for one patient; the token is shown once.
+         */
+        post: operations["issue_link_api_patients__patient_id__links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Link
+         * @description Revoke a link so opening it returns no patient data and says it is no longer valid.
+         */
+        delete: operations["revoke_link_api_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -272,6 +312,42 @@ export interface components {
             ingestToSummaryMs?: number | null;
             /** Startedat */
             startedAt: string;
+        };
+        /**
+         * LinkIssueRequest
+         * @description Which kind of link to issue ("invite" or "share") and how long it stays valid.
+         */
+        LinkIssueRequest: {
+            /** Kind */
+            kind: string;
+            /** Expiresinhours */
+            expiresInHours: number;
+        };
+        /**
+         * LinkIssueResponse
+         * @description The issued link. `token` is the plaintext, returned this once; only its hash is stored.
+         */
+        LinkIssueResponse: {
+            /** Linkid */
+            linkId: string;
+            /** Patientid */
+            patientId: string;
+            /** Kind */
+            kind: string;
+            /** Token */
+            token: string;
+            /** Expiresat */
+            expiresAt: string;
+        };
+        /**
+         * LinkRevokeResponse
+         * @description Confirmation that the link is revoked and no longer returns patient data.
+         */
+        LinkRevokeResponse: {
+            /** Linkid */
+            linkId: string;
+            /** Revoked */
+            revoked: boolean;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -614,6 +690,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IngestRunRead"][];
+                };
+            };
+        };
+    };
+    issue_link_api_patients__patient_id__links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIssueRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkIssueResponse"];
+                };
+            };
+            /** @description Sign in first. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient was found for this identifier. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_link_api_links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkRevokeResponse"];
+                };
+            };
+            /** @description Sign in first. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No link was found for this identifier. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

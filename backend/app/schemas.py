@@ -117,6 +117,30 @@ class BundleLoadReport(ApiModel):
     elapsed_ms: int
 
 
+class LinkIssueRequest(ApiModel):
+    """Which kind of link to issue ("invite" or "share") and how long it stays valid."""
+
+    kind: str
+    expires_in_hours: int
+
+
+class LinkIssueResponse(ApiModel):
+    """The issued link. `token` is the plaintext, returned this once; only its hash is stored."""
+
+    link_id: str
+    patient_id: str
+    kind: str
+    token: str
+    expires_at: str
+
+
+class LinkRevokeResponse(ApiModel):
+    """Confirmation that the link is revoked and no longer returns patient data."""
+
+    link_id: str
+    revoked: bool
+
+
 class IngestRunRead(ApiModel):
     """One entry of the ingest run log."""
 
