@@ -7,34 +7,66 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Select, Avatar } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Check } = Icons;
 
-const PLACEHOLDER_PASSWORD = '<set-at-first-login>';
+const PLACEHOLDER_PASSWORD = "<set-at-first-login>";
 const IDLE_MINUTES = 30;
 
 const ACCOUNTS = [
-  { email: 'anita.patel@diagnosai.demo', name: 'Dr. Anita Patel', title: 'Primary care physician', role: 'clinician', mustSet: true, active: true },
-  { email: 'wei.chen@diagnosai.demo', name: 'Dr. Wei Chen', title: 'Rheumatologist', role: 'viewer-no', mustSet: false, active: true },
-  { email: 'sam.okafor@diagnosai.demo', name: 'Sam Okafor', title: 'Advisor walkthrough', role: 'viewer', mustSet: false, active: true },
-  { email: 'lena.brandt@diagnosai.demo', name: 'Dr. Lena Brandt', title: 'Former fellow', role: 'clinician', mustSet: false, active: false },
-].map((a) => (a.role === 'viewer-no' ? { ...a, role: 'clinician' } : a));
+  {
+    email: "anita.patel@diagnosai.demo",
+    name: "Dr. Anita Patel",
+    title: "Primary care physician",
+    role: "clinician",
+    mustSet: true,
+    active: true,
+  },
+  {
+    email: "wei.chen@diagnosai.demo",
+    name: "Dr. Wei Chen",
+    title: "Rheumatologist",
+    role: "viewer-no",
+    mustSet: false,
+    active: true,
+  },
+  {
+    email: "sam.okafor@diagnosai.demo",
+    name: "Sam Okafor",
+    title: "Advisor walkthrough",
+    role: "viewer",
+    mustSet: false,
+    active: true,
+  },
+  {
+    email: "lena.brandt@diagnosai.demo",
+    name: "Dr. Lena Brandt",
+    title: "Former fellow",
+    role: "clinician",
+    mustSet: false,
+    active: false,
+  },
+].map((a) => (a.role === "viewer-no" ? { ...a, role: "clinician" } : a));
 
 const ROLES = {
   clinician: {
-    label: 'Clinician',
-    landing: 'Worklist',
-    route: 'worklist',
-    can: ['Worklist of scored patients', 'One-page case summaries', 'Decision and workup outcome capture', 'Referral packet export'],
+    label: "Clinician",
+    landing: "Worklist",
+    route: "worklist",
+    can: [
+      "Worklist of scored patients",
+      "One-page case summaries",
+      "Decision and workup outcome capture",
+      "Referral packet export",
+    ],
   },
   viewer: {
-    label: 'Demo viewer',
-    landing: 'Odyssey replay',
-    route: 'odyssey-replay',
-    can: ['Odyssey replay'],
-    cannot: ['Worklist', 'Case summaries', 'Decision capture', 'Evaluation view'],
+    label: "Demo viewer",
+    landing: "Odyssey replay",
+    route: "odyssey-replay",
+    can: ["Odyssey replay"],
+    cannot: ["Worklist", "Case summaries", "Decision capture", "Evaluation view"],
   },
 };
 
@@ -78,34 +110,34 @@ const CSS = `
 
 export default function Screen() {
   const navigate = useNavigate();
-  const [step, setStep] = React.useState('signin');
-  const [email, setEmail] = React.useState('');
-  const [password, setPassword] = React.useState('');
+  const [step, setStep] = React.useState("signin");
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
   const [showPw, setShowPw] = React.useState(false);
-  const [error, setError] = React.useState('');
+  const [error, setError] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [user, setUser] = React.useState(null);
-  const [newPw, setNewPw] = React.useState('');
-  const [confirmPw, setConfirmPw] = React.useState('');
-  const [pwError, setPwError] = React.useState('');
+  const [newPw, setNewPw] = React.useState("");
+  const [confirmPw, setConfirmPw] = React.useState("");
+  const [pwError, setPwError] = React.useState("");
   const headingRef = React.useRef(null);
   const timer = React.useRef(null);
 
   React.useEffect(() => () => clearTimeout(timer.current), []);
   React.useEffect(() => {
-    if (step !== 'signin' && headingRef.current) headingRef.current.focus();
+    if (step !== "signin" && headingRef.current) headingRef.current.focus();
   }, [step]);
 
-  const cssVars = { '--sg-primary': brand.primaryColor, '--sg-accent': brand.accentColor };
+  const cssVars = { "--sg-primary": brand.primaryColor, "--sg-accent": brand.accentColor };
 
   function submit(e) {
     e.preventDefault();
     if (busy) return;
     if (!email.trim() || !password) {
-      setError('Enter both your email address and your password.');
+      setError("Enter both your email address and your password.");
       return;
     }
-    setError('');
+    setError("");
     setBusy(true);
     timer.current = setTimeout(() => {
       setBusy(false);
@@ -115,47 +147,54 @@ export default function Screen() {
         ok = acct.mustSet ? password === PLACEHOLDER_PASSWORD : password.length >= 8;
       }
       if (!ok) {
-        setPassword('');
-        setError('That email and password do not match an active account. Check both and try again, or ask your demo operator.');
+        setPassword("");
+        setError(
+          "That email and password do not match an active account. Check both and try again, or ask your demo operator.",
+        );
         return;
       }
       setUser(acct);
-      setPassword('');
-      setStep(acct.mustSet ? 'setpw' : 'done');
+      setPassword("");
+      setStep(acct.mustSet ? "setpw" : "done");
     }, 700);
   }
 
   const rules = [
-    { ok: newPw.length >= 12, text: 'At least 12 characters' },
-    { ok: newPw.length > 0 && newPw !== PLACEHOLDER_PASSWORD, text: 'Not the first-login placeholder' },
-    { ok: newPw.length > 0 && newPw === confirmPw, text: 'Both entries match' },
+    { ok: newPw.length >= 12, text: "At least 12 characters" },
+    {
+      ok: newPw.length > 0 && newPw !== PLACEHOLDER_PASSWORD,
+      text: "Not the first-login placeholder",
+    },
+    { ok: newPw.length > 0 && newPw === confirmPw, text: "Both entries match" },
   ];
 
   function savePassword(e) {
     e.preventDefault();
     if (!rules.every((r) => r.ok)) {
-      setPwError('Your new password is not ready yet. Each requirement below needs a tick before you can continue.');
+      setPwError(
+        "Your new password is not ready yet. Each requirement below needs a tick before you can continue.",
+      );
       return;
     }
-    setPwError('');
-    setNewPw('');
-    setConfirmPw('');
-    setStep('done');
+    setPwError("");
+    setNewPw("");
+    setConfirmPw("");
+    setStep("done");
   }
 
   function signOut() {
     setUser(null);
-    setEmail('');
-    setPassword('');
-    setError('');
-    setStep('signin');
+    setEmail("");
+    setPassword("");
+    setError("");
+    setStep("signin");
   }
 
   function pickAccount(a) {
     setEmail(a.email);
-    setPassword('');
-    setError('');
-    setStep('signin');
+    setPassword("");
+    setError("");
+    setStep("signin");
   }
 
   const role = user ? ROLES[user.role] : null;
@@ -165,9 +204,22 @@ export default function Screen() {
       <style>{CSS}</style>
 
       {/* Top bar */}
-      <header style={{ borderBottom: '1px solid color-mix(in srgb,var(--brand-fg) 18%,transparent)' }}>
-        <div className="sg-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, paddingTop: 16, paddingBottom: 16, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em' }}>DiagnosAI</span>
+      <header
+        style={{ borderBottom: "1px solid color-mix(in srgb,var(--brand-fg) 18%,transparent)" }}
+      >
+        <div
+          className="sg-wrap"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 16,
+            paddingTop: 16,
+            paddingBottom: 16,
+            flexWrap: "wrap",
+          }}
+        >
+          <span style={{ fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em" }}>DiagnosAI</span>
           <span className="sg-pill">
             <Icons.AlertCircle width={16} height={16} aria-hidden="true" />
             Synthetic demonstration data
@@ -179,111 +231,324 @@ export default function Screen() {
         {/* Intro + form row */}
         <div className="sg-grid">
           <section className="sg-card sg-span2" style={{ padding: 40 }} aria-labelledby="sg-title">
-            <div style={{ display: 'grid', gap: 40 }} className="sg-inner">
+            <div style={{ display: "grid", gap: 40 }} className="sg-inner">
               <div>
-                <p className="sg-small sg-muted" style={{ margin: 0, marginBottom: 8, fontWeight: 600 }}>Axial spondyloarthritis proof of concept</p>
-                <h1 className="sg-h1" id="sg-title">Sign in to DiagnosAI</h1>
+                <p
+                  className="sg-small sg-muted"
+                  style={{ margin: 0, marginBottom: 8, fontWeight: 600 }}
+                >
+                  Axial spondyloarthritis proof of concept
+                </p>
+                <h1 className="sg-h1" id="sg-title">
+                  Sign in to DiagnosAI
+                </h1>
                 <p className="sg-muted" style={{ margin: 0, marginTop: 12, maxWidth: 560 }}>
                   Sign in with the account your team set up for you.
                 </p>
               </div>
 
               <div style={{ maxWidth: 480 }}>
-                {step === 'signin' && (
-                  <form onSubmit={submit} noValidate className="sg-enter" aria-describedby={error ? 'sg-error' : undefined}>
-                    <h2 className="sg-h2" tabIndex={-1} ref={headingRef} style={{ marginBottom: 24 }}>Welcome back</h2>
+                {step === "signin" && (
+                  <form
+                    onSubmit={submit}
+                    noValidate
+                    className="sg-enter"
+                    aria-describedby={error ? "sg-error" : undefined}
+                  >
+                    <h2
+                      className="sg-h2"
+                      tabIndex={-1}
+                      ref={headingRef}
+                      style={{ marginBottom: 24 }}
+                    >
+                      Welcome back
+                    </h2>
 
                     {error && (
-                      <div id="sg-error" role="alert" className="sg-enter" style={{ display: 'flex', gap: 12, alignItems: 'flex-start', border: '1px dashed var(--brand-fg)', borderRadius: 40, padding: '12px 20px', marginBottom: 24 }}>
-                        <Icons.AlertCircle width={20} height={20} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <div
+                        id="sg-error"
+                        role="alert"
+                        className="sg-enter"
+                        style={{
+                          display: "flex",
+                          gap: 12,
+                          alignItems: "flex-start",
+                          border: "1px dashed var(--brand-fg)",
+                          borderRadius: 40,
+                          padding: "12px 20px",
+                          marginBottom: 24,
+                        }}
+                      >
+                        <Icons.AlertCircle
+                          width={20}
+                          height={20}
+                          aria-hidden="true"
+                          style={{ flexShrink: 0, marginTop: 2 }}
+                        />
                         <span className="sg-small">{error}</span>
                       </div>
                     )}
 
                     <div style={{ marginBottom: 16 }}>
-                      <label className="sg-label" htmlFor="sg-email">Email address</label>
-                      <input id="sg-email" className="sg-field" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={error ? 'true' : 'false'} disabled={busy} />
+                      <label className="sg-label" htmlFor="sg-email">
+                        Email address
+                      </label>
+                      <input
+                        id="sg-email"
+                        className="sg-field"
+                        type="email"
+                        autoComplete="username"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        aria-invalid={error ? "true" : "false"}
+                        disabled={busy}
+                      />
                     </div>
 
                     <div style={{ marginBottom: 24 }}>
-                      <label className="sg-label" htmlFor="sg-password">Password</label>
-                      <div style={{ position: 'relative' }}>
-                        <input id="sg-password" className="sg-field" style={{ paddingRight: 88 }} type={showPw ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={error ? 'true' : 'false'} disabled={busy} />
-                        <button type="button" className="sg-link" onClick={() => setShowPw(!showPw)} aria-pressed={showPw} aria-label={showPw ? 'Hide password' : 'Show password'} style={{ position: 'absolute', right: 8, top: 4, minHeight: 40 }}>
-                          {showPw ? 'Hide' : 'Show'}
+                      <label className="sg-label" htmlFor="sg-password">
+                        Password
+                      </label>
+                      <div style={{ position: "relative" }}>
+                        <input
+                          id="sg-password"
+                          className="sg-field"
+                          style={{ paddingRight: 88 }}
+                          type={showPw ? "text" : "password"}
+                          autoComplete="current-password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          aria-invalid={error ? "true" : "false"}
+                          disabled={busy}
+                        />
+                        <button
+                          type="button"
+                          className="sg-link"
+                          onClick={() => setShowPw(!showPw)}
+                          aria-pressed={showPw}
+                          aria-label={showPw ? "Hide password" : "Show password"}
+                          style={{ position: "absolute", right: 8, top: 4, minHeight: 40 }}
+                        >
+                          {showPw ? "Hide" : "Show"}
                         </button>
                       </div>
                     </div>
 
-                    <button type="submit" className="sg-btn sg-btn-primary" disabled={busy} style={{ width: '100%' }}>
-                      {busy ? (<><span className="sg-spin" aria-hidden="true" /> Signing you in…</>) : (<>Sign in <Icons.ArrowRight width={16} height={16} aria-hidden="true" /></>)}
+                    <button
+                      type="submit"
+                      className="sg-btn sg-btn-primary"
+                      disabled={busy}
+                      style={{ width: "100%" }}
+                    >
+                      {busy ? (
+                        <>
+                          <span className="sg-spin" aria-hidden="true" /> Signing you in…
+                        </>
+                      ) : (
+                        <>
+                          Sign in <Icons.ArrowRight width={16} height={16} aria-hidden="true" />
+                        </>
+                      )}
                     </button>
-                    <p className="sg-small sg-muted" role="status" style={{ margin: 0, marginTop: 16 }}>
-                      {busy ? 'Checking your account.' : 'First time here? Your password is still the placeholder; you will choose a new one next.'}
+                    <p
+                      className="sg-small sg-muted"
+                      role="status"
+                      style={{ margin: 0, marginTop: 16 }}
+                    >
+                      {busy
+                        ? "Checking your account."
+                        : "First time here? Your password is still the placeholder; you will choose a new one next."}
                     </p>
                   </form>
                 )}
 
-                {step === 'setpw' && user && (
+                {step === "setpw" && user && (
                   <form onSubmit={savePassword} noValidate className="sg-enter">
-                    <p className="sg-small sg-muted" style={{ margin: 0, marginBottom: 8, fontWeight: 600 }}>Step 2 of 2 · {user.name}</p>
-                    <h2 className="sg-h2" tabIndex={-1} ref={headingRef} style={{ marginBottom: 12 }}>Choose a new password</h2>
+                    <p
+                      className="sg-small sg-muted"
+                      style={{ margin: 0, marginBottom: 8, fontWeight: 600 }}
+                    >
+                      Step 2 of 2 · {user.name}
+                    </p>
+                    <h2
+                      className="sg-h2"
+                      tabIndex={-1}
+                      ref={headingRef}
+                      style={{ marginBottom: 12 }}
+                    >
+                      Choose a new password
+                    </h2>
                     <p className="sg-muted" style={{ margin: 0, marginBottom: 24 }}>
-                      Your account still uses the placeholder password. Set your own before you can reach any patient data.
+                      Your account still uses the placeholder password. Set your own before you can
+                      reach any patient data.
                     </p>
 
                     {pwError && (
-                      <div role="alert" className="sg-enter" style={{ display: 'flex', gap: 12, alignItems: 'flex-start', border: '1px dashed var(--brand-fg)', borderRadius: 40, padding: '12px 20px', marginBottom: 24 }}>
-                        <Icons.AlertCircle width={20} height={20} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+                      <div
+                        role="alert"
+                        className="sg-enter"
+                        style={{
+                          display: "flex",
+                          gap: 12,
+                          alignItems: "flex-start",
+                          border: "1px dashed var(--brand-fg)",
+                          borderRadius: 40,
+                          padding: "12px 20px",
+                          marginBottom: 24,
+                        }}
+                      >
+                        <Icons.AlertCircle
+                          width={20}
+                          height={20}
+                          aria-hidden="true"
+                          style={{ flexShrink: 0, marginTop: 2 }}
+                        />
                         <span className="sg-small">{pwError}</span>
                       </div>
                     )}
 
                     <div style={{ marginBottom: 16 }}>
-                      <label className="sg-label" htmlFor="sg-new">New password</label>
-                      <input id="sg-new" className="sg-field" type="password" autoComplete="new-password" value={newPw} onChange={(e) => setNewPw(e.target.value)} aria-describedby="sg-rules" />
+                      <label className="sg-label" htmlFor="sg-new">
+                        New password
+                      </label>
+                      <input
+                        id="sg-new"
+                        className="sg-field"
+                        type="password"
+                        autoComplete="new-password"
+                        value={newPw}
+                        onChange={(e) => setNewPw(e.target.value)}
+                        aria-describedby="sg-rules"
+                      />
                     </div>
                     <div style={{ marginBottom: 16 }}>
-                      <label className="sg-label" htmlFor="sg-confirm">Confirm new password</label>
-                      <input id="sg-confirm" className="sg-field" type="password" autoComplete="new-password" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} aria-describedby="sg-rules" />
+                      <label className="sg-label" htmlFor="sg-confirm">
+                        Confirm new password
+                      </label>
+                      <input
+                        id="sg-confirm"
+                        className="sg-field"
+                        type="password"
+                        autoComplete="new-password"
+                        value={confirmPw}
+                        onChange={(e) => setConfirmPw(e.target.value)}
+                        aria-describedby="sg-rules"
+                      />
                     </div>
 
-                    <ul id="sg-rules" style={{ listStyle: 'none', margin: 0, marginBottom: 24, padding: '0 20px', display: 'grid', gap: 8 }}>
+                    <ul
+                      id="sg-rules"
+                      style={{
+                        listStyle: "none",
+                        margin: 0,
+                        marginBottom: 24,
+                        padding: "0 20px",
+                        display: "grid",
+                        gap: 8,
+                      }}
+                    >
                       {rules.map((r) => (
-                        <li key={r.text} className="sg-small" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          {r.ok ? <Icons.CheckCircle width={16} height={16} aria-hidden="true" /> : <Icons.Clock width={16} height={16} aria-hidden="true" className="sg-muted" />}
-                          <span className={r.ok ? '' : 'sg-muted'}>{r.text}<span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{r.ok ? ' — done' : ' — not yet'}</span></span>
+                        <li
+                          key={r.text}
+                          className="sg-small"
+                          style={{ display: "flex", alignItems: "center", gap: 8 }}
+                        >
+                          {r.ok ? (
+                            <Icons.CheckCircle width={16} height={16} aria-hidden="true" />
+                          ) : (
+                            <Icons.Clock
+                              width={16}
+                              height={16}
+                              aria-hidden="true"
+                              className="sg-muted"
+                            />
+                          )}
+                          <span className={r.ok ? "" : "sg-muted"}>
+                            {r.text}
+                            <span
+                              style={{
+                                position: "absolute",
+                                width: 1,
+                                height: 1,
+                                overflow: "hidden",
+                                clip: "rect(0 0 0 0)",
+                              }}
+                            >
+                              {r.ok ? " — done" : " — not yet"}
+                            </span>
+                          </span>
                         </li>
                       ))}
                     </ul>
 
-                    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                      <button type="submit" className="sg-btn sg-btn-primary">Save password and continue</button>
-                      <button type="button" className="sg-btn sg-btn-ghost" onClick={signOut}>Cancel</button>
+                    <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                      <button type="submit" className="sg-btn sg-btn-primary">
+                        Save password and continue
+                      </button>
+                      <button type="button" className="sg-btn sg-btn-ghost" onClick={signOut}>
+                        Cancel
+                      </button>
                     </div>
                   </form>
                 )}
 
-                {step === 'done' && user && role && (
+                {step === "done" && user && role && (
                   <div className="sg-enter" role="status">
-                    <p className="sg-small sg-muted" style={{ margin: 0, marginBottom: 8, fontWeight: 600 }}>
-                      <Icons.CheckCircle width={16} height={16} aria-hidden="true" style={{ display: 'inline', verticalAlign: '-3px', marginRight: 8 }} />
+                    <p
+                      className="sg-small sg-muted"
+                      style={{ margin: 0, marginBottom: 8, fontWeight: 600 }}
+                    >
+                      <Icons.CheckCircle
+                        width={16}
+                        height={16}
+                        aria-hidden="true"
+                        style={{ display: "inline", verticalAlign: "-3px", marginRight: 8 }}
+                      />
                       You are signed in
                     </p>
-                    <h2 className="sg-h2" tabIndex={-1} ref={headingRef} style={{ marginBottom: 16 }}>Hello, {user.name}</h2>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 24 }}>
-                      <span className="sg-pill sg-pill-solid"><Icons.User width={16} height={16} aria-hidden="true" /> Role: {role.label}</span>
-                      <span className="sg-small sg-muted">Session ends after {IDLE_MINUTES} minutes of inactivity.</span>
+                    <h2
+                      className="sg-h2"
+                      tabIndex={-1}
+                      ref={headingRef}
+                      style={{ marginBottom: 16 }}
+                    >
+                      Hello, {user.name}
+                    </h2>
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: 8,
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        marginBottom: 24,
+                      }}
+                    >
+                      <span className="sg-pill sg-pill-solid">
+                        <Icons.User width={16} height={16} aria-hidden="true" /> Role: {role.label}
+                      </span>
+                      <span className="sg-small sg-muted">
+                        Session ends after {IDLE_MINUTES} minutes of inactivity.
+                      </span>
                     </div>
                     <p className="sg-muted" style={{ margin: 0, marginBottom: 24 }}>
-                      Your role lands on <strong style={{ color: 'var(--brand-fg)' }}>{role.landing}</strong>.
-                      {role.cannot ? ` The ${role.cannot.join(', ').toLowerCase()} are closed to this role.` : ''}
+                      Your role lands on{" "}
+                      <strong style={{ color: "var(--brand-fg)" }}>{role.landing}</strong>.
+                      {role.cannot
+                        ? ` The ${role.cannot.join(", ").toLowerCase()} are closed to this role.`
+                        : ""}
                     </p>
-                    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                      <button type="button" className="sg-btn sg-btn-primary" onClick={() => navigate(role.route)}>
-                        Open {role.landing.toLowerCase()} <Icons.ArrowRight width={16} height={16} aria-hidden="true" />
+                    <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className="sg-btn sg-btn-primary"
+                        onClick={() => navigate(role.route)}
+                      >
+                        Open {role.landing.toLowerCase()}{" "}
+                        <Icons.ArrowRight width={16} height={16} aria-hidden="true" />
                       </button>
-                      <button type="button" className="sg-btn sg-btn-ghost" onClick={signOut}>Sign out</button>
+                      <button type="button" className="sg-btn sg-btn-ghost" onClick={signOut}>
+                        Sign out
+                      </button>
                     </div>
                   </div>
                 )}
@@ -293,20 +558,39 @@ export default function Screen() {
 
           {/* Seeded accounts */}
           <section className="sg-card" style={{ padding: 24 }} aria-labelledby="sg-accts">
-            <h2 className="sg-h3" id="sg-accts">Seeded demo accounts</h2>
+            <h2 className="sg-h3" id="sg-accts">
+              Seeded demo accounts
+            </h2>
             <p className="sg-small sg-muted" style={{ margin: 0, marginTop: 8, marginBottom: 16 }}>
-              Select one to fill in the email. In this prototype a first sign-in takes the exact placeholder {PLACEHOLDER_PASSWORD}; accounts that already chose a password accept any password of 8 or more characters.
+              Select one to fill in the email. In this prototype a first sign-in takes the exact
+              placeholder {PLACEHOLDER_PASSWORD}; accounts that already chose a password accept any
+              password of 8 or more characters.
             </p>
-            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
+            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
               {ACCOUNTS.map((a) => (
                 <li key={a.email}>
-                  <button type="button" className="sg-acct" aria-pressed={email === a.email} onClick={() => pickAccount(a)}>
+                  <button
+                    type="button"
+                    className="sg-acct"
+                    aria-pressed={email === a.email}
+                    onClick={() => pickAccount(a)}
+                  >
                     <Avatar name={a.name} />
                     <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: 'block', fontWeight: 600 }}>{a.name}</span>
-                      <span className="sg-small sg-muted" style={{ display: 'block', overflowWrap: 'anywhere' }}>{a.email}</span>
-                      <span className="sg-small sg-muted" style={{ display: 'block' }}>
-                        {ROLES[a.role].label} · {!a.active ? 'Deactivated' : a.mustSet ? 'First sign-in pending' : 'Password set'}
+                      <span style={{ display: "block", fontWeight: 600 }}>{a.name}</span>
+                      <span
+                        className="sg-small sg-muted"
+                        style={{ display: "block", overflowWrap: "anywhere" }}
+                      >
+                        {a.email}
+                      </span>
+                      <span className="sg-small sg-muted" style={{ display: "block" }}>
+                        {ROLES[a.role].label} ·{" "}
+                        {!a.active
+                          ? "Deactivated"
+                          : a.mustSet
+                            ? "First sign-in pending"
+                            : "Password set"}
                       </span>
                     </span>
                   </button>
@@ -319,36 +603,66 @@ export default function Screen() {
         {/* Access row */}
         <div className="sg-grid" style={{ marginTop: 24 }}>
           <section className="sg-card" style={{ padding: 24 }} aria-labelledby="sg-clin">
-            <span className="sg-pill sg-pill-solid" style={{ marginBottom: 16 }}>Clinician</span>
-            <h2 className="sg-h3" id="sg-clin" style={{ marginBottom: 12 }}>Lands on the worklist</h2>
+            <span className="sg-pill sg-pill-solid" style={{ marginBottom: 16 }}>
+              Clinician
+            </span>
+            <h2 className="sg-h3" id="sg-clin" style={{ marginBottom: 12 }}>
+              Lands on the worklist
+            </h2>
             <ul className="sg-small sg-muted" style={{ margin: 0, paddingLeft: 20 }}>
-              {ROLES.clinician.can.map((c) => <li key={c}>{c}</li>)}
+              {ROLES.clinician.can.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
             </ul>
           </section>
           <section className="sg-card" style={{ padding: 24 }} aria-labelledby="sg-view">
-            <span className="sg-pill" style={{ marginBottom: 16 }}>Demo viewer</span>
-            <h2 className="sg-h3" id="sg-view" style={{ marginBottom: 12 }}>Lands on the odyssey replay</h2>
+            <span className="sg-pill" style={{ marginBottom: 16 }}>
+              Demo viewer
+            </span>
+            <h2 className="sg-h3" id="sg-view" style={{ marginBottom: 12 }}>
+              Lands on the odyssey replay
+            </h2>
             <p className="sg-small sg-muted" style={{ margin: 0 }}>
-              Sees the replay only. Worklist, case summaries, decision capture and the evaluation view are refused, including by direct address.
+              Sees the replay only. Worklist, case summaries, decision capture and the evaluation
+              view are refused, including by direct address.
             </p>
           </section>
           <section className="sg-card" style={{ padding: 24 }} aria-labelledby="sg-sess">
-            <span className="sg-pill" style={{ marginBottom: 16 }}><Icons.Clock width={16} height={16} aria-hidden="true" /> Sessions</span>
-            <h2 className="sg-h3" id="sg-sess" style={{ marginBottom: 12 }}>Ends when you leave</h2>
+            <span className="sg-pill" style={{ marginBottom: 16 }}>
+              <Icons.Clock width={16} height={16} aria-hidden="true" /> Sessions
+            </span>
+            <h2 className="sg-h3" id="sg-sess" style={{ marginBottom: 12 }}>
+              Ends when you leave
+            </h2>
             <p className="sg-small sg-muted" style={{ margin: 0 }}>
-              Sign out ends the session at once. After {IDLE_MINUTES} minutes without activity it expires on its own and you sign in again. Deactivated accounts are refused.
+              Sign out ends the session at once. After {IDLE_MINUTES} minutes without activity it
+              expires on its own and you sign in again. Deactivated accounts are refused.
             </p>
           </section>
         </div>
       </main>
 
       {/* Footer */}
-      <footer style={{ borderTop: '1px solid color-mix(in srgb,var(--brand-fg) 18%,transparent)' }}>
-        <div className="sg-wrap" style={{ paddingTop: 24, paddingBottom: 24, display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+      <footer style={{ borderTop: "1px solid color-mix(in srgb,var(--brand-fg) 18%,transparent)" }}>
+        <div
+          className="sg-wrap"
+          style={{
+            paddingTop: 24,
+            paddingBottom: 24,
+            display: "flex",
+            justifyContent: "space-between",
+            gap: 16,
+            flexWrap: "wrap",
+          }}
+        >
           <p className="sg-small sg-muted" style={{ margin: 0, maxWidth: 640 }}>
-            <strong style={{ color: 'var(--brand-fg)' }}>No account yet?</strong> Accounts are provisioned by the team, and there is no self-registration. Ask your demo operator to add you.
+            <strong style={{ color: "var(--brand-fg)" }}>No account yet?</strong> Accounts are
+            provisioned by the team, and there is no self-registration. Ask your demo operator to
+            add you.
           </p>
-          <p className="sg-small sg-muted" style={{ margin: 0 }}>All patients and records are synthetic. Not a clinical document.</p>
+          <p className="sg-small sg-muted" style={{ margin: 0 }}>
+            All patients and records are synthetic. Not a clinical document.
+          </p>
         </div>
       </footer>
     </div>

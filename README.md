@@ -21,6 +21,11 @@ npm run lint       # ESLint
 npm run format     # Prettier
 ```
 
+Loading synthetic FHIR R4 bundles: put the bundle files in the folder named by
+`BUNDLE_STORAGE_DIR`, then `POST /api/ingest/bundles` with `{"s3Keys": ["<file name>"]}`
+(signed in). `GET /api/ingest/runs` returns the run log. Reloading a file replaces its
+records rather than duplicating them.
+
 ```bash
 cd backend
 pip install -r requirements.txt

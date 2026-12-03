@@ -1,6 +1,19 @@
 """SQLAlchemy models: one class per entity in the approved data model."""
 
-from sqlalchemy import String
+from datetime import date, datetime
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -13,3 +26,55 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(String(50), nullable=False)
+
+
+class Patient(Base):
+    """One patient the synthetic dataset identifies, keyed by the FHIR Patient id."""
+
+    __tablename__ = "patients"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    dataset_patient_id: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
+    display_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    dataset_version: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class FhirResource(Base):
+    """One stored FHIR R4 resource, of one of the eight types the application uses."""
+
+    __tablename__ = "fhir_resources"
+    __table_args__ = (
+        UniqueConstraint(
+            "patient_id",
+            "resource_type",
+            "resource_fhir_id",
+            name="uq_fhir_resources_patient_type_id",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    patient_id: Mapped[str] = mapped_column(String(36), ForeignKey("patients.id"), nullable=False)
+    resource_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    resource_fhir_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    effective_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    resource: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    source_file: Mapped[str] = mapped_column(Text, nullable=False)
+    loaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class IngestRun(Base):
+    """One entry of the ingest run log: counts, failures and elapsed time for one load."""
+
+    __tablename__ = "ingest_runs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    kind: Mapped[str] = mapped_column(String(50), nullable=False)
+    source_file: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    counts_by_type: Mapped[dict[str, int]] = mapped_column(JSON, nullable=False, default=dict)
+    failures: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    elapsed_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    ingest_to_summary_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

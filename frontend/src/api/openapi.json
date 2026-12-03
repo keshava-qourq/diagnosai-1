@@ -79,7 +79,7 @@
           "Ingest"
         ],
         "summary": "Load Bundles",
-        "description": "Load one or more synthetic FHIR R4 bundle files for a patient.",
+        "description": "Load one or more synthetic FHIR R4 bundle files, one report per file.",
         "operationId": "load_bundles_api_ingest_bundles_post",
         "requestBody": {
           "content": {
@@ -97,7 +97,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BundleLoadReport"
+                  "items": {
+                    "$ref": "#/components/schemas/BundleLoadReport"
+                  },
+                  "type": "array",
+                  "title": "Response Load Bundles Api Ingest Bundles Post"
                 }
               }
             }

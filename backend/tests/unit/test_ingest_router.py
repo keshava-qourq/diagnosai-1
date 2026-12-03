@@ -1,0 +1,136 @@
+"""Unit tests for the ingest endpoints: bundle load and the run log."""
+
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import ingest_service
+
+
+def _bundle_bytes(patient_id: str = "pt-1") -> bytes:
+    return json.dumps(
+        {
+            "resourceType": "Bundle",
+            "type": "collection",
+            "entry": [
+                {"resource": {"resourceType": "Patient", "id": patient_id}},
+                {
+                    "resource": {
+                        "resourceType": "Observation",
+                        "id": "obs-1",
+                        "status": "final",
+                        "code": {"text": "test"},
+                        "subject": {"reference": f"Patient/{patient_id}"},
+                    }
+                },
+            ],
+        }
+    ).encode()
+
+
+@pytest.fixture
+def stored_bundle_key(tmp_path, monkeypatch) -> str:
+    """A bundle file on the fake storage the service reads from."""
+    monkeypatch.setattr(ingest_service, "BUNDLE_STORAGE_DIR", str(tmp_path))
+    key = "bundle-1.json"
+    (tmp_path / key).write_bytes(_bundle_bytes())
+    return key
+
+
+def test_ac001_load_reports_counts_per_resource_type(
+    auth_client: TestClient, stored_bundle_key: str
+) -> None:
+    response = auth_client.post("/api/ingest/bundles", json={"s3Keys": [stored_bundle_key]})
+
+    assert response.status_code == 200, response.text
+    reports = response.json()
+    assert len(reports) == 1
+    report = reports[0]
+    assert report["countsByType"] == {"Patient": 1, "Observation": 1}
+    assert report["skipped"] == []
+    assert report["replaced"] is False
+    assert report["patientId"]
+    assert report["ingestRunId"]
+
+
+def test_ac002_load_file_not_found_returns_the_error_code(auth_client: TestClient) -> None:
+    response = auth_client.post("/api/ingest/bundles", json={"s3Keys": ["missing.json"]})
+
+    assert response.status_code == 404
+
+
+def test_ac002_load_unparseable_file_returns_the_error_code(
+    auth_client: TestClient, tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(ingest_service, "BUNDLE_STORAGE_DIR", str(tmp_path))
+    (tmp_path / "broken.json").write_bytes(b"not json")
+
+    response = auth_client.post("/api/ingest/bundles", json={"s3Keys": ["broken.json"]})
+
+    assert response.status_code == 422
+
+
+def test_ac003_reloading_reports_replaced_true(
+    auth_client: TestClient, stored_bundle_key: str
+) -> None:
+    first = auth_client.post("/api/ingest/bundles", json={"s3Keys": [stored_bundle_key]})
+    second = auth_client.post("/api/ingest/bundles", json={"s3Keys": [stored_bundle_key]})
+
+    assert first.json()[0]["replaced"] is False
+    assert second.json()[0]["replaced"] is True
+
+
+def test_ac001_run_log_lists_the_load_with_counts_and_elapsed_time(
+    auth_client: TestClient, stored_bundle_key: str
+) -> None:
+    auth_client.post("/api/ingest/bundles", json={"s3Keys": [stored_bundle_key]})
+
+    response = auth_client.get("/api/ingest/runs")
+
+    assert response.status_code == 200
+    runs = response.json()
+    assert len(runs) == 1
+    run = runs[0]
+    assert run["sourceFile"] == stored_bundle_key
+    assert run["status"] == "succeeded"
+    assert run["countsByType"] == {"Patient": 1, "Observation": 1}
+    assert run["elapsedMs"] >= 0
+    assert run["failures"] == []
+
+
+def test_ac002_run_log_lists_failures_with_identifier_and_reason(
+    auth_client: TestClient, tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(ingest_service, "BUNDLE_STORAGE_DIR", str(tmp_path))
+    key = "with-bad-resource.json"
+    body = json.dumps(
+        {
+            "resourceType": "Bundle",
+            "type": "collection",
+            "entry": [
+                {"resource": {"resourceType": "Patient", "id": "pt-9"}},
+                {
+                    "resource": {
+                        "resourceType": "Immunization",
+                        "id": "imm-1",
+                        "status": "completed",
+                    }
+                },
+            ],
+        }
+    ).encode()
+    (tmp_path / key).write_bytes(body)
+
+    auth_client.post("/api/ingest/bundles", json={"s3Keys": [key]})
+    response = auth_client.get("/api/ingest/runs")
+
+    run = response.json()[0]
+    assert len(run["failures"]) == 1
+    assert run["failures"][0]["identifier"] == "imm-1"
+    assert run["failures"][0]["resourceType"] == "Immunization"
+
+
+def test_without_a_token_the_endpoints_are_refused(client: TestClient) -> None:
+    assert client.post("/api/ingest/bundles", json={"s3Keys": []}).status_code == 401
+    assert client.get("/api/ingest/runs").status_code == 401

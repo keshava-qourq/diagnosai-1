@@ -49,7 +49,7 @@ export interface paths {
         put?: never;
         /**
          * Load Bundles
-         * @description Load one or more synthetic FHIR R4 bundle files for a patient.
+         * @description Load one or more synthetic FHIR R4 bundle files, one report per file.
          */
         post: operations["load_bundles_api_ingest_bundles_post"];
         delete?: never;
@@ -296,7 +296,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BundleLoadReport"];
+                    "application/json": components["schemas"]["BundleLoadReport"][];
                 };
             };
             /** @description No bundle file was found for one of the supplied keys. */
