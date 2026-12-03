@@ -1,0 +1,20 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Observation", "id": "obs-bad-07", "code": {"text": "Missing status"}, "subject": {"reference": "Patient/P-2002"}}},
+    {"resource": {"resourceType": "Device", "id": "dev-01"}},
+    {"resource": {"resourceType": "Patient", "id": "P-2002", "name": [{"given": ["Omar"], "family": "Haddad"}], "birthDate": "1979-11-03"}},
+    {"resource": {"resourceType": "Patient", "id": "P-2002-record", "name": [{"given": ["Omar"], "family": "Haddad"}], "birthDate": "1979-11-03"}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-201", "status": "finished", "class": {"code": "AMB"}, "subject": {"reference": "Patient/P-2002"}, "period": {"start": "2022-04-05T09:00:00Z"}}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-202", "status": "finished", "class": {"code": "AMB"}, "subject": {"reference": "Patient/P-2002"}, "period": {"start": "2022-09-12T09:00:00Z"}}},
+    {"resource": {"resourceType": "Condition", "id": "cond-201", "code": {"text": "Buttock pain at night"}, "subject": {"reference": "Patient/P-2002"}, "onsetDateTime": "2021-12-01"}},
+    {"resource": {"resourceType": "Observation", "id": "obs-201", "status": "final", "code": {"text": "C-reactive protein"}, "subject": {"reference": "Patient/P-2002"}, "effectiveDateTime": "2022-04-05", "valueQuantity": {"value": 15, "unit": "mg/L"}}},
+    {"resource": {"resourceType": "Observation", "id": "obs-202", "status": "final", "code": {"text": "HLA-B27"}, "subject": {"reference": "Patient/P-2002"}, "effectiveDateTime": "2022-04-05", "valueString": "Negative"}},
+    {"resource": {"resourceType": "Observation", "id": "obs-203", "status": "final", "code": {"text": "Pain score"}, "subject": {"reference": "Patient/P-2002"}, "effectiveDateTime": "2022-09-12", "valueQuantity": {"value": 4, "unit": "points"}}},
+    {"resource": {"resourceType": "MedicationRequest", "id": "med-201", "status": "active", "intent": "order", "medicationCodeableConcept": {"text": "Ibuprofen"}, "subject": {"reference": "Patient/P-2002"}, "authoredOn": "2022-04-05"}},
+    {"resource": {"resourceType": "Procedure", "id": "proc-201", "status": "completed", "code": {"text": "Lumbar spine examination"}, "subject": {"reference": "Patient/P-2002"}, "performedDateTime": "2022-05-20"}},
+    {"resource": {"resourceType": "DiagnosticReport", "id": "dr-201", "status": "final", "code": {"text": "Lumbar spine X-ray"}, "subject": {"reference": "Patient/P-2002"}, "effectiveDateTime": "2022-05-25"}},
+    {"resource": {"resourceType": "DocumentReference", "id": "doc-201", "status": "current", "subject": {"reference": "Patient/P-2002"}, "description": "Referral letter", "content": [{"attachment": {"contentType": "text/plain"}}]}}
+  ]
+}

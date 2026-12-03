@@ -33,6 +33,7 @@ CLINICIAN_ROLE = "clinician"
 DEMO_VIEWER_ROLE = "demo-viewer"
 PLACEHOLDER_PASSWORD = "<set-at-first-login>"  # noqa: S105 - a marker, not a credential
 SESSION_LIFETIME = timedelta(hours=12)
+DEFAULT_IDLE_MINUTES = 15
 MIN_PASSWORD_LENGTH = 8
 
 _bearer = HTTPBearer(auto_error=False)
@@ -71,7 +72,9 @@ def verify_password(password: str, hashed: str) -> bool:
 
 
 def find_user(session: Session, email: str) -> User | None:
-    return session.scalars(select(User).where(User.email == email)).first()
+    return session.scalars(
+        select(User).where(User.email == email).execution_options(populate_existing=True)
+    ).first()
 
 
 def ensure_user(session: Session, *, email: str, password: str, role: str) -> bool:
@@ -106,11 +109,11 @@ def authenticate(session: Session, email: str, password: str) -> User | None:
 
 
 def inactivity_period() -> timedelta:
-    """How long a session may sit idle, from SESSION_IDLE_MINUTES (default 30)."""
+    """How long a session may sit idle, from SESSION_IDLE_MINUTES (default 15)."""
     try:
-        minutes = int(os.getenv("SESSION_IDLE_MINUTES", "30"))
+        minutes = int(os.getenv("SESSION_IDLE_MINUTES", str(DEFAULT_IDLE_MINUTES)))
     except ValueError:
-        minutes = 30
+        minutes = DEFAULT_IDLE_MINUTES
     return timedelta(minutes=max(minutes, 1))
 
 
@@ -164,7 +167,9 @@ def signed_in_user(
     if credentials is None:
         raise _refused()
     row = session.scalars(
-        select(UserSession).where(UserSession.token_hash == _digest(credentials.credentials))
+        select(UserSession)
+        .where(UserSession.token_hash == _digest(credentials.credentials))
+        .execution_options(populate_existing=True)
     ).first()
     if row is None:
         raise _refused()
@@ -177,7 +182,7 @@ def signed_in_user(
     )
     if last_active + inactivity_period() <= now:
         raise _refused()
-    user = session.get(User, row.user_id)
+    user = session.get(User, row.user_id, populate_existing=True)
     if user is None or not user.is_active:
         raise _refused()
     row.last_active_at = now

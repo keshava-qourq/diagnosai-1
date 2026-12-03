@@ -51,6 +51,10 @@ _DATE_FIELDS = (
 # changes if that storage later becomes a real S3 client.
 BUNDLE_STORAGE_DIR = os.getenv("BUNDLE_STORAGE_DIR", "./data/bundles")
 
+# The synthetic bundle files that ship with the application. A key not found in
+# BUNDLE_STORAGE_DIR is looked for here, so a fresh deployment can load them at once.
+SAMPLE_BUNDLE_DIR = Path(__file__).resolve().parent / "sample_bundles"
+
 
 class BundleNotFound(Exception):
     """No bundle file exists for the given storage key."""
@@ -74,15 +78,19 @@ class LoadOutcome:
     skipped: list[SkippedEntry]
     replaced: bool
     elapsed_ms: int
+    dataset_patient_id: str = ""
 
 
 def read_bundle_file(s3_key: str) -> bytes:
     """The raw bytes of a supplied bundle file, by its storage key."""
-    path = Path(BUNDLE_STORAGE_DIR) / s3_key
-    try:
-        return path.read_bytes()
-    except OSError as exc:
-        raise BundleNotFound(s3_key) from exc
+    if not s3_key or ".." in Path(s3_key).parts or Path(s3_key).is_absolute():
+        raise BundleNotFound(s3_key)
+    for folder in (Path(BUNDLE_STORAGE_DIR), SAMPLE_BUNDLE_DIR):
+        try:
+            return (folder / s3_key).read_bytes()
+        except OSError:
+            continue
+    raise BundleNotFound(s3_key)
 
 
 def _as_date(value: Any) -> date | None:
@@ -166,7 +174,7 @@ def load_bundle(
                 SkippedEntry(
                     resource_type=resource_type or "<unknown>",
                     identifier=identifier,
-                    reason="resource type is not one the application uses",
+                    reason="resource type is not used: it is not one the application uses",
                 )
             )
             continue
@@ -179,6 +187,16 @@ def load_bundle(
         if resource_type == "Patient" and patient_raw is None:
             patient_raw = resource_raw
         accepted.append(resource_raw)
+
+    if patient_raw is None and not accepted and skipped:
+        # Nothing in the file is usable: store nothing, but report each skipped resource.
+        return LoadOutcome(
+            patient_id="",
+            counts_by_type={},
+            skipped=skipped,
+            replaced=False,
+            elapsed_ms=int((time.monotonic() - started) * 1000),
+        )
 
     if patient_raw is None:
         raise BundleNotParseable("the bundle has no valid Patient resource to store against")
@@ -254,4 +272,5 @@ def load_bundle(
         skipped=skipped,
         replaced=replaced,
         elapsed_ms=elapsed_ms,
+        dataset_patient_id=dataset_patient_id,
     )

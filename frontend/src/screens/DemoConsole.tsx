@@ -1919,7 +1919,6 @@ export default function Screen() {
                         aria-label={"Show details for " + r.id}
                         onClick={() => {
                           setSelRun(r.id);
-                          window.scrollTo && 0;
                         }}
                       >
                         Details

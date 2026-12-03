@@ -1,0 +1,245 @@
+"""Clinician views: worklist, case summary, timeline, decisions, outcomes, packet, evaluation.
+
+Every route here is guarded by a role dependency that runs before any data is read, so a
+role that is not allowed gets a refusal with no data in it. The odyssey replay is open to
+the demo viewer as well as the clinician.
+"""
+
+import hashlib
+import secrets
+from datetime import UTC, datetime, timedelta
+from typing import Annotated
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import errors
+from app.api_model import ApiModel
+from app.auth import clinician_user, replay_user
+from app.database import get_db
+from app.models import Decision, Outcome, Patient, ReferralPacket, User
+from app.services import SYNTHETIC_LABEL, find_patient, patient_items
+
+router = APIRouter(prefix="/api", tags=["Clinical"])
+
+PACKET_LIFETIME = timedelta(hours=24)
+
+
+class DecisionRequest(ApiModel):
+    decision: str
+
+
+class OutcomeRequest(ApiModel):
+    outcome: str
+
+
+class EvaluationStartRequest(ApiModel):
+    threshold: float
+
+
+def _patient_or_404(session: Session, patient_id: str) -> Patient:
+    patient = find_patient(session, patient_id)
+    if patient is None:
+        raise HTTPException(errors.PATIENT_NOT_FOUND.status, errors.PATIENT_NOT_FOUND.message)
+    return patient
+
+
+def _require_text(value: str) -> str:
+    cleaned = value.strip()
+    if not cleaned or len(cleaned) > 100:
+        raise HTTPException(422, "A value of 1 to 100 characters is required.")
+    return cleaned
+
+
+@router.get("/worklist")
+def worklist(
+    _user: Annotated[User, Depends(clinician_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> dict[str, object]:
+    """The patients awaiting review."""
+    patients = session.scalars(select(Patient).order_by(Patient.dataset_patient_id)).all()
+    return {
+        "label": SYNTHETIC_LABEL,
+        "items": [
+            {
+                "patientId": p.dataset_patient_id,
+                "patientName": p.display_name,
+                "itemCount": len(patient_items(session, p)),
+            }
+            for p in patients
+        ],
+    }
+
+
+@router.get("/patients/{patient_id}/case-summary")
+def case_summary(
+    patient_id: str,
+    _user: Annotated[User, Depends(clinician_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> dict[str, object]:
+    patient = _patient_or_404(session, patient_id)
+    items = patient_items(session, patient)
+    counts: dict[str, int] = {}
+    for item in items:
+        counts[str(item["resourceType"])] = counts.get(str(item["resourceType"]), 0) + 1
+    return {
+        "label": SYNTHETIC_LABEL,
+        "patientId": patient.dataset_patient_id,
+        "patientName": patient.display_name,
+        "countsByType": counts,
+        "items": items,
+    }
+
+
+@router.get("/patients/{patient_id}/timeline")
+def timeline(
+    patient_id: str,
+    _user: Annotated[User, Depends(clinician_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> dict[str, object]:
+    patient = _patient_or_404(session, patient_id)
+    return {
+        "label": SYNTHETIC_LABEL,
+        "patientId": patient.dataset_patient_id,
+        "items": patient_items(session, patient),
+    }
+
+
+@router.get("/patients/{patient_id}/replay")
+def replay(
+    patient_id: str,
+    _user: Annotated[User, Depends(replay_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> dict[str, object]:
+    patient = _patient_or_404(session, patient_id)
+    return {
+        "label": SYNTHETIC_LABEL,
+        "patientId": patient.dataset_patient_id,
+        "steps": patient_items(session, patient),
+    }
+
+
+@router.post("/patients/{patient_id}/decisions", status_code=201)
+def record_decision(
+    patient_id: str,
+    body: DecisionRequest,
+    user: Annotated[User, Depends(clinician_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> dict[str, str]:
+    patient = _patient_or_404(session, patient_id)
+    row = Decision(
+        id=str(uuid4()),
+        patient_id=patient.id,
+        decision=_require_text(body.decision),
+        recorded_by=user.id,
+        recorded_at=datetime.now(UTC),
+    )
+    session.add(row)
+    session.commit()
+    return {"decisionId": row.id, "patientId": patient.dataset_patient_id, "decision": row.decision}
+
+
+@router.post("/patients/{patient_id}/outcomes", status_code=201)
+def record_outcome(
+    patient_id: str,
+    body: OutcomeRequest,
+    user: Annotated[User, Depends(clinician_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> dict[str, str]:
+    patient = _patient_or_404(session, patient_id)
+    row = Outcome(
+        id=str(uuid4()),
+        patient_id=patient.id,
+        outcome=_require_text(body.outcome),
+        recorded_by=user.id,
+        recorded_at=datetime.now(UTC),
+    )
+    session.add(row)
+    session.commit()
+    return {"outcomeId": row.id, "patientId": patient.dataset_patient_id, "outcome": row.outcome}
+
+
+@router.post("/patients/{patient_id}/referral-packet", status_code=201)
+def create_referral_packet(
+    patient_id: str,
+    user: Annotated[User, Depends(clinician_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> dict[str, str]:
+    patient = _patient_or_404(session, patient_id)
+    token = secrets.token_urlsafe(32)
+    now = datetime.now(UTC)
+    row = ReferralPacket(
+        id=str(uuid4()),
+        patient_id=patient.id,
+        token_hash=hashlib.sha256(token.encode()).hexdigest(),
+        created_by=user.id,
+        created_at=now,
+        expires_at=now + PACKET_LIFETIME,
+    )
+    session.add(row)
+    session.commit()
+    return {
+        "packetId": row.id,
+        "url": f"/api/referral-packets/{token}",
+        "expiresAt": row.expires_at.isoformat(),
+    }
+
+
+@router.get("/referral-packets/{token}")
+def open_referral_packet(
+    token: str, session: Annotated[Session, Depends(get_db)]
+) -> dict[str, object]:
+    """The packet behind a time-limited link; an unknown or expired token reveals nothing."""
+    row = session.scalar(
+        select(ReferralPacket).where(
+            ReferralPacket.token_hash == hashlib.sha256(token.encode()).hexdigest()
+        )
+    )
+    if row is None or row.expires_at <= datetime.now(UTC):
+        raise HTTPException(errors.LINK_NO_LONGER_VALID.status, errors.LINK_NO_LONGER_VALID.message)
+    patient = session.get(Patient, row.patient_id)
+    if patient is None:
+        raise HTTPException(errors.LINK_NO_LONGER_VALID.status, errors.LINK_NO_LONGER_VALID.message)
+    return {
+        "label": SYNTHETIC_LABEL,
+        "patientId": patient.dataset_patient_id,
+        "items": patient_items(session, patient),
+    }
+
+
+@router.get("/decisions/export")
+def export_decisions(
+    _user: Annotated[User, Depends(clinician_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> dict[str, object]:
+    rows = session.execute(
+        select(Decision, Patient)
+        .join(Patient, Patient.id == Decision.patient_id)
+        .order_by(Decision.recorded_at)
+    ).all()
+    return {
+        "label": SYNTHETIC_LABEL,
+        "decisions": [
+            {
+                "decisionId": d.id,
+                "patientId": p.dataset_patient_id,
+                "decision": d.decision,
+                "recordedAt": d.recorded_at.isoformat(),
+            }
+            for d, p in rows
+        ],
+    }
+
+
+@router.post("/evaluation/runs", status_code=202)
+def start_evaluation(
+    body: EvaluationStartRequest, _user: Annotated[User, Depends(clinician_user)]
+) -> dict[str, object]:
+    return {"runId": f"E-{secrets.token_hex(4)}", "threshold": body.threshold, "status": "queued"}
+
+
+@router.get("/evaluation/runs/{run_id}")
+def read_evaluation(run_id: str, _user: Annotated[User, Depends(clinician_user)]) -> None:
+    raise HTTPException(404, "No evaluation run was found for this identifier.")

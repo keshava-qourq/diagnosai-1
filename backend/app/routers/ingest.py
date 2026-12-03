@@ -32,6 +32,8 @@ def load_bundles(
     session: Annotated[Session, Depends(get_db)],
 ) -> list[BundleLoadReport]:
     """Load one or more synthetic FHIR R4 bundle files, one report per file."""
+    if not body.s3_keys:
+        raise HTTPException(422, "A bundle file is required: supply at least one key.")
     reports: list[BundleLoadReport] = []
     for s3_key in body.s3_keys:
         started_at = datetime.now(UTC)
@@ -54,7 +56,7 @@ def load_bundles(
             id=str(uuid4()),
             kind="bundle",
             source_file=s3_key,
-            status="succeeded",
+            status="replaced" if outcome.replaced else "succeeded",
             counts_by_type=outcome.counts_by_type,
             failures=[
                 {"resourceType": s.resource_type, "identifier": s.identifier, "reason": s.reason}
@@ -70,7 +72,7 @@ def load_bundles(
         reports.append(
             BundleLoadReport(
                 ingest_run_id=run.id,
-                patient_id=outcome.patient_id,
+                patient_id=outcome.dataset_patient_id,
                 counts_by_type=outcome.counts_by_type,
                 skipped=[
                     SkippedResource(

@@ -1728,6 +1728,7 @@ export default function Screen() {
       setRescoring(false);
     }, 500);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rescoring]);
   React.useEffect(() => {
     if (packet !== "building") return undefined;
@@ -1740,6 +1741,7 @@ export default function Screen() {
     } else if (trigRef.current && trigRef.current.focus) {
       trigRef.current.focus();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panel === null]);
 
   const pickPatient = (id) => {
