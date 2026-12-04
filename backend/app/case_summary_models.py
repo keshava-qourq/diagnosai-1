@@ -4,7 +4,8 @@ It extends the page model with the score the tier rests on and with the code eac
 item matched, so a reader can see which pack weight and which pack code produced it.
 """
 
-from app.schemas import CaseSummaryPageResponse, TopEvidenceItem
+from app.api_model import ApiModel
+from app.schemas import CaseSummaryPageResponse, SourceLink, TopEvidenceItem
 
 
 class CardEvidenceItem(TopEvidenceItem):
@@ -13,9 +14,22 @@ class CardEvidenceItem(TopEvidenceItem):
     code: str | None = None
 
 
+class ImagingFindingItem(ApiModel):
+    """A configured phrase found in a radiology report: its verbatim sentence, date, modality."""
+
+    sentence: str
+    date: str | None = None
+    modality: str
+    phrase: str
+    source_type: str
+    source_ref_id: str
+    source_links: list[SourceLink] = []
+
+
 class CaseSummaryCard(CaseSummaryPageResponse):
     """The summary page with the final score and the rules score the tier was read from."""
 
     top_evidence: list[CardEvidenceItem] = []
+    imaging_findings: list[ImagingFindingItem] = []
     score: int | None = None
     rules_score: int | None = None

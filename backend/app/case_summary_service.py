@@ -10,10 +10,11 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.case_summary_models import CardEvidenceItem, CaseSummaryCard
+from app.case_summary_models import CardEvidenceItem, CaseSummaryCard, ImagingFindingItem
 from app.condition_pack.schema import Pack
 from app.criteria_service import stored_scoring
 from app.evidence_service import attach_source_refs
+from app.imaging_extraction import patient_findings
 from app.models import Patient
 from app.replay_service import history_dates
 from app.schemas import (
@@ -246,4 +247,18 @@ def build_case_summary(
             result["asOfDate"] = days[-1].isoformat()
     attach_source_refs(session, patient, result)
     criteria = stored[1] if stored is not None and stored[0] == as_of else None
-    return assemble(pack, patient, result, criteria)
+    card = assemble(pack, patient, result, criteria)
+    card.imaging_findings = [
+        ImagingFindingItem(
+            sentence=f.sentence,
+            date=f.report_date.isoformat() if f.report_date else None,
+            modality=f.modality,
+            phrase=f.phrase,
+            source_type="finding",
+            source_ref_id=f.id,
+            source_links=[SourceLink(tag="Record", source_type="finding", source_ref_id=f.id)],
+        )
+        for f in patient_findings(session, patient)
+    ]
+    session.commit()
+    return card
