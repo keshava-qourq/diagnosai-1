@@ -29,7 +29,8 @@ _TOP_REQUIRED = (
     "counter_evidence",
     "look_alikes",
 )
-_TOP_OPTIONAL = ("workup_text", "workup", "combination")
+_TOP_OPTIONAL = ("workup_text", "workup", "combination", "criteria")
+_SPARTAN_ITEMS = ("back_pain", "hla_b27", "raised_crp", "uveitis")
 
 
 def _build(node: yaml.Node, path: Path_, lines: Lines) -> Any:
@@ -154,6 +155,28 @@ def _compact_signals(data: dict[str, Any], sets: dict[str, Any], lines: Lines) -
     return tuple(rules)
 
 
+def _criteria(data: dict[str, Any], lines: Lines) -> dict[str, Any]:
+    """The optional ASAS and SPARTAN configuration, as Pack keyword arguments."""
+    if "criteria" not in data:
+        return {}
+    base: Path_ = ("criteria",)
+    crit = _object(data["criteria"], base, lines, (), ("asas_entry", "spartan"))
+    out: dict[str, Any] = {}
+    if "asas_entry" in crit:
+        path = (*base, "asas_entry")
+        asas = _object(crit["asas_entry"], path, lines, ("min_months", "max_onset_age"))
+        out["asas_min_months"] = _number(asas, "min_months", path, lines)
+        out["asas_max_onset_age"] = _number(asas, "max_onset_age", path, lines)
+    if "spartan" in crit:
+        path = (*base, "spartan")
+        sp = _object(crit["spartan"], path, lines, ("threshold", "points"))
+        out["spartan_threshold"] = _number(sp, "threshold", path, lines)
+        pts_path = (*path, "points")
+        pts = _object(sp["points"], pts_path, lines, _SPARTAN_ITEMS)
+        out["spartan_points"] = {k: _number(pts, k, pts_path, lines) for k in _SPARTAN_ITEMS}
+    return out
+
+
 def parse_pack(text: str) -> Pack:
     """Validate the pack text and return it, or raise PackError naming field and line."""
     try:
@@ -217,6 +240,7 @@ def parse_pack(text: str) -> Pack:
         workup_text=tuple(workup),
         model_weight=model_weight,
         medium_label=middle,
+        **_criteria(data, lines),
     )
 
 

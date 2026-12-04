@@ -78,6 +78,50 @@ describe("CaseSummary detected signals", () => {
   });
 });
 
+describe("CaseSummary referral criteria", () => {
+  it("[AC-029] [AC-030] [AC-031] shows ASAS statuses, SPARTAN points and unknown", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: {
+        detectedSignals: [],
+        criteriaResults: {
+          asasEntry: {
+            key: "entry",
+            name: "zzEntry criterion",
+            status: "met",
+            dates: ["2022-01-02"],
+            items: [{ sourceType: "record", sourceRefId: "r1", description: "zzBack pain" }],
+          },
+          asasFlags: [
+            { key: "hla", name: "zzHLA flag", status: "unknown", reason: "x" },
+            { key: "crp", name: "zzCRP flag", status: "not_met" },
+          ],
+          spartan: {
+            items: [{ key: "a", name: "zzItem", points: 2, configuredPoints: 2, status: "met" }],
+            total: 2,
+            threshold: 5,
+            thresholdReached: false,
+            statement: "zzThreshold not reached",
+          },
+        },
+      },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("zzEntry criterion")).toBeTruthy();
+    expect(screen.getByText(/Dates: 2022-01-02/)).toBeTruthy();
+    expect(screen.getByText(/zzBack pain/)).toBeTruthy();
+    expect(screen.getByText("unknown — data not available")).toBeTruthy();
+    expect(document.querySelector('[data-criterion="crp"]')?.textContent).toContain("Not met");
+    expect(screen.getByText("zzItem: 2 points")).toBeTruthy();
+    expect(screen.getByText("Total: 2 points")).toBeTruthy();
+    expect(screen.getByText("zzThreshold not reached")).toBeTruthy();
+  });
+});
+
 describe("CaseSummary evidence links", () => {
   it("[AC-048] links each evidence item to its source with its date", async () => {
     vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);

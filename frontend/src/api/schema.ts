@@ -428,7 +428,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start Evaluation */
+        /**
+         * Start Evaluation
+         * @description Accept an evaluation run and return its identifier; its result is read from the run.
+         */
         post: operations["start_evaluation_api_evaluation_runs_post"];
         delete?: never;
         options?: never;
@@ -734,6 +737,50 @@ export interface components {
             /** Changed */
             changed: boolean;
         };
+        /**
+         * CriteriaResults
+         * @description The ASAS entry criterion, each additional ASAS flag and the SPARTAN points.
+         */
+        CriteriaResults: {
+            asasEntry: components["schemas"]["CriterionResult"];
+            /** Asasflags */
+            asasFlags: components["schemas"]["CriterionResult"][];
+            spartan: components["schemas"]["SpartanResult"];
+        };
+        /**
+         * CriterionResult
+         * @description One referral criterion and whether it is met.
+         *
+         *     `status` is "met", "not_met" or "unknown"; "unknown" is used when the underlying data is
+         *     absent and is never reported as "not_met" (AC-031). `reason` explains the status, for
+         *     example "unknown — data not available". `dates` and `items` are those that satisfy a met
+         *     criterion (AC-029).
+         */
+        CriterionResult: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Dates
+             * @default []
+             */
+            dates: string[];
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["SignalItem"][];
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+        };
         /** CurrentUser */
         CurrentUser: {
             /** Id */
@@ -993,6 +1040,7 @@ export interface components {
              * @default []
              */
             detectedSignals: components["schemas"]["DetectedSignal"][];
+            criteriaResults?: components["schemas"]["CriteriaResults"] | null;
             /** Topevidence */
             topEvidence: Record<string, never>[];
             /** Counterevidence */
@@ -1140,6 +1188,42 @@ export interface components {
             sourceType: string;
             /** Sourcerefid */
             sourceRefId: string;
+        };
+        /**
+         * SpartanItemPoints
+         * @description The points one SPARTAN item contributes, with the points it can give when present.
+         */
+        SpartanItemPoints: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Points */
+            points: number;
+            /** Configuredpoints */
+            configuredPoints: number;
+            /** Status */
+            status: string;
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * SpartanResult
+         * @description The SPARTAN points: per-item points, the total and the configured threshold result (AC-030).
+         *
+         *     `threshold_reached` is None when the patient is over 45 or no threshold is configured.
+         */
+        SpartanResult: {
+            /** Items */
+            items: components["schemas"]["SpartanItemPoints"][];
+            /** Total */
+            total: number;
+            /** Threshold */
+            threshold: number;
+            /** Thresholdreached */
+            thresholdReached?: boolean | null;
+            /** Statement */
+            statement: string;
         };
         /**
          * UnmatchedClaimIdentifier
@@ -1968,7 +2052,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": Record<string, never>;
                 };
             };
             /** @description Validation Error */

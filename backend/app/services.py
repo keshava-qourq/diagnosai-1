@@ -259,7 +259,10 @@ def score_patient(
 
     With `as_of`, only data dated on or before it is used.
     """
-    from app.signals.engine import detect_signals  # local: the signals import this module
+    # local: the signals import this module
+    from app.criteria_service import evaluate_criteria
+    from app.signals.base import load_evidence
+    from app.signals.engine import detect_signals
 
     def in_time(day: str | None) -> bool:
         return as_of is None or (day is not None and day <= as_of.isoformat())
@@ -338,6 +341,9 @@ def score_patient(
         "signals": signals,
         "asOfDate": as_of.isoformat() if as_of else None,
         "detectedSignals": detect_signals(session, patient, as_of),
+        "criteriaResults": evaluate_criteria(
+            load_evidence(session, patient, as_of), pack
+        ).model_dump(by_alias=True),
         "topEvidence": [{**e, "signal": s["id"]} for s in signals for e in s["evidence"]],
         "counterEvidence": counter,
         "lookAlikes": look_alikes,

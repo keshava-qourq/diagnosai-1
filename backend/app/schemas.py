@@ -393,6 +393,56 @@ class DetectedSignal(ApiModel):
     answer: str | None = None
 
 
+class CriterionResult(ApiModel):
+    """One referral criterion and whether it is met.
+
+    `status` is "met", "not_met" or "unknown"; "unknown" is used when the underlying data is
+    absent and is never reported as "not_met" (AC-031). `reason` explains the status, for
+    example "unknown — data not available". `dates` and `items` are those that satisfy a met
+    criterion (AC-029).
+    """
+
+    key: str
+    name: str
+    status: str
+    reason: str | None = None
+    dates: list[str] = []
+    items: list[SignalItem] = []
+    source_links: list[SourceLink] = []
+
+
+class SpartanItemPoints(ApiModel):
+    """The points one SPARTAN item contributes, with the points it can give when present."""
+
+    key: str
+    name: str
+    points: int
+    configured_points: int
+    status: str
+    reason: str | None = None
+
+
+class SpartanResult(ApiModel):
+    """The SPARTAN points: per-item points, the total and the configured threshold result (AC-030).
+
+    `threshold_reached` is None when the patient is over 45 or no threshold is configured.
+    """
+
+    items: list[SpartanItemPoints]
+    total: int
+    threshold: int
+    threshold_reached: bool | None = None
+    statement: str
+
+
+class CriteriaResults(ApiModel):
+    """The ASAS entry criterion, each additional ASAS flag and the SPARTAN points."""
+
+    asas_entry: CriterionResult
+    asas_flags: list[CriterionResult]
+    spartan: SpartanResult
+
+
 class ScoreResponse(ApiModel):
     """The patient's score as of the chosen date, with the detected signals.
 
@@ -408,6 +458,7 @@ class ScoreResponse(ApiModel):
     tier: str
     signals: list[dict[str, object]]
     detected_signals: list[DetectedSignal] = []
+    criteria_results: CriteriaResults | None = None
     top_evidence: list[dict[str, object]]
     counter_evidence: list[dict[str, object]]
     look_alikes: list[dict[str, object]]

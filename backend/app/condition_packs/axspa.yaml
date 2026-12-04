@@ -69,6 +69,20 @@ look_alikes:
 combination:
   model_weight: 40
 
+# Referral criteria shown next to the score. ASAS entry: back pain for at least min_months,
+# starting before max_onset_age. SPARTAN: points per item and the total that triggers a referral.
+criteria:
+  asas_entry:
+    min_months: 3
+    max_onset_age: 45
+  spartan:
+    threshold: 6
+    points:
+      back_pain: 3
+      hla_b27: 2
+      raised_crp: 1
+      uveitis: 2
+
 workup_text:
   - Order HLA-B27 testing if not already done.
   - Request sacroiliac joint MRI.

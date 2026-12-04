@@ -995,6 +995,7 @@
           "Clinical"
         ],
         "summary": "Start Evaluation",
+        "description": "Accept an evaluation run and return its identifier; its result is read from the run.",
         "operationId": "start_evaluation_api_evaluation_runs_post",
         "requestBody": {
           "content": {
@@ -1064,7 +1065,10 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "object",
+                  "title": "Response Read Evaluation Api Evaluation Runs  Run Id  Get"
+                }
               }
             }
           },
@@ -1690,6 +1694,90 @@
         ],
         "title": "ConditionPackReloadResponse",
         "description": "The outcome of a successful reload: the pack now in force.\n\n`changed` says whether it differs from the pack that was in force before."
+      },
+      "CriteriaResults": {
+        "properties": {
+          "asasEntry": {
+            "$ref": "#/components/schemas/CriterionResult"
+          },
+          "asasFlags": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionResult"
+            },
+            "type": "array",
+            "title": "Asasflags"
+          },
+          "spartan": {
+            "$ref": "#/components/schemas/SpartanResult"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asasEntry",
+          "asasFlags",
+          "spartan"
+        ],
+        "title": "CriteriaResults",
+        "description": "The ASAS entry criterion, each additional ASAS flag and the SPARTAN points."
+      },
+      "CriterionResult": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "dates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dates",
+            "default": []
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SignalItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "status"
+        ],
+        "title": "CriterionResult",
+        "description": "One referral criterion and whether it is met.\n\n`status` is \"met\", \"not_met\" or \"unknown\"; \"unknown\" is used when the underlying data is\nabsent and is never reported as \"not_met\" (AC-031). `reason` explains the status, for\nexample \"unknown \u2014 data not available\". `dates` and `items` are those that satisfy a met\ncriterion (AC-029)."
       },
       "CurrentUser": {
         "properties": {
@@ -2359,6 +2447,16 @@
             "title": "Detectedsignals",
             "default": []
           },
+          "criteriaResults": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CriteriaResults"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "topEvidence": {
             "items": {
               "type": "object"
@@ -2697,6 +2795,94 @@
         ],
         "title": "SourceLink",
         "description": "A link from a timeline item to one underlying source.\n\n`tag` is the label shown: \"Record\", \"Insurance claim\" or \"You told us\".\n`source_type` is \"record\", \"claim\" or \"intake\"; with `source_ref_id` it is what\nGET /api/sources/{source_type}/{source_ref_id} resolves (AC-009 to AC-011)."
+      },
+      "SpartanItemPoints": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "configuredPoints": {
+            "type": "integer",
+            "title": "Configuredpoints"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "points",
+          "configuredPoints",
+          "status"
+        ],
+        "title": "SpartanItemPoints",
+        "description": "The points one SPARTAN item contributes, with the points it can give when present."
+      },
+      "SpartanResult": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SpartanItemPoints"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "threshold": {
+            "type": "integer",
+            "title": "Threshold"
+          },
+          "thresholdReached": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thresholdreached"
+          },
+          "statement": {
+            "type": "string",
+            "title": "Statement"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "threshold",
+          "statement"
+        ],
+        "title": "SpartanResult",
+        "description": "The SPARTAN points: per-item points, the total and the configured threshold result (AC-030).\n\n`threshold_reached` is None when the patient is over 45 or no threshold is configured."
       },
       "UnmatchedClaimIdentifier": {
         "properties": {

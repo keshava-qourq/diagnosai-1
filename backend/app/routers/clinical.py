@@ -21,6 +21,7 @@ from app.api_model import ApiModel
 from app.auth import clinician_user, replay_user
 from app.condition_pack import registry
 from app.condition_pack.schema import Pack, PackError
+from app.criteria_service import store_criteria, stored_criteria
 from app.database import get_db
 from app.demo_dataset import ensure_demo_patient
 from app.evidence_service import (
@@ -141,6 +142,8 @@ def score(
     attach_source_refs(session, patient, result)
     signals = result["detectedSignals"]
     store_evidence(session, patient, signals if isinstance(signals, list) else [], as_of)
+    criteria = result["criteriaResults"]
+    store_criteria(session, patient, pack, as_of, criteria if isinstance(criteria, dict) else {})
     session.commit()
     return ScoreResponse.model_validate({"patientId": patient.dataset_patient_id, **result})
 
@@ -162,8 +165,12 @@ def case_summary(
     findings = patient_findings(session, patient)
     session.commit()
     result = score_patient(session, patient, pack) if pack else None
-    if result is not None:
+    if result is not None and pack is not None:
         attach_source_refs(session, patient, result)
+        # The criteria follow the last scoring's as-of date, like the stored evidence.
+        stored = stored_criteria(session, patient, pack)
+        if stored is not None:
+            result["criteriaResults"] = stored
     return {
         "evidenceItems": evidence,
         "imagingFindings": [

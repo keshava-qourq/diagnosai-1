@@ -1686,6 +1686,7 @@ export default function Screen() {
   const [apiTl, setApiTl] = React.useState(null);
   const [activePack, setActivePack] = React.useState(null);
   const [signals, setSignals] = React.useState([]);
+  const [criteria, setCriteria] = React.useState(null);
   const [order, setOrder] = React.useState("asc");
   const [panel, setPanel] = React.useState(null);
   const [decisions, setDecisions] = React.useState({
@@ -1751,9 +1752,11 @@ export default function Screen() {
       .then((res) => {
         const d = res && res.data;
         if (live) setSignals(d && Array.isArray(d.detectedSignals) ? d.detectedSignals : []);
+        if (live) setCriteria((d && (d.criteriaResults || d.criteria_results)) || null);
       })
       .catch(() => {
         if (live) setSignals([]);
+        if (live) setCriteria(null);
       });
     return () => {
       live = false;
@@ -2844,6 +2847,58 @@ export default function Screen() {
                     );
                   })}
                 </ul>
+              </Section>
+            </div>
+          )}
+
+          {criteria && (
+            <div className="dx-grid">
+              <Section id="h-crit" title="Referral criteria" span2>
+                <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+                  {[criteria.asasEntry || criteria.asas_entry]
+                    .concat(criteria.asasFlags || criteria.asas_flags || [])
+                    .filter(Boolean)
+                    .map((c) => (
+                      <li key={c.key} data-criterion={c.key} style={{ marginBottom: 12 }}>
+                        <strong>{c.name}</strong>{" "}
+                        <span>
+                          {c.status === "met"
+                            ? "Met"
+                            : c.status === "not_met"
+                              ? "Not met"
+                              : "unknown — data not available"}
+                        </span>
+                        {(c.dates || []).length > 0 && (
+                          <div className="dx-lab">Dates: {c.dates.join(", ")}</div>
+                        )}
+                        {(c.items || []).map((it) => (
+                          <div key={it.sourceType + it.sourceRefId} className="dx-lab">
+                            {it.date ? it.date + " · " : ""}
+                            {it.description}
+                          </div>
+                        ))}
+                      </li>
+                    ))}
+                </ul>
+                {criteria.spartan && (
+                  <div data-spartan="true">
+                    <p>
+                      <strong>SPARTAN points</strong>
+                    </p>
+                    <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+                      {criteria.spartan.items.map((i) => (
+                        <li key={i.key} className="dx-lab">
+                          {i.name}:{" "}
+                          {i.status === "unknown"
+                            ? "unknown — data not available"
+                            : `${i.points} points`}
+                        </li>
+                      ))}
+                    </ul>
+                    <p>Total: {criteria.spartan.total} points</p>
+                    <p>{criteria.spartan.statement}</p>
+                  </div>
+                )}
               </Section>
             </div>
           )}
