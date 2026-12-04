@@ -3,6 +3,17 @@
 > Maintained by QuorQ AI SDLC. Text between `sdlc:auto` markers is regenerated; anything outside them is yours and is kept.
 
 <!-- sdlc:auto:start releases -->
+## 290cf4d3cff2 — 2026-12-04
+
+**Commit:** `290cf4d`
+
+**Delivered:**
+- US-006: Load a patient end to end within the demo performance target
+- US-021: See patients sorted by status in a worklist
+- US-022: See the one-line reason and how much history is reachable on each row
+- US-023: Open a case from the worklist or a shared link
+- US-024: Read the risk tier and the top evidence for it on one page
+
 ## e977b6308769 — 2026-12-04
 
 **Commit:** `e977b63`
