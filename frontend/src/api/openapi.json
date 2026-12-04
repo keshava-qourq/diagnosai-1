@@ -463,6 +463,54 @@
         }
       }
     },
+    "/api/patients/{patient_id}/timeline": {
+      "get": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Timeline",
+        "operationId": "timeline_api_patients__patient_id__timeline_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Timeline Api Patients  Patient Id  Timeline Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/worklist": {
       "get": {
         "tags": [
@@ -522,54 +570,6 @@
                 "schema": {
                   "type": "object",
                   "title": "Response Case Summary Api Patients  Patient Id  Case Summary Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/patients/{patient_id}/timeline": {
-      "get": {
-        "tags": [
-          "Clinical"
-        ],
-        "summary": "Timeline",
-        "operationId": "timeline_api_patients__patient_id__timeline_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "patient_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Patient Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "title": "Response Timeline Api Patients  Patient Id  Timeline Get"
                 }
               }
             }
@@ -1764,6 +1764,149 @@
         ],
         "title": "SkippedResource",
         "description": "A resource the load did not store: an unused type or one that failed validation.\n\nCarries the resource's identifier and the reason so the operator can see what was\nleft out without the whole file aborting (AC-002)."
+      },
+      "TimelineGap": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "startDate": {
+            "type": "string",
+            "title": "Startdate"
+          },
+          "endDate": {
+            "type": "string",
+            "title": "Enddate"
+          },
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "startDate",
+          "endDate",
+          "months"
+        ],
+        "title": "TimelineGap",
+        "description": "A band with no reachable history: `unreachable_history` or a `gap` of 12 months or more."
+      },
+      "TimelineHeader": {
+        "properties": {
+          "earliestReachableDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliestreachabledate"
+          },
+          "span": {
+            "type": "string",
+            "title": "Span"
+          },
+          "sourcesPresent": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sourcespresent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "span",
+          "sourcesPresent"
+        ],
+        "title": "TimelineHeader",
+        "description": "The reachability header: how far back the loaded history reaches and from which sources."
+      },
+      "TimelineItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "date",
+          "description",
+          "category",
+          "sources"
+        ],
+        "title": "TimelineItem",
+        "description": "One dated timeline item.\n\n`sources` holds every contributing source tag (\"record\", \"claim\", \"intake\"); a record\nand a claim line for the same service, date and provider are one item with both (AC-007)."
+      },
+      "TimelineResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "header": {
+            "$ref": "#/components/schemas/TimelineHeader"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineGap"
+            },
+            "type": "array",
+            "title": "Gaps"
+          },
+          "hiddenCount": {
+            "type": "integer",
+            "title": "Hiddencount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "patientId",
+          "header",
+          "items",
+          "gaps",
+          "hiddenCount"
+        ],
+        "title": "TimelineResponse",
+        "description": "The merged chronological timeline, after the category filter.\n\n`hidden_count` is the number of items the filter hid (AC-008)."
       },
       "UnmatchedClaimIdentifier": {
         "properties": {

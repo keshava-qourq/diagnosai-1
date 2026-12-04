@@ -185,3 +185,48 @@ class IngestRunRead(ApiModel):
     elapsed_ms: int
     ingest_to_summary_ms: int | None = None
     started_at: str
+
+
+class TimelineHeader(ApiModel):
+    """The reachability header: how far back the loaded history reaches and from which sources."""
+
+    earliest_reachable_date: str | None = None
+    span: str
+    sources_present: list[str]
+
+
+class TimelineItem(ApiModel):
+    """One dated timeline item.
+
+    `sources` holds every contributing source tag ("record", "claim", "intake"); a record
+    and a claim line for the same service, date and provider are one item with both (AC-007).
+    """
+
+    id: str
+    date: str
+    description: str
+    category: str
+    sources: list[str]
+
+
+class TimelineGap(ApiModel):
+    """A band with no reachable history: `unreachable_history` or a `gap` of 12 months or more."""
+
+    kind: str
+    start_date: str
+    end_date: str
+    months: int
+
+
+class TimelineResponse(ApiModel):
+    """The merged chronological timeline, after the category filter.
+
+    `hidden_count` is the number of items the filter hid (AC-008).
+    """
+
+    label: str
+    patient_id: str
+    header: TimelineHeader
+    items: list[TimelineItem]
+    gaps: list[TimelineGap]
+    hidden_count: int

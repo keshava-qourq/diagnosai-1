@@ -220,6 +220,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patient_id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Timeline */
+        get: operations["timeline_api_patients__patient_id__timeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/worklist": {
         parameters: {
             query?: never;
@@ -249,23 +266,6 @@ export interface paths {
         };
         /** Case Summary */
         get: operations["case_summary_api_patients__patient_id__case_summary_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/patients/{patient_id}/timeline": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Timeline */
-        get: operations["timeline_api_patients__patient_id__timeline_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -778,6 +778,70 @@ export interface components {
             reason: string;
         };
         /**
+         * TimelineGap
+         * @description A band with no reachable history: `unreachable_history` or a `gap` of 12 months or more.
+         */
+        TimelineGap: {
+            /** Kind */
+            kind: string;
+            /** Startdate */
+            startDate: string;
+            /** Enddate */
+            endDate: string;
+            /** Months */
+            months: number;
+        };
+        /**
+         * TimelineHeader
+         * @description The reachability header: how far back the loaded history reaches and from which sources.
+         */
+        TimelineHeader: {
+            /** Earliestreachabledate */
+            earliestReachableDate?: string | null;
+            /** Span */
+            span: string;
+            /** Sourcespresent */
+            sourcesPresent: string[];
+        };
+        /**
+         * TimelineItem
+         * @description One dated timeline item.
+         *
+         *     `sources` holds every contributing source tag ("record", "claim", "intake"); a record
+         *     and a claim line for the same service, date and provider are one item with both (AC-007).
+         */
+        TimelineItem: {
+            /** Id */
+            id: string;
+            /** Date */
+            date: string;
+            /** Description */
+            description: string;
+            /** Category */
+            category: string;
+            /** Sources */
+            sources: string[];
+        };
+        /**
+         * TimelineResponse
+         * @description The merged chronological timeline, after the category filter.
+         *
+         *     `hidden_count` is the number of items the filter hid (AC-008).
+         */
+        TimelineResponse: {
+            /** Label */
+            label: string;
+            /** Patientid */
+            patientId: string;
+            header: components["schemas"]["TimelineHeader"];
+            /** Items */
+            items: components["schemas"]["TimelineItem"][];
+            /** Gaps */
+            gaps: components["schemas"]["TimelineGap"][];
+            /** Hiddencount */
+            hiddenCount: number;
+        };
+        /**
          * UnmatchedClaimIdentifier
          * @description A patient identifier in the claims file that matches no loaded FHIR Patient.
          *
@@ -1191,27 +1255,7 @@ export interface operations {
             };
         };
     };
-    worklist_api_worklist_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-        };
-    };
-    case_summary_api_patients__patient_id__case_summary_get: {
+    timeline_api_patients__patient_id__timeline_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1242,7 +1286,27 @@ export interface operations {
             };
         };
     };
-    timeline_api_patients__patient_id__timeline_get: {
+    worklist_api_worklist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    case_summary_api_patients__patient_id__case_summary_get: {
         parameters: {
             query?: never;
             header?: never;
