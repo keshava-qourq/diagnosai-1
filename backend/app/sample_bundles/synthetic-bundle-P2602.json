@@ -1,0 +1,8 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-2602", "name": [{"given": ["Morgan"], "family": "Idowu"}], "birthDate": "1983-04-19"}},
+    {"resource": {"resourceType": "Observation", "id": "obs-2602-1", "status": "final", "code": {"coding": [{"system": "http://loinc.org", "code": "2160-0"}], "text": "Creatinine"}, "subject": {"reference": "Patient/P-2602"}, "effectiveDateTime": "2022-07-07", "valueQuantity": {"value": 0.9, "unit": "mg/dL"}}}
+  ]
+}

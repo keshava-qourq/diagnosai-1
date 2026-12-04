@@ -1,0 +1,12 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-2501", "name": [{"given": ["Sam"], "family": "Okoye"}], "birthDate": "1990-01-15"}},
+    {"resource": {"resourceType": "MedicationRequest", "id": "med-2501-1", "status": "completed", "intent": "order", "medicationCodeableConcept": {"text": "Naproxen 500 mg"}, "subject": {"reference": "Patient/P-2501"}, "authoredOn": "2022-02-03"}},
+    {"resource": {"resourceType": "MedicationRequest", "id": "med-2501-2", "status": "completed", "intent": "order", "medicationCodeableConcept": {"text": "Naproxen 500 mg"}, "subject": {"reference": "Patient/P-2501"}, "authoredOn": "2022-03-03"}},
+    {"resource": {"resourceType": "MedicationRequest", "id": "med-2501-3", "status": "completed", "intent": "order", "medicationCodeableConcept": {"text": "Naproxen 500 mg"}, "subject": {"reference": "Patient/P-2501"}, "authoredOn": "2022-04-05"}},
+    {"resource": {"resourceType": "MedicationRequest", "id": "fill-2501-1", "status": "completed", "intent": "order", "medicationCodeableConcept": {"text": "Naproxen 500 mg (pharmacy fill)"}, "subject": {"reference": "Patient/P-2501"}, "authoredOn": "2022-02-04"}},
+    {"resource": {"resourceType": "MedicationRequest", "id": "fill-2501-2", "status": "completed", "intent": "order", "medicationCodeableConcept": {"text": "Naproxen 500 mg (pharmacy fill)"}, "subject": {"reference": "Patient/P-2501"}, "authoredOn": "2022-03-06"}}
+  ]
+}

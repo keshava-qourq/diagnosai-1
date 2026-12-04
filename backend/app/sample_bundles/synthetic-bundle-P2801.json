@@ -1,0 +1,7 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-2801", "name": [{"given": ["Jamie"], "family": "Vega"}], "birthDate": "1989-09-09"}}
+  ]
+}

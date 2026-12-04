@@ -1,0 +1,2 @@
+patient_id,claim_id,service_date,diagnosis_codes,procedure_codes,place_of_service,provider
+P-2401,CLM-2401-1,2020-11-21,L40.0,99213,office,Hillside Dermatology

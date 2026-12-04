@@ -3,6 +3,7 @@
   "type": "collection",
   "entry": [
     {"resource": {"resourceType": "Patient", "id": "P-1004", "name": [{"given": ["Robin"], "family": "Ellis"}], "birthDate": "1975-05-20"}},
-    {"resource": {"resourceType": "Condition", "id": "cond-401", "code": {"text": "Axial spondyloarthritis"}, "subject": {"reference": "Patient/P-1004"}, "onsetDateTime": "2023-05-12"}}
+    {"resource": {"resourceType": "Condition", "id": "cond-401", "code": {"text": "Axial spondyloarthritis"}, "subject": {"reference": "Patient/P-1004"}, "onsetDateTime": "2023-05-12"}},
+    {"resource": {"resourceType": "DiagnosticReport", "id": "dr-401", "status": "final", "code": {"text": "MRI of the sacroiliac joints"}, "subject": {"reference": "Patient/P-1004"}, "effectiveDateTime": "2022-09-09", "conclusion": "The sacroiliac joints are normal. Mild degenerative change is seen at L4-L5. No other abnormality."}}
   ]
 }

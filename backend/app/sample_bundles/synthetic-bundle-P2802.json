@@ -1,0 +1,8 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-2802", "name": [{"given": ["Quinn"], "family": "Sato"}], "birthDate": "1990-10-10"}},
+    {"resource": {"resourceType": "Condition", "id": "cond-2802-1", "code": {"text": "Morning stiffness"}, "subject": {"reference": "Patient/P-2802"}, "onsetDateTime": "2021-03-15"}}
+  ]
+}

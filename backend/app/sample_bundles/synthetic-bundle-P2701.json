@@ -1,0 +1,18 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-2701", "name": [{"given": ["Avery"], "family": "Brandt"}], "birthDate": "1986-02-08"}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-2701-1", "status": "finished", "class": {"code": "AMB"}, "subject": {"reference": "Patient/P-2701"}, "serviceProvider": {"display": "Elm Street Primary Care"}, "period": {"start": "2020-01-05T09:00:00Z"}}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-2701-2", "status": "finished", "class": {"code": "AMB"}, "subject": {"reference": "Patient/P-2701"}, "serviceProvider": {"display": "Elm Street Primary Care"}, "period": {"start": "2020-04-14T09:00:00Z"}}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-2701-3", "status": "finished", "class": {"code": "AMB"}, "subject": {"reference": "Patient/P-2701"}, "serviceProvider": {"display": "Northgate Physiotherapy"}, "period": {"start": "2020-07-02T09:00:00Z"}}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-2701-4", "status": "finished", "class": {"code": "AMB"}, "subject": {"reference": "Patient/P-2701"}, "serviceProvider": {"display": "Northgate Physiotherapy"}, "period": {"start": "2020-09-10T09:00:00Z"}}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-2701-5", "status": "finished", "class": {"code": "AMB"}, "subject": {"reference": "Patient/P-2701"}, "serviceProvider": {"display": "Spine Chiropractic Centre"}, "period": {"start": "2021-02-18T09:00:00Z"}}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-2701-6", "status": "finished", "class": {"code": "AMB"}, "subject": {"reference": "Patient/P-2701"}, "serviceProvider": {"display": "City Orthopaedics"}, "period": {"start": "2021-07-22T09:00:00Z"}}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-2701-7", "status": "finished", "class": {"code": "AMB"}, "subject": {"reference": "Patient/P-2701"}, "serviceProvider": {"display": "Regional Pain Clinic"}, "period": {"start": "2021-11-30T09:00:00Z"}}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-2701-8", "status": "finished", "class": {"code": "EMER"}, "subject": {"reference": "Patient/P-2701"}, "serviceProvider": {"display": "General Hospital Emergency Department"}, "period": {"start": "2022-03-09T09:00:00Z"}}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-2701-9", "status": "finished", "class": {"code": "AMB"}, "subject": {"reference": "Patient/P-2701"}, "serviceProvider": {"display": "Elm Street Primary Care"}, "period": {"start": "2022-08-20T09:00:00Z"}}},
+    {"resource": {"resourceType": "DiagnosticReport", "id": "dr-2701-1", "status": "final", "code": {"text": "Lumbar spine X-ray"}, "subject": {"reference": "Patient/P-2701"}, "effectiveDateTime": "2020-03-01"}},
+    {"resource": {"resourceType": "DiagnosticReport", "id": "dr-2701-2", "status": "final", "code": {"text": "Lumbar spine MRI"}, "subject": {"reference": "Patient/P-2701"}, "effectiveDateTime": "2021-06-04"}}
+  ]
+}

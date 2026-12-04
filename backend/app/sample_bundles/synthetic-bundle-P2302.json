@@ -1,0 +1,9 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-2302", "name": [{"given": ["Robin"], "family": "Hale"}], "birthDate": "1975-09-02"}},
+    {"resource": {"resourceType": "Condition", "id": "cond-2302-1", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "M54.5"}], "text": "Low back pain"}, "subject": {"reference": "Patient/P-2302"}, "recordedDate": "2021-10-06", "recorder": {"display": "Dr Patel"}}},
+    {"resource": {"resourceType": "Condition", "id": "cond-2302-2", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "M54.9"}], "text": "Dorsalgia, unspecified"}, "subject": {"reference": "Patient/P-2302"}, "recordedDate": "2022-01-18", "recorder": {"display": "Dr Okafor"}}}
+  ]
+}

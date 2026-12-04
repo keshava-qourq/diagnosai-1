@@ -277,6 +277,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patient_id}/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Score
+         * @description Score the patient with the active pack and any imported model score.
+         */
+        post: operations["score_api_patients__patient_id__score_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patient_id}/case-summary": {
         parameters: {
             query?: never;
@@ -550,6 +570,8 @@ export interface paths {
         /**
          * Reload Pack
          * @description Load or reload the pack file; a rejected pack leaves the previous one in force.
+         *
+         *     The pack text may be sent in the request; without it the configured pack file is read.
          */
         post: operations["reload_pack_api_condition_pack_reload_post"];
         delete?: never;
@@ -726,6 +748,56 @@ export interface components {
             /** Decision */
             decision: string;
         };
+        /**
+         * DetectedSignal
+         * @description A signal-map signal found across records, claims and intake answers, counted once.
+         *
+         *     `tag` is "Record", "Insurance claim" or "You told us". `date` is the earliest
+         *     qualifying date. `items` lists the contributing items and `source_links` links each
+         *     one to its source. The optional fields are set by the signals that carry them:
+         *     laboratory (`value`, `units`, `reference_range`, `result_date`), care-seeking
+         *     (`visit_count`, `provider_type_count`, `period_start`, `period_end`) and
+         *     patient-reported (`question`, `answer`) (AC-023 to AC-028).
+         */
+        DetectedSignal: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Tag */
+            tag: string;
+            /** Date */
+            date?: string | null;
+            /** Items */
+            items: components["schemas"]["SignalItem"][];
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+            /** Value */
+            value?: string | null;
+            /** Units */
+            units?: string | null;
+            /** Referencerange */
+            referenceRange?: string | null;
+            /** Resultdate */
+            resultDate?: string | null;
+            /** Visitcount */
+            visitCount?: number | null;
+            /** Providertypecount */
+            providerTypeCount?: number | null;
+            /** Periodstart */
+            periodStart?: string | null;
+            /** Periodend */
+            periodEnd?: string | null;
+            /** Question */
+            question?: string | null;
+            /** Answer */
+            answer?: string | null;
+        };
         /** EvaluationStartRequest */
         EvaluationStartRequest: {
             /** Threshold */
@@ -867,6 +939,16 @@ export interface components {
             outcome: string;
         };
         /**
+         * PackReloadRequest
+         * @description The pack text to load, when it is sent rather than read from the pack file.
+         */
+        PackReloadRequest: {
+            /** Content */
+            content?: string | null;
+            /** Text */
+            text?: string | null;
+        };
+        /**
          * QuoteOffset
          * @description The start and end character offsets of a quoted sentence in `text`, for highlighting.
          */
@@ -875,6 +957,58 @@ export interface components {
             start: number;
             /** End */
             end: number;
+        };
+        /** ScoreRequest */
+        ScoreRequest: {
+            /** Asof */
+            asOf?: string | null;
+            /** Asofdate */
+            asOfDate?: string | null;
+        };
+        /**
+         * ScoreResponse
+         * @description The patient's score as of the chosen date, with the detected signals.
+         *
+         *     Uses only data on or before `as_of_date`; the same patient and date give the same result.
+         */
+        ScoreResponse: {
+            /** Patientid */
+            patientId: string;
+            /** Asofdate */
+            asOfDate?: string | null;
+            /** Score */
+            score: number;
+            /** Rulesscore */
+            rulesScore: number;
+            /** Modelscore */
+            modelScore?: Record<string, never> | null;
+            /** Combination */
+            combination: Record<string, never>;
+            /** Tier */
+            tier: string;
+            /** Signals */
+            signals: Record<string, never>[];
+            /**
+             * Detectedsignals
+             * @default []
+             */
+            detectedSignals: components["schemas"]["DetectedSignal"][];
+            /** Topevidence */
+            topEvidence: Record<string, never>[];
+            /** Counterevidence */
+            counterEvidence: Record<string, never>[];
+            /** Lookalikes */
+            lookAlikes: Record<string, never>[];
+            /** Workup */
+            workup: string[];
+            /** Pack */
+            pack: {
+                [key: string]: string;
+            };
+            /** Packname */
+            packName: string;
+            /** Packversion */
+            packVersion: string;
         };
         /**
          * SetPasswordRequest
@@ -925,6 +1059,24 @@ export interface components {
         SignOutResponse: {
             /** Signedout */
             signedOut: boolean;
+        };
+        /**
+         * SignalItem
+         * @description One record, claim line or intake answer that contributed to a detected signal.
+         */
+        SignalItem: {
+            /** Sourcetype */
+            sourceType: string;
+            /** Sourcerefid */
+            sourceRefId: string;
+            /** Date */
+            date?: string | null;
+            /** Description */
+            description: string;
+            /** Code */
+            code?: string | null;
+            /** Provider */
+            provider?: string | null;
         };
         /**
          * SkippedResource
@@ -988,77 +1140,6 @@ export interface components {
             sourceType: string;
             /** Sourcerefid */
             sourceRefId: string;
-        };
-        /**
-         * TimelineGap
-         * @description A band with no reachable history: `unreachable_history` or a `gap` of 12 months or more.
-         */
-        TimelineGap: {
-            /** Kind */
-            kind: string;
-            /** Startdate */
-            startDate: string;
-            /** Enddate */
-            endDate: string;
-            /** Months */
-            months: number;
-        };
-        /**
-         * TimelineHeader
-         * @description The reachability header: how far back the loaded history reaches and from which sources.
-         */
-        TimelineHeader: {
-            /** Earliestreachabledate */
-            earliestReachableDate?: string | null;
-            /** Span */
-            span: string;
-            /** Sourcespresent */
-            sourcesPresent: string[];
-        };
-        /**
-         * TimelineItem
-         * @description One dated timeline item.
-         *
-         *     `sources` holds every contributing source tag ("record", "claim", "intake"); a record
-         *     and a claim line for the same service, date and provider are one item with both (AC-007).
-         *     `source_links` has one tagged link per contributing source, so a merged item shows both
-         *     tags (AC-012).
-         */
-        TimelineItem: {
-            /** Id */
-            id: string;
-            /** Date */
-            date: string;
-            /** Description */
-            description: string;
-            /** Category */
-            category: string;
-            /** Sources */
-            sources: string[];
-            /**
-             * Sourcelinks
-             * @default []
-             */
-            sourceLinks: components["schemas"]["SourceLink"][];
-        };
-        /**
-         * TimelineResponse
-         * @description The merged chronological timeline, after the category filter.
-         *
-         *     `hidden_count` is the number of items the filter hid (AC-008).
-         */
-        TimelineResponse: {
-            /** Label */
-            label: string;
-            /** Patientid */
-            patientId: string;
-            header: components["schemas"]["TimelineHeader"];
-            /** Items */
-            items: components["schemas"]["TimelineItem"][];
-            /** Gaps */
-            gaps: components["schemas"]["TimelineGap"][];
-            /** Hiddencount */
-            hiddenCount: number;
         };
         /**
          * UnmatchedClaimIdentifier
@@ -1560,6 +1641,60 @@ export interface operations {
                 content: {
                     "application/json": Record<string, never>;
                 };
+            };
+        };
+    };
+    score_api_patients__patient_id__score_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ScoreRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreResponse"];
+                };
+            };
+            /** @description Sign in first. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Your role does not allow this view. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient was found for this identifier. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The scoring date must be a valid date. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2066,7 +2201,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PackReloadRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

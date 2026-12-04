@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -29,6 +29,115 @@ const timeline = {
   gaps: [],
   hidden_count: 3,
 };
+
+describe("CaseSummary detected signals", () => {
+  it("[AC-023] [AC-025] [AC-026] [AC-027] [AC-028] shows each signal with date, details, tag and source link", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: {
+        detectedSignals: [
+          {
+            key: "crp",
+            name: "zzCRP signal",
+            category: "Laboratory",
+            tag: "Record",
+            date: "2022-01-02",
+            value: "14",
+            units: "mg/L",
+            referenceRange: "0-5",
+            resultDate: "2022-01-02",
+            items: [
+              { sourceType: "record", sourceRefId: "r9", date: "2022-01-02", description: "CRP" },
+            ],
+            sourceLinks: [{ tag: "Record", sourceType: "record", sourceRefId: "r9" }],
+          },
+          {
+            key: "morning",
+            name: "Morning stiffness",
+            category: "Intake",
+            tag: "You told us",
+            items: [],
+            sourceLinks: [{ tag: "You told us", sourceType: "intake", sourceRefId: "i9" }],
+            question: "How long?",
+            answer: "60 minutes",
+          },
+        ],
+      },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("zzCRP signal")).toBeTruthy();
+    expect(screen.getByText(/Value 14 mg\/L \(reference 0-5\)/)).toBeTruthy();
+    expect(screen.getByText("How long?: 60 minutes")).toBeTruthy();
+    const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("/api/sources/record/r9");
+    expect(hrefs).toContain("/api/sources/intake/i9");
+  });
+});
+
+describe("CaseSummary evidence links", () => {
+  it("[AC-048] links each evidence item to its source with its date", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: {
+        detectedSignals: [
+          {
+            key: "crp",
+            name: "zzCRP signal",
+            category: "Laboratory",
+            tag: "Record",
+            items: [
+              {
+                sourceType: "claim",
+                sourceRefId: "c7",
+                date: "2022-02-03",
+                description: "zzClaim line",
+              },
+            ],
+            sourceLinks: [],
+          },
+        ],
+      },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    const link = await screen.findByText("zzClaim line");
+    expect(link.closest("a")?.getAttribute("href")).toBe("/api/sources/claim/c7");
+    expect(link.closest("div")?.textContent).toContain("2022-02-03");
+  });
+});
+
+describe("CaseSummary imaging findings", () => {
+  it("[AC-032] [AC-033] [AC-034] lists findings, and opens the report with the sentence highlighted", async () => {
+    vi.spyOn(api, "GET").mockImplementation(((path: string) =>
+      Promise.resolve(
+        path.startsWith("/api/sources")
+          ? { data: { text: "Intro line. Bone marrow edema is seen.", quote_offsets: [] } }
+          : { data: null },
+      )) as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    fireEvent.change(await screen.findByLabelText("Case"), { target: { value: "synth-hero-03" } });
+    const btns = await screen.findAllByRole(
+      "button",
+      { name: /Open the full report with the sentence/ },
+      { timeout: 3000 },
+    );
+    fireEvent.click(btns[0]);
+    expect(await screen.findByText("Report text")).toBeTruthy();
+    expect(document.querySelector("mark.dx-mark")).toBeTruthy();
+  });
+});
 
 describe("CaseSummary timeline", () => {
   beforeEach(() => {
@@ -100,6 +209,42 @@ describe("CaseSummary timeline", () => {
     expect(hrefs).toContain("/api/sources/record/r1");
     expect(hrefs).toContain("/api/sources/claim/c1");
     expect(hrefs).toContain("/api/sources/intake/i1");
+  });
+
+  it("[AC-013] [AC-014] [AC-015] [AC-016] shows band, gap, annotation and header", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({
+      data: {
+        ...timeline,
+        header: {
+          earliest_reachable_date: "2020-01-01",
+          span: "6 years",
+          sources_present: ["record"],
+          sources_absent: ["claim", "intake"],
+        },
+        items: [{ ...timeline.items[1], annotation: "Not in records or claims" }],
+        gaps: [
+          {
+            kind: "unreachable_history",
+            start_date: "2019-01-01",
+            end_date: "2020-01-01",
+            months: 12,
+          },
+          { kind: "gap", start_date: "2020-02-01", end_date: "2021-04-01", months: 14 },
+        ],
+      },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Intake answer zzintake");
+    expect(screen.getByText(/History not reachable before/)).toBeTruthy();
+    expect(screen.getByText(/No reachable items for/)).toBeTruthy();
+    expect(screen.getByText("Not in records or claims")).toBeTruthy();
+    expect(screen.getByText(/Records present/)).toBeTruthy();
+    expect(screen.getByText(/Claims absent/)).toBeTruthy();
+    expect(screen.getByText(/Intake absent/)).toBeTruthy();
   });
 
   it("[AC-008] shows the count of hidden items", async () => {

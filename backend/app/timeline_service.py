@@ -1,10 +1,12 @@
 """Merge FHIR resources, claim lines and intake answers into one chronological timeline."""
 
+import json
 from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.imaging_extraction import detect_modality, report_text, store_findings
 from app.models import ClaimLine, FhirResource, IntakeAnswer, Patient
 from app.schemas import (
     SourceLink,
@@ -73,7 +75,18 @@ def _claim_description(line: ClaimLine) -> str:
     return "Claim: " + (", ".join(codes) if codes else "service")
 
 
-SOURCE_TAGS = {"record": "Record", "claim": "Insurance claim", "intake": "You told us"}
+SOURCE_TAGS = {
+    "record": "Record",
+    "claim": "Insurance claim",
+    "intake": "You told us",
+    "finding": "Record",
+}
+_REPORT_TYPES = ("DiagnosticReport", "ImagingStudy")
+# The sources a patient's history can come from; "finding" is a quote inside a record.
+HISTORY_SOURCES = ("record", "claim", "intake")
+NOT_IN_RECORDS_OR_CLAIMS = "Not present in records or claims"
+# Care a patient can report in the intake that a record or claim would also show.
+_CARE_KEYWORDS = ("chiropract", "physio", "acupunct", "osteopath", "massage")
 
 
 def _link(source_type: str, ref_id: str) -> SourceLink:
@@ -109,6 +122,12 @@ def build_items(session: Session, patient: Patient) -> list[TimelineItem]:
         description = describe_resource(r.resource)
         sources = ["record"]
         links = [_link("record", r.id)]
+        category = categorize(description, r.resource_type)
+        if r.resource_type in _REPORT_TYPES and report_text(r.resource):
+            if detect_modality(r.resource) != "unknown":
+                category = "imaging"
+            for f in store_findings(session, r):
+                links.append(_link("finding", f.id))
         if r.resource_type == "Encounter":
             provider = _encounter_provider(r.resource)
             match = next(
@@ -133,7 +152,7 @@ def build_items(session: Session, patient: Patient) -> list[TimelineItem]:
                     id=r.id,
                     date=r.effective_date.isoformat(),
                     description=description,
-                    category=categorize(description, r.resource_type),
+                    category=category,
                     sources=sources,
                     source_links=links,
                 ),
@@ -174,6 +193,27 @@ def build_items(session: Session, patient: Patient) -> list[TimelineItem]:
                 ),
             )
         )
+
+    covered = {
+        e[2].category for e in entries if "intake" not in e[2].sources and e[2].category != "other"
+    }
+    # Everything a record or claim says, to find out whether it shows the care an answer names.
+    backing = [
+        f"{describe_resource(r.resource)} {json.dumps(r.resource, default=str)}".lower()
+        for r in resources
+    ]
+    backing += [f"{_claim_description(c)} {c.provider or ''}".lower() for c in claims]
+    for e in entries:
+        item = e[2]
+        if "intake" in item.sources:
+            text = str(item.description.removeprefix("Intake: ")).lower()
+            words = [w for w in _CARE_KEYWORDS if w in text]
+            if words:
+                backed = any(w in hay for hay in backing for w in words)
+            else:
+                backed = categorize(text) in covered
+            if not backed:
+                item.annotation = NOT_IN_RECORDS_OR_CLAIMS
 
     entries.sort(key=lambda e: (e[0], e[1]))
     return [e[2] for e in entries]
@@ -232,6 +272,7 @@ def build_timeline(
             earliest_reachable_date=items[0].date if items else None,
             span=_span_label(items),
             sources_present=sources,
+            sources_absent=[s for s in HISTORY_SOURCES if s not in sources],
         ),
         items=shown,
         gaps=find_gaps(items, patient.birth_date),

@@ -1685,6 +1685,7 @@ export default function Screen() {
   const [cats, setCats] = React.useState(CATS);
   const [apiTl, setApiTl] = React.useState(null);
   const [activePack, setActivePack] = React.useState(null);
+  const [signals, setSignals] = React.useState([]);
   const [order, setOrder] = React.useState("asc");
   const [panel, setPanel] = React.useState(null);
   const [decisions, setDecisions] = React.useState({
@@ -1738,6 +1739,26 @@ export default function Screen() {
       live = false;
     };
   }, [pid, cats]);
+  React.useEffect(() => {
+    let live = true;
+    Promise.resolve()
+      .then(() =>
+        api.POST("/api/patients/{patient_id}/score", {
+          params: { path: { patient_id: pid } },
+          body: {},
+        }),
+      )
+      .then((res) => {
+        const d = res && res.data;
+        if (live) setSignals(d && Array.isArray(d.detectedSignals) ? d.detectedSignals : []);
+      })
+      .catch(() => {
+        if (live) setSignals([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [pid]);
   React.useEffect(() => {
     if (rescoring) return undefined;
     let live = true;
@@ -1805,6 +1826,23 @@ export default function Screen() {
   const openSrc = (ids, hl, sent, ev) => {
     trigRef.current = ev && ev.currentTarget ? ev.currentTarget : document.activeElement;
     setPanel({ ids, i: 0, hl: hl || null, sent: sent || null });
+    if (sent) {
+      Promise.resolve()
+        .then(() =>
+          api.GET("/api/sources/{source_type}/{source_ref_id}", {
+            params: { path: { source_type: "record", source_ref_id: ids[0] } },
+          }),
+        )
+        .then((res) => {
+          const d = res && res.data;
+          if (d && typeof d.text === "string" && Array.isArray(d.quote_offsets)) {
+            setPanel((cur) =>
+              cur && cur.sent === sent ? { ...cur, srcText: d.text, offs: d.quote_offsets } : cur,
+            );
+          }
+        })
+        .catch(() => {});
+    }
   };
   const closePanel = () => setPanel(null);
   const onPanelKey = (e) => {
@@ -1886,12 +1924,16 @@ export default function Screen() {
               tag: l.tag,
               href: `/api/sources/${l.source_type || l.sourceType}/${l.source_ref_id || l.sourceRefId}`,
             })),
+            nir: !!x.annotation || (x.sources.includes("intake") && x.sources.length === 1),
           },
         },
       })),
       ...apiTl.gaps.map((g) => ({
         at: g.start_date,
-        r: { kind: "gap", key: "g" + g.start_date, a: g.start_date, b: g.end_date, n: g.months },
+        r:
+          g.kind === "unreachable_history"
+            ? { kind: "band", key: "band" + g.start_date, end: g.end_date, note: "" }
+            : { kind: "gap", key: "g" + g.start_date, a: g.start_date, b: g.end_date, n: g.months },
       })),
     ].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
     rows = merged.map((m) => m.r);
@@ -1911,7 +1953,14 @@ export default function Screen() {
       if (cats.includes(x.cat)) rows.push({ kind: "item", key: x.id, x });
     });
   if (order === "desc") rows = rows.slice().reverse();
-  const hasSrc = (t) => shown.some((x) => x.tags.includes(t));
+  const hasSrc = (t) =>
+    apiTl
+      ? (apiTl.header?.sources_present || []).includes(
+          t === R ? "record" : t === C ? "claim" : "intake",
+        )
+      : shown.some((x) => x.tags.includes(t));
+  const reachFrom = apiTl ? apiTl.header?.earliest_reachable_date : p.reach;
+  const reachSpan = apiTl ? apiTl.header?.span : durL(Math.max(res.span, 0));
 
   const findings = extractFindings(p, asOf);
   const reports = shown.filter((x) => x.rep);
@@ -2748,6 +2797,57 @@ export default function Screen() {
             </Section>
           </div>
 
+          {signals.length > 0 && (
+            <div className="dx-grid">
+              <Section id="h-sig" title="Detected signals" span2>
+                <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+                  {signals.map((s) => {
+                    const details = [];
+                    if (s.value != null)
+                      details.push(
+                        `Value ${s.value}${s.units ? " " + s.units : ""}` +
+                          (s.referenceRange ? ` (reference ${s.referenceRange})` : ""),
+                      );
+                    if (s.resultDate) details.push(`Result date ${s.resultDate}`);
+                    if (s.visitCount != null)
+                      details.push(
+                        `${s.visitCount} visits, ${s.providerTypeCount} provider types, ${s.periodStart} to ${s.periodEnd}`,
+                      );
+                    if (s.question) details.push(`${s.question}: ${s.answer}`);
+                    return (
+                      <li key={s.key} data-signal={s.key} style={{ marginBottom: 12 }}>
+                        <strong>{s.name}</strong> <span>{s.tag}</span>
+                        {s.date && <span> · {s.date}</span>}
+                        {details.map((d) => (
+                          <div key={d} className="dx-lab">
+                            {d}
+                          </div>
+                        ))}
+                        {s.items.map((it) => (
+                          <div key={it.sourceType + it.sourceRefId} className="dx-lab">
+                            {it.date ? it.date + " · " : ""}
+                            <a href={`/api/sources/${it.sourceType}/${it.sourceRefId}`}>
+                              {it.description}
+                            </a>
+                          </div>
+                        ))}
+                        {s.sourceLinks.map((l) => (
+                          <a
+                            key={l.sourceType + l.sourceRefId}
+                            href={`/api/sources/${l.sourceType}/${l.sourceRefId}`}
+                            style={{ marginRight: 8 }}
+                          >
+                            {l.tag}
+                          </a>
+                        ))}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Section>
+            </div>
+          )}
+
           {/* Row D: timeline + imaging */}
           <div className="dx-grid">
             <Section id="h-tl" title="Merged timeline" span2>
@@ -2761,8 +2861,9 @@ export default function Screen() {
                 }}
               >
                 <p className="dx-num">
-                  <strong>Reachable history:</strong> from {fmt(p.reach)},{" "}
-                  {durL(Math.max(res.span, 0))} as of {fmt(asOf)}.
+                  <strong>Reachable history:</strong> from {reachFrom ? fmt(reachFrom) : "n/a"},{" "}
+                  {reachSpan}
+                  {apiTl ? "." : ` as of ${fmt(asOf)}.`}
                 </p>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
                   <Pill v={hasSrc(R) ? "outline" : "dashed"} icon={hasSrc(R) ? "Check" : "X"}>
@@ -2862,10 +2963,12 @@ export default function Screen() {
                           }}
                         >
                           <p style={{ fontWeight: 600 }}>
-                            <Ic n="Clock" /> History not reachable before {fmt(p.unreach.end)}
+                            <Ic n="Clock" /> History not reachable before{" "}
+                            {fmt(r.end || p.unreach.end)}
                           </p>
                           <p className="dx-lab">
-                            {p.unreach.note} This is missing history, not an absence of symptoms.
+                            {r.end ? "" : p.unreach.note} This is missing history, not an absence of
+                            symptoms.
                           </p>
                         </li>
                       );
@@ -3374,16 +3477,38 @@ export default function Screen() {
               <div style={{ marginTop: 24 }}>
                 <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 8 }}>Report text</h3>
                 <p style={{ lineHeight: 1.7 }}>
-                  {splitSentences(pItem.rep).map((s, i) => {
-                    const on =
-                      (panel.sent && s === panel.sent) ||
-                      (panel.hl && s.toLowerCase().includes(panel.hl.toLowerCase()));
-                    return (
-                      <React.Fragment key={i}>
-                        {on ? <mark className="dx-mark">{s}</mark> : s}{" "}
-                      </React.Fragment>
-                    );
-                  })}
+                  {panel.srcText &&
+                  panel.offs &&
+                  panel.offs.some((o) => panel.srcText.slice(o.start, o.end).trim() === panel.sent)
+                    ? (() => {
+                        const parts = [];
+                        let at = 0;
+                        panel.offs
+                          .filter((o) => panel.srcText.slice(o.start, o.end).trim() === panel.sent)
+                          .sort((a, b) => a.start - b.start)
+                          .forEach((o, i) => {
+                            if (o.start < at) return;
+                            if (o.start > at) parts.push(panel.srcText.slice(at, o.start));
+                            parts.push(
+                              <mark key={i} className="dx-mark">
+                                {panel.srcText.slice(o.start, o.end)}
+                              </mark>,
+                            );
+                            at = o.end;
+                          });
+                        parts.push(panel.srcText.slice(at));
+                        return parts;
+                      })()
+                    : splitSentences(pItem.rep).map((s, i) => {
+                        const on =
+                          (panel.sent && s === panel.sent) ||
+                          (panel.hl && s.toLowerCase().includes(panel.hl.toLowerCase()));
+                        return (
+                          <React.Fragment key={i}>
+                            {on ? <mark className="dx-mark">{s}</mark> : s}{" "}
+                          </React.Fragment>
+                        );
+                      })}
                 </p>
                 {(panel.sent || panel.hl) && (
                   <p className="dx-lab" style={{ marginTop: 8 }}>
