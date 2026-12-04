@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.condition_pack.schema import Pack
+from app.counter_evidence_service import apply_caps, fired_rules
 from app.models import AccessLink, ClaimLine, FhirResource, ModelScore, Patient
 
 LINK_KINDS = ("invite", "share")
@@ -342,19 +343,9 @@ def score_patient(
                     "evidence": evidence,
                 }
             )
-    counter = []
-    for rule in pack.counter_evidence:
-        evidence = matches(rule.code_set)
-        if evidence:
-            score -= rule.points
-            counter.append(
-                {"id": rule.id, "label": rule.label, "penalty": rule.points, "evidence": evidence}
-            )
-    look_alikes = [
-        {"id": r.id, "label": r.label, "evidence": ev}
-        for r in pack.look_alikes
-        if (ev := matches(r.code_set))
-    ]
+    fired_counter, fired_look = fired_rules(pack, triples, texts)
+    for rule, _ in fired_counter:
+        score -= rule.points
     score = max(score, 0)
     rules_score = score
     imported = session.scalars(
@@ -372,7 +363,19 @@ def score_patient(
         tier = pack.medium_label
     else:
         tier = "low"
+    tier_before = tier
+    counter: list = []
+    look_alikes: list = []
+    if tier != INSUFFICIENT_TIER:
+        tier, counter, look_alikes = apply_caps(pack, tier, fired_counter, fired_look)
+    else:
+        _, counter, look_alikes = apply_caps(pack, "low", fired_counter, fired_look)
+    named = [
+        str(entry["statement"]) for entry in look_alikes if entry["alternative"] != entry["name"]
+    ]
     return {
+        "tierBeforeCounterEvidence": tier_before,
+        "namedAlternatives": named,
         "whatWeNeed": needed,
         "lowTierNotice": LOW_TIER_NOTICE if tier == "low" else None,
         "score": score,

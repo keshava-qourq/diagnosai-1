@@ -139,6 +139,45 @@ describe("CaseSummary referral criteria", () => {
   });
 });
 
+describe("CaseSummary counter-evidence", () => {
+  it("[AC-050] [AC-051] [AC-052] shows fired rule, evidence, adjustment and alternative", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: {
+        detectedSignals: [],
+        tierBeforeCounterEvidence: "High",
+        counterEvidence: [
+          {
+            id: "ce1",
+            name: "zzNormal labs",
+            tierAdjustment: "zzCapped at Moderate",
+            evidence: [{ description: "zzCRP 2 mg/L", date: "2022-01-02" }],
+          },
+        ],
+        lookAlikes: [
+          {
+            id: "la1",
+            name: "zzOCI",
+            alternative: "pattern consistent with osteitis condensans ilii",
+          },
+        ],
+        namedAlternatives: ["zzConsider osteitis condensans ilii"],
+      },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("zzNormal labs")).toBeTruthy();
+    expect(screen.getByText(/zzCapped at Moderate/)).toBeTruthy();
+    expect(screen.getByText(/zzCRP 2 mg\/L/)).toBeTruthy();
+    expect(screen.getByText(/Tier before counter-evidence: High/)).toBeTruthy();
+    expect(screen.getByText(/pattern consistent with osteitis condensans ilii/)).toBeTruthy();
+    expect(screen.getByText("zzConsider osteitis condensans ilii")).toBeTruthy();
+  });
+});
+
 describe("CaseSummary evidence links", () => {
   it("[AC-048] links each evidence item to its source with its date", async () => {
     vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);

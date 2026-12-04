@@ -28,6 +28,11 @@ class Rule:
     per_match: bool = False
     # For a signal tied to no code set: the phrase looked for in the text of the records.
     phrase: str = ""
+    # Counter-evidence and look-alikes: phrases looked for in the text of the records,
+    # the highest tier the rule still allows ("" for none) and the alternative it names.
+    phrases: tuple[str, ...] = ()
+    tier_cap: str = ""
+    alternative: str = ""
 
 
 @dataclass(frozen=True)

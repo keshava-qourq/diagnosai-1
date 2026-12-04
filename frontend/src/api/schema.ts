@@ -738,6 +738,42 @@ export interface components {
             changed: boolean;
         };
         /**
+         * CounterEvidenceRule
+         * @description A counter-evidence rule from the condition pack that fired for this patient.
+         *
+         *     `name` is the rule as the pack names it, `evidence` lists the items that triggered it
+         *     and `tier_adjustment` states in words the adjustment it caused (AC-052). `points` is
+         *     the score the rule subtracts and `tier_cap` the highest tier it still allows, when it
+         *     caps one (AC-051). `statement` is worded as a consideration, never a diagnosis.
+         */
+        CounterEvidenceRule: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Points
+             * @default 0
+             */
+            points: number;
+            /** Tiercap */
+            tierCap?: string | null;
+            /** Tieradjustment */
+            tierAdjustment: string;
+            /** Statement */
+            statement?: string | null;
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence: components["schemas"]["EvidenceMatch"][];
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+        };
+        /**
          * CriteriaResults
          * @description The ASAS entry criterion, each additional ASAS flag and the SPARTAN points.
          */
@@ -850,6 +886,27 @@ export interface components {
             /** Threshold */
             threshold: number;
         };
+        /**
+         * EvidenceMatch
+         * @description One record, claim line or intake answer that triggered a rule.
+         *
+         *     `source` is the raw "record:Type/id" or "claim:id" reference; `source_type` and
+         *     `source_ref_id` are what GET /api/sources/{source_type}/{source_ref_id} resolves.
+         */
+        EvidenceMatch: {
+            /** Code */
+            code?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Date */
+            date?: string | null;
+            /** Sourcetype */
+            sourceType?: string | null;
+            /** Sourcerefid */
+            sourceRefId?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -935,6 +992,43 @@ export interface components {
         LoginResponse: {
             /** Token */
             token: string;
+        };
+        /**
+         * LookAlike
+         * @description A look-alike pattern the patient's data fits, naming the alternative (AC-050).
+         *
+         *     `alternative` is the named alternative, for example "pattern consistent with osteitis
+         *     condensans ilii". `statement` words it as a consideration, not a diagnosis.
+         *     `tier_cap` is the highest tier the pattern still allows, when it caps one.
+         */
+        LookAlike: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Alternative */
+            alternative: string;
+            /** Statement */
+            statement?: string | null;
+            /**
+             * Points
+             * @default 0
+             */
+            points: number;
+            /** Tiercap */
+            tierCap?: string | null;
+            /** Tieradjustment */
+            tierAdjustment?: string | null;
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence: components["schemas"]["EvidenceMatch"][];
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
         };
         /**
          * ModelScoresLoadReport
@@ -1075,6 +1169,13 @@ export interface components {
          *     threshold, and then never Low, Moderate or High. `what_we_need` names the specific
          *     missing inputs at that tier (AC-041) and is empty otherwise. `low_tier_notice` is set at
          *     the Low tier and says the absence of a flag is not a negative finding (AC-043).
+         *
+         *     `tier_before_counter_evidence` is the tier the ASAS-style rules alone reached, so the
+         *     pull-down the counter-evidence and look-alike rules caused can be read against the final
+         *     `tier` (AC-050, AC-052). `counter_evidence` lists each fired counter-evidence rule with
+         *     its triggering evidence and its tier adjustment; `look_alikes` lists each look-alike
+         *     pattern with the alternative it names; `named_alternatives` collects those alternatives
+         *     as sentences worded as a consideration, not a diagnosis.
          */
         ScoreResponse: {
             /** Patientid */
@@ -1091,6 +1192,8 @@ export interface components {
             combination: Record<string, never>;
             /** Tier */
             tier: string;
+            /** Tierbeforecounterevidence */
+            tierBeforeCounterEvidence?: string | null;
             /**
              * Whatweneed
              * @default []
@@ -1108,10 +1211,21 @@ export interface components {
             criteriaResults?: components["schemas"]["CriteriaResults"] | null;
             /** Topevidence */
             topEvidence: Record<string, never>[];
-            /** Counterevidence */
-            counterEvidence: Record<string, never>[];
-            /** Lookalikes */
-            lookAlikes: Record<string, never>[];
+            /**
+             * Counterevidence
+             * @default []
+             */
+            counterEvidence: components["schemas"]["CounterEvidenceRule"][];
+            /**
+             * Lookalikes
+             * @default []
+             */
+            lookAlikes: components["schemas"]["LookAlike"][];
+            /**
+             * Namedalternatives
+             * @default []
+             */
+            namedAlternatives: string[];
             /** Workup */
             workup: string[];
             /** Pack */

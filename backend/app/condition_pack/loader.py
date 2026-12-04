@@ -118,16 +118,52 @@ def _rules(
             label = _text(named, "label", path, lines) if "label" in named else name
             rules.append(Rule(name, label, _known_set(named, path, sets, lines), points))
             continue
+        is_signal = key == "signals"
         extra_required = (points_field,) if points_field else ()
-        obj = _object(item, path, lines, ("id", "label", "code_set", *extra_required))
-        code_set = _text(obj, "code_set", path, lines)
-        if code_set not in sets:
-            raise _fail(lines, (*path, "code_set"), f"unknown code set '{code_set}'")
+        required = ("id", "label", *(("code_set",) if is_signal else ()), *extra_required)
+        optional = () if is_signal else ("code_set", "phrases", "tier_cap", "alternative")
+        obj = _object(item, path, lines, required, optional)
+        if "code_set" not in obj and "phrases" not in obj:
+            raise _fail(lines, path, "missing required field 'code_set'")
+        code_set = ""
+        if "code_set" in obj:
+            code_set = _text(obj, "code_set", path, lines)
+            if code_set not in sets:
+                raise _fail(lines, (*path, "code_set"), f"unknown code set '{code_set}'")
         points = _number(obj, points_field, path, lines) if points_field else 0
+        extras = _rule_extras(obj, path, lines)
         rules.append(
-            Rule(_text(obj, "id", path, lines), _text(obj, "label", path, lines), code_set, points)
+            Rule(
+                _text(obj, "id", path, lines),
+                _text(obj, "label", path, lines),
+                code_set,
+                points,
+                **extras,
+            )
         )
     return tuple(rules)
+
+
+_TIER_NAMES = ("low", "medium", "moderate", "high")
+
+
+def _rule_extras(obj: dict[str, Any], path: Path_, lines: Lines) -> dict[str, Any]:
+    """The phrases, tier cap and alternative of a counter-evidence or look-alike rule."""
+    out: dict[str, Any] = {}
+    if "phrases" in obj:
+        phrases = _list(obj, "phrases", path, lines)
+        for i, phrase in enumerate(phrases):
+            if not isinstance(phrase, str) or not phrase.strip():
+                raise _fail(lines, (*path, "phrases", i), "must be a non-empty text")
+        out["phrases"] = tuple(p.strip().lower() for p in phrases)
+    if "tier_cap" in obj:
+        cap = _text(obj, "tier_cap", path, lines).lower()
+        if cap not in _TIER_NAMES:
+            raise _fail(lines, (*path, "tier_cap"), "must be low, medium, moderate or high")
+        out["tier_cap"] = cap
+    if "alternative" in obj:
+        out["alternative"] = _text(obj, "alternative", path, lines)
+    return out
 
 
 def _default_set(name: str, sets: dict[str, Any]) -> str:

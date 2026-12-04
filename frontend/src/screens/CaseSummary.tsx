@@ -1688,6 +1688,7 @@ export default function Screen() {
   const [signals, setSignals] = React.useState([]);
   const [scoredAsOf, setScoredAsOf] = React.useState("");
   const [criteria, setCriteria] = React.useState(null);
+  const [adjust, setAdjust] = React.useState({ counter: [], alikes: [], before: "", alts: [] });
   const [order, setOrder] = React.useState("asc");
   const [panel, setPanel] = React.useState(null);
   const [decisions, setDecisions] = React.useState({
@@ -1755,8 +1756,16 @@ export default function Screen() {
         if (live) setScoredAsOf((d && (d.asOfDate || d.as_of_date)) || "");
         if (live) setSignals(d && Array.isArray(d.detectedSignals) ? d.detectedSignals : []);
         if (live) setCriteria((d && (d.criteriaResults || d.criteria_results)) || null);
+        if (live)
+          setAdjust({
+            counter: (d && (d.counterEvidence || d.counter_evidence)) || [],
+            alikes: (d && (d.lookAlikes || d.look_alikes)) || [],
+            before: (d && (d.tierBeforeCounterEvidence || d.tier_before_counter_evidence)) || "",
+            alts: (d && (d.namedAlternatives || d.named_alternatives)) || [],
+          });
       })
       .catch(() => {
+        if (live) setAdjust({ counter: [], alikes: [], before: "", alts: [] });
         if (live) setSignals([]);
         if (live) setCriteria(null);
       });
@@ -2902,6 +2911,49 @@ export default function Screen() {
                     <p>{criteria.spartan.statement}</p>
                   </div>
                 )}
+              </Section>
+            </div>
+          )}
+
+          {(adjust.counter.length > 0 || adjust.alikes.length > 0) && (
+            <div className="dx-grid">
+              <Section id="h-counter" title="Counter-evidence and alternatives" span2>
+                {adjust.before && <p>Tier before counter-evidence: {adjust.before}</p>}
+                <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+                  {adjust.counter.map((c) => (
+                    <li key={c.id} data-counter-rule={c.id} style={{ marginBottom: 12 }}>
+                      <strong>{c.name}</strong> fired
+                      <div className="dx-lab">
+                        Tier adjustment: {c.tierAdjustment || c.tier_adjustment}
+                      </div>
+                      {(c.evidence || []).map((e, i) => (
+                        <div key={i} className="dx-lab">
+                          Evidence: {e.date ? e.date + " · " : ""}
+                          {e.description || e.code || e.source}
+                        </div>
+                      ))}
+                    </li>
+                  ))}
+                  {adjust.alikes.map((a) => (
+                    <li key={a.id} data-look-alike={a.id} style={{ marginBottom: 12 }}>
+                      <strong>{a.name}</strong>: {a.alternative}
+                      {(a.tierAdjustment || a.tier_adjustment) && (
+                        <div className="dx-lab">
+                          Tier adjustment: {a.tierAdjustment || a.tier_adjustment}
+                        </div>
+                      )}
+                      {(a.evidence || []).map((e, i) => (
+                        <div key={i} className="dx-lab">
+                          Evidence: {e.date ? e.date + " · " : ""}
+                          {e.description || e.code || e.source}
+                        </div>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+                {adjust.alts.map((s) => (
+                  <p key={s}>{s}</p>
+                ))}
               </Section>
             </div>
           )}

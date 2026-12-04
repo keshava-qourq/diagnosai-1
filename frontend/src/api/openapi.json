@@ -1703,6 +1703,73 @@
         "title": "ConditionPackReloadResponse",
         "description": "The outcome of a successful reload: the pack now in force.\n\n`changed` says whether it differs from the pack that was in force before."
       },
+      "CounterEvidenceRule": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points",
+            "default": 0
+          },
+          "tierCap": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiercap"
+          },
+          "tierAdjustment": {
+            "type": "string",
+            "title": "Tieradjustment"
+          },
+          "statement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceMatch"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "default": []
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "tierAdjustment"
+        ],
+        "title": "CounterEvidenceRule",
+        "description": "A counter-evidence rule from the condition pack that fired for this patient.\n\n`name` is the rule as the pack names it, `evidence` lists the items that triggered it\nand `tier_adjustment` states in words the adjustment it caused (AC-052). `points` is\nthe score the rule subtracts and `tier_cap` the highest tier it still allows, when it\ncaps one (AC-051). `statement` is worded as a consideration, never a diagnosis."
+      },
       "CriteriaResults": {
         "properties": {
           "asasEntry": {
@@ -2002,6 +2069,79 @@
         ],
         "title": "EvaluationStartRequest"
       },
+      "EvidenceMatch": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "sourceType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcetype"
+          },
+          "sourceRefId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcerefid"
+          }
+        },
+        "type": "object",
+        "title": "EvidenceMatch",
+        "description": "One record, claim line or intake answer that triggered a rule.\n\n`source` is the raw \"record:Type/id\" or \"claim:id\" reference; `source_type` and\n`source_ref_id` are what GET /api/sources/{source_type}/{source_ref_id} resolves."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2201,6 +2341,84 @@
           "token"
         ],
         "title": "LoginResponse"
+      },
+      "LookAlike": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "alternative": {
+            "type": "string",
+            "title": "Alternative"
+          },
+          "statement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points",
+            "default": 0
+          },
+          "tierCap": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiercap"
+          },
+          "tierAdjustment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tieradjustment"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceMatch"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "default": []
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "alternative"
+        ],
+        "title": "LookAlike",
+        "description": "A look-alike pattern the patient's data fits, naming the alternative (AC-050).\n\n`alternative` is the named alternative, for example \"pattern consistent with osteitis\ncondensans ilii\". `statement` words it as a consideration, not a diagnosis.\n`tier_cap` is the highest tier the pattern still allows, when it caps one."
       },
       "ModelScoresLoadReport": {
         "properties": {
@@ -2564,6 +2782,17 @@
             "type": "string",
             "title": "Tier"
           },
+          "tierBeforeCounterEvidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tierbeforecounterevidence"
+          },
           "whatWeNeed": {
             "items": {
               "type": "string"
@@ -2617,17 +2846,27 @@
           },
           "counterEvidence": {
             "items": {
-              "type": "object"
+              "$ref": "#/components/schemas/CounterEvidenceRule"
             },
             "type": "array",
-            "title": "Counterevidence"
+            "title": "Counterevidence",
+            "default": []
           },
           "lookAlikes": {
             "items": {
-              "type": "object"
+              "$ref": "#/components/schemas/LookAlike"
             },
             "type": "array",
-            "title": "Lookalikes"
+            "title": "Lookalikes",
+            "default": []
+          },
+          "namedAlternatives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Namedalternatives",
+            "default": []
           },
           "workup": {
             "items": {
@@ -2661,15 +2900,13 @@
           "tier",
           "signals",
           "topEvidence",
-          "counterEvidence",
-          "lookAlikes",
           "workup",
           "pack",
           "packName",
           "packVersion"
         ],
         "title": "ScoreResponse",
-        "description": "The patient's score as of the chosen date, with the detected signals.\n\nUses only data on or before `as_of_date`; the same patient and date give the same result.\n`tier` is \"Insufficient history\" when reachable history is below the pack's sufficiency\nthreshold, and then never Low, Moderate or High. `what_we_need` names the specific\nmissing inputs at that tier (AC-041) and is empty otherwise. `low_tier_notice` is set at\nthe Low tier and says the absence of a flag is not a negative finding (AC-043)."
+        "description": "The patient's score as of the chosen date, with the detected signals.\n\nUses only data on or before `as_of_date`; the same patient and date give the same result.\n`tier` is \"Insufficient history\" when reachable history is below the pack's sufficiency\nthreshold, and then never Low, Moderate or High. `what_we_need` names the specific\nmissing inputs at that tier (AC-041) and is empty otherwise. `low_tier_notice` is set at\nthe Low tier and says the absence of a flag is not a negative finding (AC-043).\n\n`tier_before_counter_evidence` is the tier the ASAS-style rules alone reached, so the\npull-down the counter-evidence and look-alike rules caused can be read against the final\n`tier` (AC-050, AC-052). `counter_evidence` lists each fired counter-evidence rule with\nits triggering evidence and its tier adjustment; `look_alikes` lists each look-alike\npattern with the alternative it names; `named_alternatives` collects those alternatives\nas sentences worded as a consideration, not a diagnosis."
       },
       "SetPasswordRequest": {
         "properties": {

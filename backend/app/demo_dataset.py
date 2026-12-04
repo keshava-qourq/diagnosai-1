@@ -139,9 +139,57 @@ def _hero_grace() -> _Demo:
     )
 
 
+def _hero_hannah() -> _Demo:
+    """HLA-B27 and SI changes, but a postpartum, iliac-side-only pattern: Moderate at most."""
+    return _Demo(
+        "Hannah",
+        date(1992, 2, 9),
+        records=[
+            _condition(date(2023, 9, 1), "Back pain, postpartum onset", "M54.5"),
+            _condition(date(2023, 9, 2), "Family history of psoriasis"),
+            _condition(date(2023, 10, 5), "Pain worse with standing"),
+            _observation(
+                date(2023, 11, 3),
+                "HLA-B27 positive",
+                code={"text": "HLA-B27 positive", "coding": [{"code": "HLA-B27"}]},
+                valueString="Positive",
+            ),
+            _observation(date(2023, 11, 3), "Normal CRP", valueQuantity={"value": 3}),
+            _Record(
+                "DiagnosticReport",
+                date(2024, 1, 10),
+                {
+                    "status": "final",
+                    "code": {"text": "MRI SI joints: SI changes", "coding": [{"code": "72202"}]},
+                },
+            ),
+            _report(date(2024, 1, 10), "Pelvis imaging: iliac-side-only sclerosis"),
+            _report(date(2024, 1, 10), "Pelvis imaging: no erosions"),
+        ],
+    )
+
+
+def _hero_dana() -> _Demo:
+    """Widespread pain, poor sleep, normal labs, poor NSAID response: Moderate at most."""
+    return _Demo(
+        "Dana",
+        date(1980, 6, 21),
+        records=[
+            _condition(date(2023, 6, 1), "Back pain", "M54.5"),
+            _condition(date(2023, 6, 2), "Widespread pain"),
+            _condition(date(2023, 7, 14), "Poor sleep"),
+            _medication(date(2023, 8, 1), "Naproxen"),
+            _condition(date(2023, 10, 2), "Poor NSAID response"),
+            _observation(date(2023, 11, 3), "Normal labs"),
+        ],
+    )
+
+
 DEMO: dict[str, _Demo] = {
     "synth-hero-01": _hero_daniel(),
     "synth-hero-02": _hero_grace(),
+    "synth-hero-03": _hero_hannah(),
+    "synth-hero-06": _hero_dana(),
     "P-1001": _Demo(
         "Jane Doe",
         date(1984, 2, 14),
