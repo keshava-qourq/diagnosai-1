@@ -1,0 +1,9 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-1005", "name": [{"given": ["Kai"], "family": "Tanaka"}], "birthDate": "1988-11-30"}},
+    {"resource": {"resourceType": "DiagnosticReport", "id": "dr-501", "status": "final", "code": {"text": "Computed tomography of the hips"}, "subject": {"reference": "Patient/P-1005"}, "effectiveDateTime": "2021-04-11", "conclusion": "The hips are normal."}},
+    {"resource": {"resourceType": "DiagnosticReport", "id": "dr-502", "status": "final", "code": {"text": "MRI of the sacroiliac joints"}, "subject": {"reference": "Patient/P-1005"}, "effectiveDateTime": "2023-05-03", "conclusion": "There is bone marrow edema in the left sacroiliac joint."}}
+  ]
+}

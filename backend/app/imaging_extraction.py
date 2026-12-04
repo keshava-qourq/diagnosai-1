@@ -8,7 +8,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import FhirResource, ImagingFinding
+from app.models import FhirResource, ImagingFinding, Patient
 
 PHRASES = (
     "bone marrow edema",
@@ -72,6 +72,23 @@ def extract_findings(text: str, report_date: date | None, modality: str) -> list
             if phrase in low:
                 found.append(Finding(phrase, sentence, start, end, report_date, modality))
     return found
+
+
+def patient_findings(session: Session, patient: Patient) -> list[ImagingFinding]:
+    """The findings of all the patient's report texts, extracted afresh and stored."""
+    reports = session.scalars(
+        select(FhirResource).where(
+            FhirResource.patient_id == patient.id,
+            FhirResource.resource_type.in_(("DiagnosticReport", "ImagingStudy")),
+        )
+    ).all()
+    rows: list[ImagingFinding] = []
+    for report in reports:
+        rows.extend(store_findings(session, report))
+    return sorted(
+        rows,
+        key=lambda f: (f.report_date is None, f.report_date, f.report_id, f.start_offset),
+    )
 
 
 def store_findings(session: Session, report: FhirResource) -> list[ImagingFinding]:

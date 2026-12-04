@@ -183,6 +183,40 @@ class ImagingFinding(Base):
     modality: Mapped[str] = mapped_column(String(50), nullable=False)
 
 
+class EvidenceItem(Base):
+    """One evidence item of a scored patient: the signal it supports and the source it links to.
+
+    `source_ref_id` is not a foreign key: a source can be removed after scoring, and the
+    evidence-link completeness metric must then report the item as unresolvable.
+    """
+
+    __tablename__ = "evidence_items"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    patient_id: Mapped[str] = mapped_column(String(36), ForeignKey("patients.id"), nullable=False)
+    signal_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    signal_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    source_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    source_ref_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    source_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    code: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    as_of: Mapped[date | None] = mapped_column(Date, nullable=True)
+    scored_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class EvaluationRun(Base):
+    """One evaluation run over the scored cohort, stored so it can be read again."""
+
+    __tablename__ = "evaluation_runs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    threshold: Mapped[float] = mapped_column(Float, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    result: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class ModelScore(Base):
     """One imported pre-computed boosted-tree score for a patient. Never computed here."""
 

@@ -17,7 +17,7 @@
     {"resource": {"resourceType": "MedicationRequest", "id": "med-102", "status": "completed", "intent": "order", "medicationCodeableConcept": {"text": "Physiotherapy referral"}, "subject": {"reference": "Patient/P-1001"}, "authoredOn": "2021-06-02"}},
     {"resource": {"resourceType": "Procedure", "id": "proc-101", "status": "completed", "code": {"text": "Sacroiliac joint injection"}, "subject": {"reference": "Patient/P-1001"}, "performedDateTime": "2021-09-14"}},
     {"resource": {"resourceType": "DiagnosticReport", "id": "dr-101", "status": "final", "code": {"text": "Pelvis X-ray"}, "subject": {"reference": "Patient/P-1001"}, "effectiveDateTime": "2021-02-01"}},
-    {"resource": {"resourceType": "DiagnosticReport", "id": "dr-102", "status": "final", "code": {"text": "Sacroiliac MRI"}, "subject": {"reference": "Patient/P-1001"}, "effectiveDateTime": "2022-03-01"}},
+    {"resource": {"resourceType": "DiagnosticReport", "id": "dr-102", "status": "final", "code": {"text": "MRI of the sacroiliac joints"}, "subject": {"reference": "Patient/P-1001"}, "effectiveDateTime": "2023-03-14", "conclusion": "Technique: MRI of the sacroiliac joints. There is bone marrow edema in the left sacroiliac joint. No other abnormality is described."}},
     {"resource": {"resourceType": "DocumentReference", "id": "doc-101", "status": "current", "subject": {"reference": "Patient/P-1001"}, "description": "Primary care letter", "content": [{"attachment": {"contentType": "text/plain"}}]}},
     {"resource": {"resourceType": "DocumentReference", "id": "doc-102", "status": "current", "subject": {"reference": "Patient/P-1001"}, "description": "Rheumatology note", "content": [{"attachment": {"contentType": "text/plain"}}]}}
   ]

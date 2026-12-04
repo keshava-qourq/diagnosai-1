@@ -100,10 +100,68 @@ INTAKE_QUESTIONS = (
         "text": "Does back pain wake you in the second half of the night?",
     },
     {
+        "questionId": "improvement-with-exercise",
+        "text": "Does exercise improve your back pain?",
+    },
+    {
+        "questionId": "alternating-buttock-pain",
+        "text": "Does your pain alternate from one buttock to the other?",
+    },
+    {
         "questionId": "family-history",
         "text": "Does anyone in your family have spondyloarthritis or psoriasis?",
     },
+    {
+        "questionId": "nsaid-response",
+        "text": "How did you respond to anti-inflammatory medicines (NSAIDs such as naproxen)?",
+    },
 )
+
+NSAID_QUESTION_ID = "nsaid-response"
+# A question is asked last when the patient's records already mention its topic.
+TOPIC_HINTS = {
+    "morning-stiffness": "morning stiffness",
+    "night-pain": "night pain",
+    "family-history": "family history",
+}
+
+
+def pending_questions(
+    session: Session, patient: Patient, answered: set[str]
+) -> list[dict[str, str]]:
+    """The unanswered intake questions in the order to ask them for this patient.
+
+    The NSAID response question is asked only when the records show repeat NSAID requests,
+    and then first. A question whose topic the records already mention is asked last, so
+    the patient is first asked what the records do not already show.
+    """
+    from app.signals.medication import MEDICATION_TYPES, NSAID_NAMES  # local: import cycle
+
+    items = patient_items(session, patient)
+    summaries = [str(i["summary"]).lower() for i in items]
+    nsaid_requests = sum(
+        1
+        for i in items
+        if i["resourceType"] in MEDICATION_TYPES
+        and any(n in str(i["summary"]).lower() for n in NSAID_NAMES)
+    )
+    first: list[dict[str, str]] = []
+    middle: list[dict[str, str]] = []
+    last: list[dict[str, str]] = []
+    for q in INTAKE_QUESTIONS:
+        qid = q["questionId"]
+        if qid in answered:
+            continue
+        if qid == NSAID_QUESTION_ID:
+            if nsaid_requests >= 2:
+                first.append(q)
+            continue
+        hint = TOPIC_HINTS.get(qid)
+        if hint and any(hint in s for s in summaries):
+            last.append(q)
+        else:
+            middle.append(q)
+    return [*first, *middle, *last]
 
 
 def describe_resource(raw: dict) -> str:

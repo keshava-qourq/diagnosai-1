@@ -23,7 +23,15 @@ from app.condition_pack import registry
 from app.condition_pack.schema import Pack, PackError
 from app.database import get_db
 from app.demo_dataset import ensure_demo_patient
-from app.models import Decision, Outcome, Patient, ReferralPacket, User
+from app.evidence_service import (
+    attach_source_refs,
+    evidence_link_evaluation,
+    evidence_payload,
+    patient_evidence,
+    store_evidence,
+)
+from app.imaging_extraction import patient_findings
+from app.models import Decision, EvaluationRun, Outcome, Patient, ReferralPacket, User
 from app.schemas import ScoreResponse
 from app.services import SYNTHETIC_LABEL, find_patient, patient_items, score_patient
 
@@ -129,12 +137,12 @@ def score(
             raise HTTPException(
                 errors.AS_OF_DATE_INVALID.status, errors.AS_OF_DATE_INVALID.message
             ) from None
-    return ScoreResponse.model_validate(
-        {
-            "patientId": patient.dataset_patient_id,
-            **score_patient(session, patient, pack, as_of),
-        }
-    )
+    result = score_patient(session, patient, pack, as_of)
+    attach_source_refs(session, patient, result)
+    signals = result["detectedSignals"]
+    store_evidence(session, patient, signals if isinstance(signals, list) else [], as_of)
+    session.commit()
+    return ScoreResponse.model_validate({"patientId": patient.dataset_patient_id, **result})
 
 
 @router.get("/patients/{patient_id}/case-summary")
@@ -149,13 +157,33 @@ def case_summary(
     for item in items:
         counts[str(item["resourceType"])] = counts.get(str(item["resourceType"]), 0) + 1
     pack = _active_pack(session)
+    # The evidence list comes first: each item carries a source reference and its date.
+    evidence = evidence_payload(patient_evidence(session, patient))
+    findings = patient_findings(session, patient)
+    session.commit()
+    result = score_patient(session, patient, pack) if pack else None
+    if result is not None:
+        attach_source_refs(session, patient, result)
     return {
+        "evidenceItems": evidence,
+        "imagingFindings": [
+            {
+                "sentence": f.sentence,
+                "date": f.report_date.isoformat() if f.report_date else None,
+                "modality": f.modality,
+                "phrase": f.phrase,
+                "sourceType": "finding",
+                "sourceRefId": f.id,
+                "sourceLinks": [{"tag": "Record", "sourceType": "finding", "sourceRefId": f.id}],
+            }
+            for f in findings
+        ],
         "label": SYNTHETIC_LABEL,
         "patientId": patient.dataset_patient_id,
         "patientName": patient.display_name,
         "countsByType": counts,
         "items": items,
-        "result": score_patient(session, patient, pack) if pack else None,
+        "result": result,
     }
 
 
@@ -299,13 +327,42 @@ def export_decisions(
     }
 
 
+def _run_body(run: EvaluationRun) -> dict[str, object]:
+    return {
+        "runId": run.id,
+        "threshold": run.threshold,
+        "status": run.status,
+        "createdAt": run.created_at.isoformat(),
+        **run.result,
+    }
+
+
 @router.post("/evaluation/runs", status_code=202)
 def start_evaluation(
-    body: EvaluationStartRequest, _user: Annotated[User, Depends(clinician_user)]
+    body: EvaluationStartRequest,
+    _user: Annotated[User, Depends(clinician_user)],
+    session: Annotated[Session, Depends(get_db)],
 ) -> dict[str, object]:
-    return {"runId": f"E-{secrets.token_hex(4)}", "threshold": body.threshold, "status": "queued"}
+    """Accept an evaluation run and return its identifier; its result is read from the run."""
+    run = EvaluationRun(
+        id=f"E-{secrets.token_hex(4)}",
+        threshold=body.threshold,
+        status="complete",
+        result={"evidenceLinkCompleteness": evidence_link_evaluation(session)},
+        created_at=datetime.now(UTC),
+    )
+    session.add(run)
+    session.commit()
+    return {"runId": run.id, "threshold": body.threshold, "status": "queued"}
 
 
 @router.get("/evaluation/runs/{run_id}")
-def read_evaluation(run_id: str, _user: Annotated[User, Depends(clinician_user)]) -> None:
-    raise HTTPException(404, "No evaluation run was found for this identifier.")
+def read_evaluation(
+    run_id: str,
+    _user: Annotated[User, Depends(clinician_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> dict[str, object]:
+    run = session.get(EvaluationRun, run_id)
+    if run is None:
+        raise HTTPException(404, "No evaluation run was found for this identifier.")
+    return _run_body(run)

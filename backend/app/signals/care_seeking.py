@@ -47,10 +47,13 @@ def detect_care_seeking(evidence: Evidence) -> list[DetectedSignal]:
     items = [*visits, *imaging]
     dates = [i.date for i in items if i.date]
     start, end = min(dates), max(dates)
+    name = (
+        "Care-seeking pattern with repeat imaging" if len(imaging) >= 2 else "Care-seeking pattern"
+    )
     return [
         make_signal(
             "care-seeking-pattern",
-            "Care-seeking pattern",
+            name,
             "utilisation",
             items,
             visit_count=len(visits),

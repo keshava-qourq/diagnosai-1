@@ -3,6 +3,7 @@
   "type": "collection",
   "entry": [
     {"resource": {"resourceType": "Patient", "id": "P-1002", "name": [{"given": ["Sam"], "family": "Rivera"}], "birthDate": "1979-08-02"}},
-    {"resource": {"resourceType": "Observation", "id": "obs-201", "status": "final", "code": {"text": "Hemoglobin"}, "subject": {"reference": "Patient/P-1002"}, "effectiveDateTime": "2021-04-12", "valueQuantity": {"value": 13.4, "unit": "g/dL"}}}
+    {"resource": {"resourceType": "Observation", "id": "obs-201", "status": "final", "code": {"text": "Hemoglobin"}, "subject": {"reference": "Patient/P-1002"}, "effectiveDateTime": "2021-04-12", "valueQuantity": {"value": 13.4, "unit": "g/dL"}}},
+    {"resource": {"resourceType": "DiagnosticReport", "id": "dr-201", "status": "final", "code": {"text": "MRI of the sacroiliac joints"}, "subject": {"reference": "Patient/P-1002"}, "effectiveDateTime": "2022-06-02", "conclusion": "There is bone marrow edema along the right sacroiliac joint. No erosions are identified. Inflammatory change is on the iliac side only. The lumbar spine is unremarkable."}}
   ]
 }

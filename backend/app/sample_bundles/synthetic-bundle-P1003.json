@@ -3,6 +3,8 @@
   "type": "collection",
   "entry": [
     {"resource": {"resourceType": "Patient", "id": "P-1003", "name": [{"given": ["Lee"], "family": "Morgan"}], "birthDate": "1990-01-09"}},
-    {"resource": {"resourceType": "Observation", "id": "obs-301", "status": "final", "code": {"text": "Hemoglobin"}, "subject": {"reference": "Patient/P-1003"}, "effectiveDateTime": "2021-05-03", "valueQuantity": {"value": 14.0, "unit": "g/dL"}}}
+    {"resource": {"resourceType": "Observation", "id": "obs-301", "status": "final", "code": {"text": "Hemoglobin"}, "subject": {"reference": "Patient/P-1003"}, "effectiveDateTime": "2021-05-03", "valueQuantity": {"value": 14.0, "unit": "g/dL"}}},
+    {"resource": {"resourceType": "DiagnosticReport", "id": "dr-301", "status": "final", "code": {"text": "X-ray of the sacroiliac joints"}, "subject": {"reference": "Patient/P-1003"}, "effectiveDateTime": "2021-01-05", "conclusion": "No erosions are seen."}},
+    {"resource": {"resourceType": "DiagnosticReport", "id": "dr-302", "status": "final", "code": {"text": "MRI of the sacroiliac joints"}, "subject": {"reference": "Patient/P-1003"}, "effectiveDateTime": "2023-08-20", "conclusion": "There is bone marrow edema in the right sacroiliac joint."}}
   ]
 }

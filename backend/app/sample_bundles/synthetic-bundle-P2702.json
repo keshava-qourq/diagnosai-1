@@ -1,0 +1,9 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-2702", "name": [{"given": ["Blake"], "family": "Ferris"}], "birthDate": "1992-12-03"}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-2702-1", "status": "finished", "class": {"code": "AMB"}, "subject": {"reference": "Patient/P-2702"}, "serviceProvider": {"display": "Elm Street Primary Care"}, "period": {"start": "2022-03-10T09:00:00Z"}}},
+    {"resource": {"resourceType": "Encounter", "id": "enc-2702-2", "status": "finished", "class": {"code": "AMB"}, "subject": {"reference": "Patient/P-2702"}, "serviceProvider": {"display": "Elm Street Primary Care"}, "period": {"start": "2022-03-28T09:00:00Z"}}}
+  ]
+}

@@ -24,6 +24,7 @@ from app.services import (
     find_valid_link,
     issue_access_link,
     patient_items,
+    pending_questions,
 )
 
 router = APIRouter(prefix="/api/portal", tags=["Portal"])
@@ -66,7 +67,7 @@ def health_story(token: str, session: Annotated[Session, Depends(get_db)]) -> di
 def next_question(token: str, session: Annotated[Session, Depends(get_db)]) -> dict[str, object]:
     _, patient = _open(session, token)
     answered = _answers(session, patient)
-    pending = [q for q in INTAKE_QUESTIONS if q["questionId"] not in answered]
+    pending = pending_questions(session, patient, set(answered))
     return {
         "label": SYNTHETIC_LABEL,
         "question": pending[0] if pending else None,
