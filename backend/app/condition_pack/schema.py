@@ -1,0 +1,40 @@
+"""The shape of a loaded condition pack."""
+
+from dataclasses import dataclass
+
+
+class PackError(Exception):
+    """The pack was rejected; the message names the offending field and its line."""
+
+    def __init__(self, field: str, line: int, problem: str) -> None:
+        self.field = field
+        self.line = line
+        self.problem = problem
+        super().__init__(f"{field} (line {line}): {problem}")
+
+
+@dataclass(frozen=True)
+class Rule:
+    """A signal, counter-evidence rule or look-alike rule tied to a code set.
+
+    `points` is the weight of a signal or the penalty of counter-evidence, 0 for a look-alike.
+    """
+
+    id: str
+    label: str
+    code_set: str
+    points: int = 0
+
+
+@dataclass(frozen=True)
+class Pack:
+    name: str
+    version: str
+    checksum: str
+    code_sets: dict[str, tuple[str, ...]]
+    signals: tuple[Rule, ...]
+    high_threshold: int
+    medium_threshold: int
+    counter_evidence: tuple[Rule, ...]
+    look_alikes: tuple[Rule, ...]
+    workup_text: tuple[str, ...]

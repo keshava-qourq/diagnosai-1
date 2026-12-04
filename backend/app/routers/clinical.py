@@ -18,9 +18,10 @@ from sqlalchemy.orm import Session
 from app import errors
 from app.api_model import ApiModel
 from app.auth import clinician_user, replay_user
+from app.condition_pack import registry
 from app.database import get_db
 from app.models import Decision, Outcome, Patient, ReferralPacket, User
-from app.services import SYNTHETIC_LABEL, find_patient, patient_items
+from app.services import SYNTHETIC_LABEL, find_patient, patient_items, score_patient
 
 router = APIRouter(prefix="/api", tags=["Clinical"])
 
@@ -84,12 +85,14 @@ def case_summary(
     counts: dict[str, int] = {}
     for item in items:
         counts[str(item["resourceType"])] = counts.get(str(item["resourceType"]), 0) + 1
+    pack = registry.active_pack()
     return {
         "label": SYNTHETIC_LABEL,
         "patientId": patient.dataset_patient_id,
         "patientName": patient.display_name,
         "countsByType": counts,
         "items": items,
+        "result": score_patient(session, patient, pack) if pack else None,
     }
 
 

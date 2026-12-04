@@ -92,6 +92,26 @@ LINK_NO_LONGER_VALID = ApiError(
     message="This link is no longer valid.",
 )
 
+# POST /api/condition-pack/reload (the message names the offending field and line;
+# the previously loaded pack stays in force)
+CONDITION_PACK_INVALID = ApiError(
+    status=422,
+    code="condition_pack_invalid",
+    message="The condition pack was rejected; the previous pack stays in force.",
+)
+CONDITION_PACK_FILE_NOT_FOUND = ApiError(
+    status=404,
+    code="condition_pack_file_not_found",
+    message="The condition pack file was not found.",
+)
+
+# GET /api/condition-pack/active
+NO_ACTIVE_CONDITION_PACK = ApiError(
+    status=404,
+    code="no_active_condition_pack",
+    message="No condition pack is loaded.",
+)
+
 # POST /api/ingest/claims
 CLAIMS_FILE_NOT_FOUND = ApiError(
     status=404,

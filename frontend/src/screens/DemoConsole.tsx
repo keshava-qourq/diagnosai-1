@@ -1066,6 +1066,44 @@ export default function Screen() {
       live = false;
     };
   }, []);
+  const [activePack, setActivePack] = React.useState(null);
+  const [packError, setPackError] = React.useState("");
+  const [packBusy, setPackBusy] = React.useState(false);
+  React.useEffect(() => {
+    let live = true;
+    api
+      .GET("/api/condition-pack/active")
+      .then(({ data }) => {
+        if (live && data) setActivePack({ name: data.name, version: data.version });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const reloadActivePack = async () => {
+    setPackBusy(true);
+    setPackError("");
+    const { data, error, response } = await api.POST("/api/condition-pack/reload");
+    if (data) {
+      setActivePack({ name: data.name, version: data.version });
+    } else {
+      const body = (error || {}) as { detail?: unknown; message?: unknown };
+      const text =
+        typeof body.detail === "string"
+          ? body.detail
+          : typeof body.message === "string"
+            ? body.message
+            : "";
+      setPackError(
+        text ||
+          (response && response.status === 404
+            ? "The condition pack file was not found."
+            : "The condition pack was rejected; the previous pack stays in force."),
+      );
+    }
+    setPackBusy(false);
+  };
   const [pick, setPick] = React.useState({
     bundle: "synth-hero-04.bundle.json",
     claims: "synth-hero-02.claims.jsonl",
@@ -1808,6 +1846,25 @@ export default function Screen() {
           )}
         </button>
       </div>
+
+      <div className="dc-card flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <h3 style={{ fontSize: 15, fontWeight: 600 }}>Condition pack</h3>
+          <p className="dc-muted" style={{ fontSize: 13 }}>
+            {activePack
+              ? `Active pack: ${activePack.name} v${activePack.version}`
+              : "No active pack is shown."}
+          </p>
+        </div>
+        <button className="dc-btn sec" disabled={packBusy} onClick={reloadActivePack}>
+          {packBusy ? "Reloading…" : "Reload condition pack"}
+        </button>
+      </div>
+      {packError ? (
+        <div className="dc-inner" role="alert">
+          <p style={{ fontWeight: 600 }}>{packError}</p>
+        </div>
+      ) : null}
 
       {loadError ? (
         <div className="dc-inner" role="alert" data-testid="load-error">

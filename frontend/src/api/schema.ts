@@ -518,6 +518,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/condition-pack/reload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reload Pack
+         * @description Load or reload the pack file; a rejected pack leaves the previous one in force.
+         */
+        post: operations["reload_pack_api_condition_pack_reload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/condition-pack/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Active Pack
+         * @description The active pack's name, version and checksum.
+         */
+        get: operations["active_pack_api_condition_pack_active_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -621,6 +661,36 @@ export interface components {
             s3Key: string;
             /** Datasetversion */
             datasetVersion?: string | null;
+        };
+        /**
+         * ConditionPackRead
+         * @description The active condition pack: its name, version and checksum.
+         *
+         *     Shown on the case summary and stamped on every result (AC-019, AC-021).
+         */
+        ConditionPackRead: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
+            /** Checksum */
+            checksum: string;
+        };
+        /**
+         * ConditionPackReloadResponse
+         * @description The outcome of a successful reload: the pack now in force.
+         *
+         *     `changed` says whether it differs from the pack that was in force before.
+         */
+        ConditionPackReloadResponse: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
+            /** Checksum */
+            checksum: string;
+            /** Changed */
+            changed: boolean;
         };
         /** CurrentUser */
         CurrentUser: {
@@ -1880,6 +1950,67 @@ export interface operations {
             };
             /** @description The source type must be record, claim or intake. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reload_pack_api_condition_pack_reload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConditionPackReloadResponse"];
+                };
+            };
+            /** @description The condition pack file was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The condition pack was rejected; the previous pack stays in force. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    active_pack_api_condition_pack_active_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConditionPackRead"];
+                };
+            };
+            /** @description No condition pack is loaded. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

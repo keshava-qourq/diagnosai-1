@@ -252,6 +252,29 @@ class SourceDetail(ApiModel):
     quote_offsets: list[QuoteOffset] = []
 
 
+class ConditionPackRead(ApiModel):
+    """The active condition pack: its name, version and checksum.
+
+    Shown on the case summary and stamped on every result (AC-019, AC-021).
+    """
+
+    name: str
+    version: str
+    checksum: str
+
+
+class ConditionPackReloadResponse(ApiModel):
+    """The outcome of a successful reload: the pack now in force.
+
+    `changed` says whether it differs from the pack that was in force before.
+    """
+
+    name: str
+    version: str
+    checksum: str
+    changed: bool
+
+
 class TimelineGap(ApiModel):
     """A band with no reachable history: `unreachable_history` or a `gap` of 12 months or more."""
 

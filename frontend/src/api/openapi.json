@@ -1258,6 +1258,69 @@
         }
       }
     },
+    "/api/condition-pack/reload": {
+      "post": {
+        "tags": [
+          "Condition pack"
+        ],
+        "summary": "Reload Pack",
+        "description": "Load or reload the pack file; a rejected pack leaves the previous one in force.",
+        "operationId": "reload_pack_api_condition_pack_reload_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConditionPackReloadResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The condition pack file was not found."
+          },
+          "422": {
+            "description": "The condition pack was rejected; the previous pack stays in force."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/condition-pack/active": {
+      "get": {
+        "tags": [
+          "Condition pack"
+        ],
+        "summary": "Active Pack",
+        "description": "The active pack's name, version and checksum.",
+        "operationId": "active_pack_api_condition_pack_active_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConditionPackRead"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No condition pack is loaded."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -1447,6 +1510,59 @@
         ],
         "title": "ClaimsLoadRequest",
         "description": "Which supplied synthetic claims file to load, read from object storage by its key."
+      },
+      "ConditionPackRead": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "checksum": {
+            "type": "string",
+            "title": "Checksum"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "checksum"
+        ],
+        "title": "ConditionPackRead",
+        "description": "The active condition pack: its name, version and checksum.\n\nShown on the case summary and stamped on every result (AC-019, AC-021)."
+      },
+      "ConditionPackReloadResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "checksum": {
+            "type": "string",
+            "title": "Checksum"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "checksum",
+          "changed"
+        ],
+        "title": "ConditionPackReloadResponse",
+        "description": "The outcome of a successful reload: the pack now in force.\n\n`changed` says whether it differs from the pack that was in force before."
       },
       "CurrentUser": {
         "properties": {

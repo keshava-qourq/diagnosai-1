@@ -164,6 +164,18 @@ class ClaimLine(Base):
     loaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class ConditionPack(Base):
+    """A condition pack that was put in force: its name, version and file checksum."""
+
+    __tablename__ = "condition_packs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    version: Mapped[str] = mapped_column(String(50), nullable=False)
+    checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    loaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class IngestRun(Base):
     """One entry of the ingest run log: counts, failures and elapsed time for one load."""
 

@@ -1684,6 +1684,7 @@ export default function Screen() {
   const [rescoring, setRescoring] = React.useState(false);
   const [cats, setCats] = React.useState(CATS);
   const [apiTl, setApiTl] = React.useState(null);
+  const [activePack, setActivePack] = React.useState(null);
   const [order, setOrder] = React.useState("asc");
   const [panel, setPanel] = React.useState(null);
   const [decisions, setDecisions] = React.useState({
@@ -1737,6 +1738,21 @@ export default function Screen() {
       live = false;
     };
   }, [pid, cats]);
+  React.useEffect(() => {
+    if (rescoring) return undefined;
+    let live = true;
+    api
+      .GET("/api/condition-pack/active")
+      .then(({ data }) => {
+        if (live && data && typeof data.name === "string" && typeof data.version === "string") {
+          setActivePack({ name: data.name, version: data.version });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [pid, rescoring]);
   React.useEffect(() => {
     if (!loading) return undefined;
     const t = setTimeout(() => setLoading(false), 500);
@@ -2378,7 +2394,9 @@ export default function Screen() {
                 <dt style={{ color: MUTED }}>Reachable history</dt>
                 <dd style={{ textAlign: "right" }}>{Math.max(res.span, 0)} months</dd>
                 <dt style={{ color: MUTED }}>Condition pack</dt>
-                <dd style={{ textAlign: "right" }}>v{PACK.version}</dd>
+                <dd style={{ textAlign: "right" }}>
+                  {activePack ? `${activePack.name} v${activePack.version}` : `v${PACK.version}`}
+                </dd>
               </dl>
               <p className="dx-lab" style={{ marginTop: 12 }}>
                 {p.model != null

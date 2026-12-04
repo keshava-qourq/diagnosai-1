@@ -14,7 +14,8 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import AccessLink, FhirResource, Patient
+from app.condition_pack.schema import Pack
+from app.models import AccessLink, ClaimLine, FhirResource, Patient
 
 LINK_KINDS = ("invite", "share")
 MAX_LINK_HOURS = 24 * 90
@@ -132,6 +133,82 @@ def patient_items(session: Session, patient: Patient) -> list[dict[str, str | No
         }
         for r in ordered
     ]
+
+
+def _coding_codes(node: object) -> list[str]:
+    """Every code found under a `coding` list anywhere in a FHIR resource."""
+    found: list[str] = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "coding" and isinstance(value, list):
+                found += [str(c["code"]) for c in value if isinstance(c, dict) and c.get("code")]
+            else:
+                found += _coding_codes(value)
+    elif isinstance(node, list):
+        for item in node:
+            found += _coding_codes(item)
+    return found
+
+
+def patient_codes(session: Session, patient: Patient) -> list[tuple[str, str]]:
+    """(code, source) pairs from the patient's records and claim lines."""
+    pairs: list[tuple[str, str]] = []
+    for r in session.scalars(select(FhirResource).where(FhirResource.patient_id == patient.id)):
+        pairs += [
+            (c, f"record:{r.resource_type}/{r.resource_fhir_id}") for c in _coding_codes(r.resource)
+        ]
+    for line in session.scalars(select(ClaimLine).where(ClaimLine.patient_id == patient.id)):
+        codes = [*(line.diagnosis_codes or []), *(line.procedure_codes or [])]
+        pairs += [(str(c), f"claim:{line.claim_id or line.id}") for c in codes]
+    return pairs
+
+
+def score_patient(session: Session, patient: Patient, pack: Pack) -> dict[str, object]:
+    """Score the patient with the pack's code sets, weights, thresholds and rules only."""
+    pairs = patient_codes(session, patient)
+
+    def matches(code_set: str) -> list[dict[str, str]]:
+        wanted = set(pack.code_sets[code_set])
+        return [{"code": c, "source": s} for c, s in pairs if c in wanted]
+
+    score = 0
+    signals = []
+    for rule in pack.signals:
+        evidence = matches(rule.code_set)
+        if evidence:
+            score += rule.points
+            signals.append(
+                {"id": rule.id, "label": rule.label, "weight": rule.points, "evidence": evidence}
+            )
+    counter = []
+    for rule in pack.counter_evidence:
+        evidence = matches(rule.code_set)
+        if evidence:
+            score -= rule.points
+            counter.append(
+                {"id": rule.id, "label": rule.label, "penalty": rule.points, "evidence": evidence}
+            )
+    look_alikes = [
+        {"id": r.id, "label": r.label, "evidence": ev}
+        for r in pack.look_alikes
+        if (ev := matches(r.code_set))
+    ]
+    score = max(score, 0)
+    if score >= pack.high_threshold:
+        tier = "high"
+    elif score >= pack.medium_threshold:
+        tier = "medium"
+    else:
+        tier = "low"
+    return {
+        "score": score,
+        "tier": tier,
+        "signals": signals,
+        "counterEvidence": counter,
+        "lookAlikes": look_alikes,
+        "workup": list(pack.workup_text),
+        "pack": {"name": pack.name, "version": pack.version, "checksum": pack.checksum},
+    }
 
 
 SERVICES = {

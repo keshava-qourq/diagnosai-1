@@ -21,6 +21,12 @@ npm run lint       # ESLint
 npm run format     # Prettier
 ```
 
+Condition pack: all axSpA logic (code sets, signals, weights, tier thresholds, counter-evidence,
+look-alikes, workup text) lives in `backend/app/condition_packs/axspa.yaml` (override the path
+with `CONDITION_PACK_PATH`). It loads at start; after editing, `POST /api/condition-pack/reload`.
+An invalid pack is rejected naming the field and line, and the previous pack stays in force.
+`GET /api/condition-pack/active` returns its name, version and checksum.
+
 Loading synthetic FHIR R4 bundles: put the bundle files in the folder named by
 `BUNDLE_STORAGE_DIR`, then `POST /api/ingest/bundles` with `{"s3Keys": ["<file name>"]}`
 (signed in). `GET /api/ingest/runs` returns the run log. Reloading a file replaces its

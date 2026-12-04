@@ -49,6 +49,38 @@ describe("DemoConsole link-reached screen", () => {
   });
 });
 
+describe("DemoConsole condition pack", () => {
+  it("[AC-019] [AC-021] reloads the pack and shows its name and version", async () => {
+    get.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === "/api/condition-pack/active"
+          ? { data: { name: "axSpA", version: "1.0.0", checksum: "x" } }
+          : { data: [] },
+      ),
+    );
+    post.mockResolvedValue({
+      data: { name: "axSpA", version: "1.1.0", checksum: "y", changed: true },
+    });
+    renderConsole();
+    expect(await screen.findByText("Active pack: axSpA v1.0.0")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Reload condition pack" }));
+    expect(await screen.findByText("Active pack: axSpA v1.1.0")).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith("/api/condition-pack/reload");
+  });
+
+  it("[AC-020] shows the rejection message naming the field and line", async () => {
+    post.mockResolvedValue({
+      error: { detail: "Line 12: field tiers.high is out of range" },
+      response: { status: 422 },
+    });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: "Reload condition pack" }));
+    expect(
+      await screen.findByText("Line 12: field tiers.high is out of range"),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("DemoConsole claims load", () => {
   it("[AC-004] stores claim lines and says they are linked to the patient", async () => {
     post.mockResolvedValue({

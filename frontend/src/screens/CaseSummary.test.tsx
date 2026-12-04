@@ -35,6 +35,21 @@ describe("CaseSummary timeline", () => {
     vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
   });
 
+  it("[AC-019] [AC-021] shows the active pack name and version", async () => {
+    vi.spyOn(api, "GET").mockImplementation(((path: string) =>
+      Promise.resolve(
+        path === "/api/condition-pack/active"
+          ? { data: { name: "axSpA test pack", version: "9.9.9", checksum: "c" } }
+          : { data: timeline },
+      )) as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("axSpA test pack v9.9.9")).toBeTruthy();
+  });
+
   it("[AC-006] shows each item with its date, description and source", async () => {
     render(
       <MemoryRouter>
