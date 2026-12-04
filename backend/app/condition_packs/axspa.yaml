@@ -83,6 +83,10 @@ criteria:
       raised_crp: 1
       uveitis: 2
 
+# Reachable history shorter than min_months is shown as "Insufficient history", never as Low.
+sufficiency:
+  min_months: 12
+
 workup_text:
   - Order HLA-B27 testing if not already done.
   - Request sacroiliac joint MRI.

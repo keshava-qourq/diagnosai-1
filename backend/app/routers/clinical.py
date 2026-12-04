@@ -34,7 +34,15 @@ from app.evidence_service import (
 from app.imaging_extraction import patient_findings
 from app.models import Decision, EvaluationRun, Outcome, Patient, ReferralPacket, User
 from app.schemas import ScoreResponse
-from app.services import SYNTHETIC_LABEL, find_patient, patient_items, score_patient
+from app.services import (
+    INSUFFICIENT_TIER,
+    SYNTHETIC_LABEL,
+    find_patient,
+    missing_inputs,
+    patient_codes,
+    patient_items,
+    score_patient,
+)
 
 router = APIRouter(prefix="/api", tags=["Clinical"])
 
@@ -93,6 +101,7 @@ def worklist(
 ) -> dict[str, object]:
     """The patients awaiting review."""
     patients = session.scalars(select(Patient).order_by(Patient.dataset_patient_id)).all()
+    pack = _active_pack(session)
     return {
         "label": SYNTHETIC_LABEL,
         "items": [
@@ -100,6 +109,7 @@ def worklist(
                 "patientId": p.dataset_patient_id,
                 "patientName": p.display_name,
                 "itemCount": len(patient_items(session, p)),
+                "tier": score_patient(session, p, pack)["tier"] if pack else None,
             }
             for p in patients
         ],
@@ -344,6 +354,14 @@ def _run_body(run: EvaluationRun) -> dict[str, object]:
     }
 
 
+def _thin(session: Session, dataset_id: str, pack: Pack | None) -> bool:
+    """Whether the patient's reachable history is below the pack's sufficiency threshold."""
+    patient = find_patient(session, dataset_id)
+    if patient is None or pack is None:
+        return False
+    return bool(missing_inputs(session, patient, pack, None, patient_codes(session, patient), []))
+
+
 @router.post("/evaluation/runs", status_code=202)
 def start_evaluation(
     body: EvaluationStartRequest,
@@ -351,11 +369,29 @@ def start_evaluation(
     session: Annotated[Session, Depends(get_db)],
 ) -> dict[str, object]:
     """Accept an evaluation run and return its identifier; its result is read from the run."""
+    pack = _active_pack(session)
+    tiers = {
+        p.dataset_patient_id: score_patient(session, p, pack)["tier"]
+        for p in session.scalars(select(Patient).order_by(Patient.dataset_patient_id))
+        if pack
+    }
+    thin = [pid for pid, _ in tiers.items() if _thin(session, pid, pack)] if pack else []
     run = EvaluationRun(
         id=f"E-{secrets.token_hex(4)}",
         threshold=body.threshold,
         status="complete",
-        result={"evidenceLinkCompleteness": evidence_link_evaluation(session)},
+        result={
+            "evidenceLinkCompleteness": evidence_link_evaluation(session),
+            "insufficientHistory": {
+                "patients": thin,
+                "coverage": (
+                    100.0 * sum(tiers[p] == INSUFFICIENT_TIER for p in thin) / len(thin)
+                    if thin
+                    else 100.0
+                ),
+                "atLow": [p for p in thin if tiers[p] == "low"],
+            },
+        },
         created_at=datetime.now(UTC),
     )
     session.add(run)

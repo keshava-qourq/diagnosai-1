@@ -46,6 +46,8 @@ class Pack:
     model_weight: int = 40
     # What the pack calls the tier between low and high ("medium" or "moderate").
     medium_label: str = "medium"
+    # Months of reachable history below which the patient is "Insufficient history" (0: never).
+    sufficiency_months: int = 0
     # ASAS entry criterion: back pain of at least this many months, starting before this age.
     asas_min_months: int = 3
     asas_max_onset_age: int = 45

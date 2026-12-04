@@ -2087,7 +2087,7 @@ export default function Screen() {
       "Consider axSpA. The evidence points both ways. Read the evidence against before deciding.",
     Low: "No flag raised. The absence of a flag is not a negative finding.",
     "Insufficient history":
-      "Too little reachable history to score. This is not a Low result. It means we cannot tell yet.",
+      "Too little reachable history to score. This is not reassurance. It means we cannot tell yet.",
   }[tier];
 
   const pItem = panel ? byId(p, panel.ids[panel.i]) : null;

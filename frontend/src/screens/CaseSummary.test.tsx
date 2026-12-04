@@ -183,6 +183,28 @@ describe("CaseSummary imaging findings", () => {
   });
 });
 
+describe("CaseSummary tiers", () => {
+  const open = async (id: string) => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: null } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    fireEvent.change(await screen.findByLabelText("Case"), { target: { value: id } });
+  };
+
+  it("[AC-040] [AC-041] shows Insufficient history with a what-we-need list and no Low", async () => {
+    await open("synth-hero-05");
+    expect((await screen.findAllByText("What we need")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Insufficient history").length).toBeGreaterThan(0);
+    expect(screen.getByText(/A CRP or HLA-B27 result/)).toBeTruthy();
+    expect(screen.queryByText("Low")).toBeNull();
+    expect(screen.queryByText(/not a negative finding/)).toBeNull();
+  });
+});
+
 describe("CaseSummary timeline", () => {
   beforeEach(() => {
     vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);

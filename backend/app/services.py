@@ -252,6 +252,51 @@ def combine_scores(
     return final, {"rule": rule, "modelWeight": weight, "note": rule}
 
 
+INSUFFICIENT_TIER = "Insufficient history"
+LOW_TIER_NOTICE = "The absence of a flag is not a negative finding."
+
+
+def missing_inputs(
+    session: Session,
+    patient: Patient,
+    pack: Pack,
+    as_of: date | None,
+    triples: list[tuple[str, str, str | None]],
+    texts: list[tuple[str, str, str | None]],
+) -> list[str]:
+    """What is missing when reachable history is below the pack's sufficiency threshold.
+
+    Empty when the history is sufficient (or the pack sets no threshold).
+    """
+    # local: the timeline service imports this module
+    from app.timeline_service import build_items, find_gaps, months_between
+
+    if pack.sufficiency_months <= 0:
+        return []
+    items = build_items(session, patient)
+    if as_of is not None:
+        items = [i for i in items if i.date <= as_of.isoformat()]
+    end = as_of or date.today()
+    if items:
+        reachable = months_between(date.fromisoformat(items[0].date), end)
+        if reachable >= pack.sufficiency_months:
+            return []
+    needed: list[str] = []
+    if not any("intake" in i.sources for i in items):
+        needed.append("Completed symptom intake")
+    gaps = find_gaps(items, patient.birth_date)
+    if not items or any(g.kind == "unreachable_history" for g in gaps) or not gaps:
+        needed.append("Records before the insurer change (before the earliest reachable date)")
+    hla = set(pack.code_sets.get("hla_b27", ()))
+    has_hla = any(c in hla for c, _, _ in triples)
+    has_crp = any("crp" in t.lower() or "c-reactive" in t.lower() for t, _, _ in texts)
+    if not (has_hla or has_crp):
+        needed.append("A CRP or HLA-B27 result")
+    if not needed:
+        needed.append("Longer reachable history")
+    return needed
+
+
 def score_patient(
     session: Session, patient: Patient, pack: Pack, as_of: date | None = None
 ) -> dict[str, object]:
@@ -318,13 +363,18 @@ def score_patient(
         .order_by(ModelScore.loaded_at.desc())
     ).first()
     score, combination = combine_scores(pack, rules_score, imported)
-    if score >= pack.high_threshold:
+    needed = missing_inputs(session, patient, pack, as_of, triples, texts)
+    if needed:
+        tier = INSUFFICIENT_TIER
+    elif score >= pack.high_threshold:
         tier = "high"
     elif score >= pack.medium_threshold:
         tier = pack.medium_label
     else:
         tier = "low"
     return {
+        "whatWeNeed": needed,
+        "lowTierNotice": LOW_TIER_NOTICE if tier == "low" else None,
         "score": score,
         "rulesScore": rules_score,
         "modelScore": (

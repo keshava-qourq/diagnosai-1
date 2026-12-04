@@ -29,7 +29,7 @@ _TOP_REQUIRED = (
     "counter_evidence",
     "look_alikes",
 )
-_TOP_OPTIONAL = ("workup_text", "workup", "combination", "criteria")
+_TOP_OPTIONAL = ("workup_text", "workup", "combination", "criteria", "sufficiency")
 _SPARTAN_ITEMS = ("back_pain", "hla_b27", "raised_crp", "uveitis")
 
 
@@ -194,6 +194,10 @@ def parse_pack(text: str) -> Pack:
     if "combination" in data:
         combo = _object(data["combination"], ("combination",), lines, ("model_weight",))
         model_weight = _number(combo, "model_weight", ("combination",), lines)
+    sufficiency_months = 0
+    if "sufficiency" in data:
+        suff = _object(data["sufficiency"], ("sufficiency",), lines, ("min_months",))
+        sufficiency_months = _number(suff, "min_months", ("sufficiency",), lines)
     name = _text(data, "name", (), lines)
     version = _text(data, "version", (), lines)
 
@@ -240,6 +244,7 @@ def parse_pack(text: str) -> Pack:
         workup_text=tuple(workup),
         model_weight=model_weight,
         medium_label=middle,
+        sufficiency_months=sufficiency_months,
         **_criteria(data, lines),
     )
 

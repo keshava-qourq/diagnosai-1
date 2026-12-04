@@ -1017,6 +1017,10 @@ export interface components {
          * @description The patient's score as of the chosen date, with the detected signals.
          *
          *     Uses only data on or before `as_of_date`; the same patient and date give the same result.
+         *     `tier` is "Insufficient history" when reachable history is below the pack's sufficiency
+         *     threshold, and then never Low, Moderate or High. `what_we_need` names the specific
+         *     missing inputs at that tier (AC-041) and is empty otherwise. `low_tier_notice` is set at
+         *     the Low tier and says the absence of a flag is not a negative finding (AC-043).
          */
         ScoreResponse: {
             /** Patientid */
@@ -1033,6 +1037,13 @@ export interface components {
             combination: Record<string, never>;
             /** Tier */
             tier: string;
+            /**
+             * Whatweneed
+             * @default []
+             */
+            whatWeNeed: string[];
+            /** Lowtiernotice */
+            lowTierNotice?: string | null;
             /** Signals */
             signals: Record<string, never>[];
             /**
