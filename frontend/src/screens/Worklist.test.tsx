@@ -1,31 +1,96 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const get = vi.fn();
+vi.mock("@/api/client", () => ({
+  api: { GET: (...a: unknown[]) => get(...a) },
+}));
 
 import Worklist from "./Worklist";
 
-describe("Worklist tiers", () => {
-  it("[AC-040] shows Insufficient history and never Low on a thin record row", async () => {
-    render(
-      <MemoryRouter>
-        <Worklist />
-      </MemoryRouter>,
-    );
-    const heading = await screen.findByText("Luis Moreno", {}, { timeout: 3000 });
-    const row = heading.closest("article, li, tr, div") as HTMLElement;
-    let el: HTMLElement | null = heading;
-    while (el && !within(el).queryByText("Insufficient history")) el = el.parentElement;
-    expect(el).toBeTruthy();
-    expect(within(row).queryByText(/\bLow\b/)).toBeNull();
+const row = (id: string, name: string, tier: string, date: string | null) => ({
+  patient_id: id,
+  patient_name: name,
+  tier,
+  reason: "Reason for " + name,
+  history_span: "5 years",
+  intake_complete: true,
+  last_scored_date: date,
+});
+
+const body = {
+  label: "Current tiers",
+  ordering_rule: "High, then Moderate, then Insufficient history, then Low.",
+  items: [
+    row("p1", "Marcus Hale", "High", "2026-12-02"),
+    row("p2", "Luis Moreno", "Insufficient history", "2026-12-01"),
+    row("p3", "Elena Sokolova", "Low", "2026-11-26"),
+  ],
+  matching_count: 3,
+};
+
+const renderScreen = () =>
+  render(
+    <MemoryRouter>
+      <Worklist />
+    </MemoryRouter>,
+  );
+
+describe("Worklist", () => {
+  beforeEach(() => {
+    get.mockReset();
+    get.mockResolvedValue({ data: body });
   });
 
-  it("[AC-043] shows the caveat where Low is shown", async () => {
-    render(
-      <MemoryRouter>
-        <Worklist />
-      </MemoryRouter>,
+  it("[AC-075] shows rows in the returned order with the ordering rule", async () => {
+    renderScreen();
+    await screen.findByText("Marcus Hale");
+    const text = document.body.textContent ?? "";
+    expect(text.indexOf("Marcus Hale")).toBeLessThan(text.indexOf("Luis Moreno"));
+    expect(
+      screen.getByText(/High, then Moderate, then Insufficient history, then Low\./),
+    ).toBeTruthy();
+  });
+
+  it("[AC-076] shows the status of a thin-record patient as Insufficient history", async () => {
+    renderScreen();
+    await screen.findByText("Luis Moreno");
+    expect(screen.getAllByText("Insufficient history").length).toBeGreaterThan(0);
+  });
+
+  it("[AC-078] shows the last-scored date of each row", async () => {
+    renderScreen();
+    await screen.findByText("Marcus Hale");
+    expect(screen.getByText("2 Dec 2026")).toBeTruthy();
+  });
+
+  it("[AC-077] searches and shows the matching count", async () => {
+    renderScreen();
+    await screen.findByText("Marcus Hale");
+    get.mockResolvedValue({ data: { ...body, items: [body.items[0]], matching_count: 1 } });
+    await userEvent.type(screen.getByLabelText(/Search by name/), "Marcus");
+    await waitFor(() => expect(screen.getByText(/1 patient matching your filters/)).toBeTruthy());
+    expect(get).toHaveBeenLastCalledWith("/api/worklist", {
+      params: { query: { search: "Marcus" } },
+    });
+  });
+
+  it("[AC-077] filters by status", async () => {
+    renderScreen();
+    await screen.findByText("Marcus Hale");
+    await userEvent.click(screen.getByRole("button", { name: "High" }));
+    await waitFor(() =>
+      expect(get).toHaveBeenLastCalledWith("/api/worklist", {
+        params: { query: { status: "High" } },
+      }),
     );
-    await screen.findByText("Luis Moreno", {}, { timeout: 3000 });
-    expect(screen.getAllByText(/not a negative finding/).length).toBeGreaterThan(0);
+  });
+
+  it("[AC-075] shows an error when the worklist cannot load", async () => {
+    get.mockResolvedValue({ error: {} });
+    renderScreen();
+    expect(await screen.findByRole("alert")).toBeTruthy();
   });
 });

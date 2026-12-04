@@ -600,3 +600,35 @@ class ReplayResponse(ApiModel):
     lead_time_days: int | None = None
     lead_time_statement: str
     unconnected_facts: list[UnconnectedFact] = []
+
+
+class WorklistRow(ApiModel):
+    """One patient row of the worklist, at the tier of the latest scoring (AC-075, AC-078).
+
+    `tier` is the current tier and `last_scored_date` the date it was last scored, so a
+    changed tier shows with its new date. `reason` is the one-line reason for the tier,
+    `history_span` the reachable history span and `intake_complete` whether the patient's
+    intake is complete.
+    """
+
+    patient_id: str
+    patient_name: str | None = None
+    tier: str
+    reason: str
+    history_span: str
+    intake_complete: bool
+    last_scored_date: str | None = None
+
+
+class WorklistResponse(ApiModel):
+    """The worklist after the status filter and search.
+
+    `items` are ordered High, Moderate, Insufficient history, Low, and `ordering_rule` states
+    that rule for display (AC-075). `matching_count` is the number of rows matching the
+    filter and search (AC-077).
+    """
+
+    label: str
+    ordering_rule: str
+    items: list[WorklistRow]
+    matching_count: int

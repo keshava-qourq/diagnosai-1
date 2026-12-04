@@ -1491,6 +1491,49 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /**
+         * WorklistResponse
+         * @description The worklist after the status filter and search.
+         *
+         *     `items` are ordered High, Moderate, Insufficient history, Low, and `ordering_rule` states
+         *     that rule for display (AC-075). `matching_count` is the number of rows matching the
+         *     filter and search (AC-077).
+         */
+        WorklistResponse: {
+            /** Label */
+            label: string;
+            /** Orderingrule */
+            orderingRule: string;
+            /** Items */
+            items: components["schemas"]["WorklistRow"][];
+            /** Matchingcount */
+            matchingCount: number;
+        };
+        /**
+         * WorklistRow
+         * @description One patient row of the worklist, at the tier of the latest scoring (AC-075, AC-078).
+         *
+         *     `tier` is the current tier and `last_scored_date` the date it was last scored, so a
+         *     changed tier shows with its new date. `reason` is the one-line reason for the tier,
+         *     `history_span` the reachable history span and `intake_complete` whether the patient's
+         *     intake is complete.
+         */
+        WorklistRow: {
+            /** Patientid */
+            patientId: string;
+            /** Patientname */
+            patientName?: string | null;
+            /** Tier */
+            tier: string;
+            /** Reason */
+            reason: string;
+            /** Historyspan */
+            historySpan: string;
+            /** Intakecomplete */
+            intakeComplete: boolean;
+            /** Lastscoreddate */
+            lastScoredDate?: string | null;
+        };
     };
     responses: never;
     parameters: never;

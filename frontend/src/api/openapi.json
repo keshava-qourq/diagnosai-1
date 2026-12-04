@@ -3541,6 +3541,94 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WorklistResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "orderingRule": {
+            "type": "string",
+            "title": "Orderingrule"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorklistRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "matchingCount": {
+            "type": "integer",
+            "title": "Matchingcount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "orderingRule",
+          "items",
+          "matchingCount"
+        ],
+        "title": "WorklistResponse",
+        "description": "The worklist after the status filter and search.\n\n`items` are ordered High, Moderate, Insufficient history, Low, and `ordering_rule` states\nthat rule for display (AC-075). `matching_count` is the number of rows matching the\nfilter and search (AC-077)."
+      },
+      "WorklistRow": {
+        "properties": {
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "patientName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patientname"
+          },
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "historySpan": {
+            "type": "string",
+            "title": "Historyspan"
+          },
+          "intakeComplete": {
+            "type": "boolean",
+            "title": "Intakecomplete"
+          },
+          "lastScoredDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastscoreddate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "patientId",
+          "tier",
+          "reason",
+          "historySpan",
+          "intakeComplete"
+        ],
+        "title": "WorklistRow",
+        "description": "One patient row of the worklist, at the tier of the latest scoring (AC-075, AC-078).\n\n`tier` is the current tier and `last_scored_date` the date it was last scored, so a\nchanged tier shows with its new date. `reason` is the one-line reason for the tier,\n`history_span` the reachable history span and `intake_complete` whether the patient's\nintake is complete."
       }
     },
     "securitySchemes": {
