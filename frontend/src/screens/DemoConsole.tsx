@@ -1236,10 +1236,69 @@ export default function Screen() {
     setBusy(null);
   };
 
+  const loadClaims = async () => {
+    setBusy("claims");
+    setLoadError("");
+    const f = CLAIMS.find((c) => c.file === pick.claims);
+    const { data, response } = await api.POST("/api/ingest/claims", {
+      body: { s3Key: pick.claims },
+    });
+    if (!data) {
+      const msg =
+        response && response.status === 404
+          ? "No claims file was found for the supplied key."
+          : response && response.status === 422
+            ? "The claims file is not a parseable synthetic claims file."
+            : "The load could not be completed. Try again.";
+      setLoadError(msg);
+      setAnnounce("Claims load failed. " + msg);
+      setBusy(null);
+      return;
+    }
+    const unmatched = data.errors.length > 0;
+    const run = {
+      id: data.ingestRunId,
+      kind: "Claims",
+      file: pick.claims,
+      status: unmatched ? "Rejected" : "Completed",
+      message: unmatched
+        ? data.errors
+            .map(
+              (e) =>
+                "Patient identifier " +
+                e.patientIdentifier +
+                " matches no loaded FHIR Patient resource. " +
+                fmtNum(e.lineCount) +
+                " claim lines were not attached to any patient.",
+            )
+            .join(" ")
+        : "Stored " +
+          fmtNum(data.linesStored) +
+          " claim lines with service date, codes, place of service and provider, linked to " +
+          data.patientIds.join(", ") +
+          ".",
+      action: unmatched ? "Load the matching bundle first, then run this claims load again." : null,
+      counts: [["Claim lines stored", fmtNum(data.linesStored)]],
+      failures: data.errors.map((e) => ({ id: e.patientIdentifier, reason: e.reason })),
+      elapsedMs: data.elapsedMs,
+      summaryMs: null,
+      started: nowLabel(),
+    };
+    setRuns((r) => [run, ...r]);
+    setSelRun(run.id);
+    setAnnounce("Claims load: " + run.status + ". " + run.message);
+    if (f && !unmatched) setLoaded((l) => ({ ...l, ["claims:" + f.key]: 1 }));
+    setBusy(null);
+  };
+
   const startLoad = (kind) => {
     if (busy) return;
     if (kind === "bundle") {
       loadBundles();
+      return;
+    }
+    if (kind === "claims") {
+      loadClaims();
       return;
     }
     setBusy(kind);

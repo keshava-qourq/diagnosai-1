@@ -21,7 +21,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import FhirResource, Patient
+from app.models import ClaimLine, FhirResource, Patient
 
 # The eight resource types the application stores (AC-001). Anything else in a bundle
 # is skipped, not rejected: the file still loads (AC-002).
@@ -136,6 +136,109 @@ def _validate_structurally(resource_type: str, resource_raw: dict[str, Any]) -> 
         where = ".".join(str(part) for part in first.get("loc", ())) or resource_type
         return f"failed FHIR R4 structural validation at {where}: {first['msg']}"
     return None
+
+
+class ClaimsNotParseable(Exception):
+    """The file is not a claims file: not JSON, or without a list of claim lines."""
+
+
+@dataclass
+class UnmatchedClaims:
+    patient_identifier: str
+    line_count: int
+    reason: str
+
+
+@dataclass
+class ClaimsOutcome:
+    patient_ids: list[str]
+    lines_stored: int
+    unmatched: list[UnmatchedClaims]
+    elapsed_ms: int
+
+
+def _codes(value: Any) -> list[str]:
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        return []
+    return [str(code) for code in value if code]
+
+
+def _text_or_none(value: Any) -> str | None:
+    return str(value) if value not in (None, "") else None
+
+
+def load_claims(session: Session, *, raw: bytes, source_file: str) -> ClaimsOutcome:
+    """Store each claim line against the loaded patient its identifier names.
+
+    A line whose patient identifier matches no loaded Patient is reported and stored
+    nowhere (AC-005). Reloading a file replaces its earlier lines for the same patient.
+    """
+    started = time.monotonic()
+    try:
+        document = json.loads(raw)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise ClaimsNotParseable("the file is not valid JSON") from exc
+    lines = document.get("claims") if isinstance(document, dict) else document
+    if not isinstance(lines, list):
+        raise ClaimsNotParseable("the file has no list of claim lines")
+
+    by_patient: dict[str, list[dict[str, Any]]] = {}
+    for line in lines:
+        if not isinstance(line, dict):
+            continue
+        identifier = str(line.get("patientId") or "<missing patient identifier>")
+        by_patient.setdefault(identifier, []).append(line)
+
+    now = datetime.now(UTC)
+    patient_ids: list[str] = []
+    unmatched: list[UnmatchedClaims] = []
+    stored = 0
+    for identifier, group in by_patient.items():
+        patient = session.scalars(
+            select(Patient).where(Patient.dataset_patient_id == identifier)
+        ).first()
+        if patient is None:
+            unmatched.append(
+                UnmatchedClaims(
+                    patient_identifier=identifier,
+                    line_count=len(group),
+                    reason="no loaded FHIR Patient matches this patient identifier",
+                )
+            )
+            continue
+        for old in session.scalars(
+            select(ClaimLine).where(
+                ClaimLine.patient_id == patient.id, ClaimLine.source_file == source_file
+            )
+        ).all():
+            session.delete(old)
+        for line in group:
+            session.add(
+                ClaimLine(
+                    id=str(uuid4()),
+                    patient_id=patient.id,
+                    claim_id=_text_or_none(line.get("claimId")),
+                    service_date=_as_date(line.get("serviceDate")),
+                    diagnosis_codes=_codes(line.get("diagnosisCodes")),
+                    procedure_codes=_codes(line.get("procedureCodes")),
+                    place_of_service=_text_or_none(line.get("placeOfService")),
+                    provider=_text_or_none(line.get("provider")),
+                    source_file=source_file,
+                    loaded_at=now,
+                )
+            )
+            stored += 1
+        patient_ids.append(patient.id)
+
+    session.flush()
+    return ClaimsOutcome(
+        patient_ids=patient_ids,
+        lines_stored=stored,
+        unmatched=unmatched,
+        elapsed_ms=int((time.monotonic() - started) * 1000),
+    )
 
 
 def load_bundle(

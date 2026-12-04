@@ -117,6 +117,38 @@ class BundleLoadReport(ApiModel):
     elapsed_ms: int
 
 
+class ClaimsLoadRequest(ApiModel):
+    """Which supplied synthetic claims file to load, read from object storage by its key."""
+
+    s3_key: str
+    dataset_version: str | None = None
+
+
+class UnmatchedClaimIdentifier(ApiModel):
+    """A patient identifier in the claims file that matches no loaded FHIR Patient.
+
+    Its claim lines are attached to no patient (AC-005).
+    """
+
+    patient_identifier: str
+    line_count: int
+    reason: str
+
+
+class ClaimsLoadReport(ApiModel):
+    """The outcome of a claims load.
+
+    `lines_stored` counts the claim lines linked to a matched patient; `patient_ids` are
+    the patients they were linked to; `errors` lists each unmatched patient identifier.
+    """
+
+    ingest_run_id: str
+    patient_ids: list[str]
+    lines_stored: int
+    errors: list[UnmatchedClaimIdentifier]
+    elapsed_ms: int
+
+
 class LinkIssueRequest(ApiModel):
     """Which kind of link to issue ("invite" or "share") and how long it stays valid."""
 

@@ -147,6 +147,23 @@ class FhirResource(Base):
     loaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class ClaimLine(Base):
+    """One synthetic claim line, linked to the patient the FHIR bundle loaded."""
+
+    __tablename__ = "claim_lines"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    patient_id: Mapped[str] = mapped_column(String(36), ForeignKey("patients.id"), nullable=False)
+    claim_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    service_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    diagnosis_codes: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    procedure_codes: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    place_of_service: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    provider: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    source_file: Mapped[str] = mapped_column(Text, nullable=False)
+    loaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class IngestRun(Base):
     """One entry of the ingest run log: counts, failures and elapsed time for one load."""
 

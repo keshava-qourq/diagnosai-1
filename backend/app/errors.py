@@ -80,6 +80,18 @@ LINK_NO_LONGER_VALID = ApiError(
     message="This link is no longer valid.",
 )
 
+# POST /api/ingest/claims
+CLAIMS_FILE_NOT_FOUND = ApiError(
+    status=404,
+    code="claims_file_not_found",
+    message="No claims file was found for the supplied key.",
+)
+CLAIMS_NOT_PARSEABLE = ApiError(
+    status=422,
+    code="claims_not_parseable",
+    message="The claims file is not a parseable synthetic claims file.",
+)
+
 # POST /api/ingest/bundles
 BUNDLE_FILE_NOT_FOUND = ApiError(
     status=404,

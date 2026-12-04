@@ -11,9 +11,24 @@ from sqlalchemy.orm import Session
 from app import errors
 from app.auth import current_user
 from app.database import get_db
-from app.ingest_service import BundleNotFound, BundleNotParseable, load_bundle, read_bundle_file
+from app.ingest_service import (
+    BundleNotFound,
+    BundleNotParseable,
+    ClaimsNotParseable,
+    load_bundle,
+    read_bundle_file,
+)
+from app.ingest_service import load_claims as store_claims
 from app.models import IngestRun, User
-from app.schemas import BundleLoadReport, BundleLoadRequest, IngestRunRead, SkippedResource
+from app.schemas import (
+    BundleLoadReport,
+    BundleLoadRequest,
+    ClaimsLoadReport,
+    ClaimsLoadRequest,
+    IngestRunRead,
+    SkippedResource,
+    UnmatchedClaimIdentifier,
+)
 
 router = APIRouter(prefix="/api/ingest", tags=["Ingest"])
 
@@ -85,6 +100,72 @@ def load_bundles(
             )
         )
     return reports
+
+
+@router.post(
+    "/claims",
+    response_model=ClaimsLoadReport,
+    responses={
+        errors.CLAIMS_FILE_NOT_FOUND.status: {"description": errors.CLAIMS_FILE_NOT_FOUND.message},
+        errors.CLAIMS_NOT_PARSEABLE.status: {"description": errors.CLAIMS_NOT_PARSEABLE.message},
+    },
+)
+def load_claims(
+    body: ClaimsLoadRequest,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> ClaimsLoadReport:
+    """Load the synthetic claims file, linking each claim line to the same patient.
+
+    Unmatched patient identifiers are reported as errors and attached to no patient.
+    """
+    started_at = datetime.now(UTC)
+    try:
+        raw = read_bundle_file(body.s3_key)
+    except BundleNotFound:
+        raise HTTPException(
+            errors.CLAIMS_FILE_NOT_FOUND.status, errors.CLAIMS_FILE_NOT_FOUND.message
+        ) from None
+    try:
+        outcome = store_claims(session, raw=raw, source_file=body.s3_key)
+    except ClaimsNotParseable:
+        raise HTTPException(
+            errors.CLAIMS_NOT_PARSEABLE.status, errors.CLAIMS_NOT_PARSEABLE.message
+        ) from None
+
+    failures = [
+        {
+            "resourceType": "ClaimLine",
+            "identifier": u.patient_identifier,
+            "reason": u.reason,
+        }
+        for u in outcome.unmatched
+    ]
+    run = IngestRun(
+        id=str(uuid4()),
+        kind="claims",
+        source_file=body.s3_key,
+        status="failed" if failures and not outcome.lines_stored else "succeeded",
+        counts_by_type={"ClaimLine": outcome.lines_stored},
+        failures=failures,
+        elapsed_ms=outcome.elapsed_ms,
+        ingest_to_summary_ms=None,
+        started_at=started_at,
+    )
+    session.add(run)
+    session.commit()
+    return ClaimsLoadReport(
+        ingest_run_id=run.id,
+        patient_ids=outcome.patient_ids,
+        lines_stored=outcome.lines_stored,
+        errors=[
+            UnmatchedClaimIdentifier(
+                patient_identifier=u.patient_identifier, line_count=u.line_count, reason=u.reason
+            )
+            for u in outcome.unmatched
+        ],
+        elapsed_ms=outcome.elapsed_ms,
+    )
 
 
 @router.get("/runs", response_model=list[IngestRunRead])

@@ -49,6 +49,54 @@ describe("DemoConsole link-reached screen", () => {
   });
 });
 
+describe("DemoConsole claims load", () => {
+  it("[AC-004] stores claim lines and says they are linked to the patient", async () => {
+    post.mockResolvedValue({
+      data: {
+        ingestRunId: "run-c1",
+        patientIds: ["synth-hero-02"],
+        linesStored: 14,
+        errors: [],
+        elapsedMs: 300,
+      },
+    });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: /Load claims/ }));
+    expect((await screen.findAllByText(/linked to synth-hero-02/)).length).toBeGreaterThan(0);
+    expect(post).toHaveBeenCalledWith("/api/ingest/claims", {
+      body: { s3Key: "synth-hero-02.claims.jsonl" },
+    });
+  });
+
+  it("[AC-005] reports an unmatched patient identifier as an error", async () => {
+    post.mockResolvedValue({
+      data: {
+        ingestRunId: "run-c2",
+        patientIds: [],
+        linesStored: 0,
+        errors: [
+          { patientIdentifier: "synth-hero-99", lineCount: 5, reason: "Unmatched identifier" },
+        ],
+        elapsedMs: 100,
+      },
+    });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: /Load claims/ }));
+    expect(
+      (await screen.findAllByText(/synth-hero-99 matches no loaded FHIR Patient/)).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("[AC-005] shows an error when the claims load fails", async () => {
+    post.mockResolvedValue({ error: {}, response: { status: 422 } });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: /Load claims/ }));
+    expect(await screen.findByTestId("load-error")).toHaveTextContent(
+      "The claims file is not a parseable synthetic claims file.",
+    );
+  });
+});
+
 describe("DemoConsole dataset load", () => {
   it("[AC-001] shows the stored count per resource type", async () => {
     post.mockResolvedValue({ data: [report()] });

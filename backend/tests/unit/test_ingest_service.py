@@ -206,3 +206,76 @@ def test_ac003_reloading_reports_already_present_counts(db_session: Session) -> 
 
     assert second.counts_by_type == {"Patient": 1, "Observation": 1}
     assert second.replaced is True
+
+
+def _claims(lines: list[dict]) -> bytes:
+    return json.dumps({"claims": lines}).encode()
+
+
+def _claim_line(patient_id: str = "pt-1") -> dict:
+    return {
+        "patientId": patient_id,
+        "claimId": "c-1",
+        "serviceDate": "2022-03-04",
+        "diagnosisCodes": ["E11.9"],
+        "procedureCodes": ["99213"],
+        "placeOfService": "office",
+        "provider": "NPI-1",
+    }
+
+
+def test_ac004_stores_each_claim_line_linked_to_the_bundle_patient(db_session: Session) -> None:
+    from app.ingest_service import load_claims
+    from app.models import ClaimLine
+
+    load_bundle(db_session, raw=_bundle([_entry(_patient())]), source_file="b.json")
+    outcome = load_claims(db_session, raw=_claims([_claim_line()]), source_file="c.json")
+
+    patient = db_session.query(Patient).filter_by(dataset_patient_id="pt-1").one()
+    line = db_session.query(ClaimLine).one()
+    assert outcome.lines_stored == 1
+    assert line.patient_id == patient.id
+    assert str(line.service_date) == "2022-03-04"
+    assert line.diagnosis_codes == ["E11.9"]
+    assert line.procedure_codes == ["99213"]
+    assert line.place_of_service == "office"
+    assert line.provider == "NPI-1"
+
+
+def test_ac005_reports_an_unmatched_identifier_and_attaches_it_nowhere(
+    db_session: Session,
+) -> None:
+    from app.ingest_service import load_claims
+    from app.models import ClaimLine
+
+    load_bundle(db_session, raw=_bundle([_entry(_patient())]), source_file="b.json")
+    outcome = load_claims(
+        db_session,
+        raw=_claims([_claim_line("ghost"), _claim_line("ghost")]),
+        source_file="c.json",
+    )
+
+    assert outcome.lines_stored == 0
+    assert outcome.unmatched[0].patient_identifier == "ghost"
+    assert outcome.unmatched[0].line_count == 2
+    assert db_session.query(ClaimLine).count() == 0
+
+
+def test_ac004_reloading_claims_does_not_duplicate_lines(db_session: Session) -> None:
+    from app.ingest_service import load_claims
+    from app.models import ClaimLine
+
+    load_bundle(db_session, raw=_bundle([_entry(_patient())]), source_file="b.json")
+    for _ in range(2):
+        load_claims(db_session, raw=_claims([_claim_line()]), source_file="c.json")
+
+    assert db_session.query(ClaimLine).count() == 1
+
+
+def test_ac004_rejects_an_unparseable_claims_file(db_session: Session) -> None:
+    import pytest
+
+    from app.ingest_service import ClaimsNotParseable, load_claims
+
+    with pytest.raises(ClaimsNotParseable):
+        load_claims(db_session, raw=b"nope", source_file="c.json")
