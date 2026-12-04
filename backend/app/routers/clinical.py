@@ -33,6 +33,7 @@ from app.evidence_service import (
     store_evidence,
 )
 from app.imaging_extraction import patient_findings
+from app.ingest_service import record_ingest_to_summary
 from app.models import Decision, EvaluationRun, Outcome, Patient, ReferralPacket, User
 from app.replay_service import replay_patient
 from app.schemas import ReplayResponse, ScoreResponse
@@ -241,7 +242,7 @@ def case_summary(
             "entry": criteria_out.get("asasEntry"),
             "flags": criteria_out.get("asasFlags") or [],
         }
-    return {
+    summary: dict[str, object] = {
         "asas": asas,
         "evidenceItems": evidence,
         "imagingFindings": [
@@ -263,6 +264,8 @@ def case_summary(
         "items": items,
         "result": result,
     }
+    record_ingest_to_summary(session, patient.dataset_patient_id)
+    return summary
 
 
 @router.get("/patients/{patient_id}/timeline")

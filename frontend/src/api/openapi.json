@@ -248,11 +248,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/BundleLoadReport"
-                  },
-                  "type": "array",
-                  "title": "Response Load Bundles Api Ingest Bundles Post"
+                  "$ref": "#/components/schemas/BundleLoadResponse"
                 }
               }
             }
@@ -560,8 +556,47 @@
           "Clinical"
         ],
         "summary": "Worklist",
-        "description": "The patients awaiting review.",
+        "description": "The patients awaiting review, each at the tier of its last scoring.",
         "operationId": "worklist_api_worklist_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -573,13 +608,18 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/patients/{patient_id}/score": {
@@ -669,6 +709,22 @@
             "schema": {
               "type": "string",
               "title": "Patient Id"
+            }
+          },
+          {
+            "name": "asOf",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Asof"
             }
           }
         ],
@@ -1585,6 +1641,46 @@
         "title": "BundleLoadRequest",
         "description": "Which supplied synthetic FHIR R4 bundle files to load.\n\nThe files are read from object storage by their keys, so one or more keys and the\ndataset version they belong to are all the load needs to begin."
       },
+      "BundleLoadResponse": {
+        "properties": {
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/BundleLoadReport"
+            },
+            "type": "array",
+            "title": "Reports"
+          },
+          "failedFiles": {
+            "items": {
+              "$ref": "#/components/schemas/FailedBundleFile"
+            },
+            "type": "array",
+            "title": "Failedfiles"
+          },
+          "patientsLoaded": {
+            "type": "integer",
+            "title": "Patientsloaded"
+          },
+          "failureCount": {
+            "type": "integer",
+            "title": "Failurecount"
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "title": "Elapsedms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reports",
+          "failedFiles",
+          "patientsLoaded",
+          "failureCount",
+          "elapsedMs"
+        ],
+        "title": "BundleLoadResponse",
+        "description": "The outcome of a bundle load of one or many files, with the totals (AC-018).\n\n`reports` has one entry per loaded file; `failed_files` lists each file that failed;\n`patients_loaded` and `failure_count` are the totals; `elapsed_ms` is the whole load."
+      },
       "ClaimsLoadReport": {
         "properties": {
           "ingestRunId": {
@@ -2142,6 +2238,25 @@
         "title": "EvidenceMatch",
         "description": "One record, claim line or intake answer that triggered a rule.\n\n`source` is the raw \"record:Type/id\" or \"claim:id\" reference; `source_type` and\n`source_ref_id` are what GET /api/sources/{source_type}/{source_ref_id} resolves."
       },
+      "FailedBundleFile": {
+        "properties": {
+          "sourceFile": {
+            "type": "string",
+            "title": "Sourcefile"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sourceFile",
+          "reason"
+        ],
+        "title": "FailedBundleFile",
+        "description": "A bundle file that could not be loaded; the rest of the load carries on (AC-018)."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2190,6 +2305,27 @@
           "elapsedMs": {
             "type": "integer",
             "title": "Elapsedms"
+          },
+          "patientsLoaded": {
+            "type": "integer",
+            "title": "Patientsloaded",
+            "default": 0
+          },
+          "failureCount": {
+            "type": "integer",
+            "title": "Failurecount",
+            "default": 0
+          },
+          "patientId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patientid"
           },
           "ingestToSummaryMs": {
             "anyOf": [
@@ -2561,6 +2697,50 @@
               }
             ],
             "title": "Text"
+          },
+          "s3Key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "S3Key"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "fileName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
           }
         },
         "type": "object",

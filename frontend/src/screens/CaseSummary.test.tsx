@@ -78,6 +78,22 @@ describe("CaseSummary detected signals", () => {
   });
 });
 
+describe("CaseSummary render timing", () => {
+  it("[AC-017] marks when the summary is fully rendered", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    performance.clearMarks("case-summary-rendered");
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect(performance.getEntriesByName("case-summary-rendered").length).toBe(0);
+    await screen.findByRole("main", {}, { timeout: 3000 });
+    expect(performance.getEntriesByName("case-summary-rendered").length).toBeGreaterThan(0);
+  });
+});
+
 describe("CaseSummary as-of date", () => {
   it("[AC-044] [AC-047] sends the as-of date and states the one the result returns", async () => {
     vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);

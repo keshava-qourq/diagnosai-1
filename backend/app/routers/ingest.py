@@ -1,5 +1,6 @@
 """Ingest endpoints: load synthetic FHIR R4 bundles and read the ingest run log."""
 
+import time
 from datetime import UTC, datetime
 from typing import Annotated
 from uuid import uuid4
@@ -25,8 +26,10 @@ from app.models import IngestRun, User
 from app.schemas import (
     BundleLoadReport,
     BundleLoadRequest,
+    BundleLoadResponse,
     ClaimsLoadReport,
     ClaimsLoadRequest,
+    FailedBundleFile,
     IngestRunRead,
     ModelScoresLoadReport,
     ModelScoresLoadRequest,
@@ -39,7 +42,7 @@ router = APIRouter(prefix="/api/ingest", tags=["Ingest"])
 
 @router.post(
     "/bundles",
-    response_model=list[BundleLoadReport],
+    response_model=BundleLoadResponse,
     responses={
         errors.BUNDLE_FILE_NOT_FOUND.status: {"description": errors.BUNDLE_FILE_NOT_FOUND.message},
         errors.BUNDLE_NOT_PARSEABLE.status: {"description": errors.BUNDLE_NOT_PARSEABLE.message},
@@ -49,61 +52,94 @@ def load_bundles(
     body: BundleLoadRequest,
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(get_db)],
-) -> list[BundleLoadReport]:
+) -> BundleLoadResponse:
     """Load one or more synthetic FHIR R4 bundle files, one report per file."""
     if not body.s3_keys:
         raise HTTPException(422, "A bundle file is required: supply at least one key.")
-    reports: list[BundleLoadReport] = []
+    started_at = datetime.now(UTC)
+    started = time.monotonic()
+    single = len(body.s3_keys) == 1
+    run_id = str(uuid4())
+    outcomes = []
+    failed_files: list[FailedBundleFile] = []
     for s3_key in body.s3_keys:
-        started_at = datetime.now(UTC)
         try:
             raw = read_bundle_file(s3_key)
         except BundleNotFound:
-            raise HTTPException(
-                errors.BUNDLE_FILE_NOT_FOUND.status, errors.BUNDLE_FILE_NOT_FOUND.message
-            ) from None
+            if single:
+                raise HTTPException(
+                    errors.BUNDLE_FILE_NOT_FOUND.status, errors.BUNDLE_FILE_NOT_FOUND.message
+                ) from None
+            failed_files.append(FailedBundleFile(source_file=s3_key, reason="file not found"))
+            continue
         try:
             outcome = load_bundle(
                 session, raw=raw, source_file=s3_key, dataset_version=body.dataset_version
             )
-        except BundleNotParseable:
-            raise HTTPException(
-                errors.BUNDLE_NOT_PARSEABLE.status, errors.BUNDLE_NOT_PARSEABLE.message
-            ) from None
+        except BundleNotParseable as exc:
+            if single:
+                raise HTTPException(
+                    errors.BUNDLE_NOT_PARSEABLE.status, errors.BUNDLE_NOT_PARSEABLE.message
+                ) from None
+            failed_files.append(FailedBundleFile(source_file=s3_key, reason=str(exc)))
+            continue
+        outcomes.append(outcome)
 
-        run = IngestRun(
-            id=str(uuid4()),
+    elapsed_ms = int((time.monotonic() - started) * 1000)
+    counts: dict[str, int] = {}
+    for outcome in outcomes:
+        for resource_type, count in outcome.counts_by_type.items():
+            counts[resource_type] = counts.get(resource_type, 0) + count
+    failures = [
+        {"resourceType": "BundleFile", "identifier": f.source_file, "reason": f.reason}
+        for f in failed_files
+    ]
+    if single and outcomes:
+        failures = [
+            {"resourceType": s.resource_type, "identifier": s.identifier, "reason": s.reason}
+            for s in outcomes[0].skipped
+        ]
+    session.add(
+        IngestRun(
+            id=run_id,
             kind="bundle",
-            source_file=s3_key,
-            status="replaced" if outcome.replaced else "succeeded",
-            counts_by_type=outcome.counts_by_type,
-            failures=[
-                {"resourceType": s.resource_type, "identifier": s.identifier, "reason": s.reason}
-                for s in outcome.skipped
-            ],
-            elapsed_ms=outcome.elapsed_ms,
+            source_file=", ".join(body.s3_keys) if single else f"{len(body.s3_keys)} bundle files",
+            status="replaced" if single and outcomes[0].replaced else "succeeded",
+            counts_by_type=counts,
+            failures=failures,
+            elapsed_ms=elapsed_ms,
             ingest_to_summary_ms=None,
+            patients_loaded=len(outcomes),
+            failure_count=len(failed_files),
+            patient_id=outcomes[0].dataset_patient_id if single else None,
             started_at=started_at,
         )
-        session.add(run)
-        session.commit()
+    )
+    session.commit()
 
-        reports.append(
-            BundleLoadReport(
-                ingest_run_id=run.id,
-                patient_id=outcome.dataset_patient_id,
-                counts_by_type=outcome.counts_by_type,
-                skipped=[
-                    SkippedResource(
-                        resource_type=s.resource_type, identifier=s.identifier, reason=s.reason
-                    )
-                    for s in outcome.skipped
-                ],
-                replaced=outcome.replaced,
-                elapsed_ms=outcome.elapsed_ms,
-            )
+    reports = [
+        BundleLoadReport(
+            ingest_run_id=run_id,
+            patient_id=o.dataset_patient_id,
+            counts_by_type=o.counts_by_type,
+            skipped=[
+                SkippedResource(
+                    resource_type=s.resource_type, identifier=s.identifier, reason=s.reason
+                )
+                for s in o.skipped
+            ],
+            replaced=o.replaced,
+            elapsed_ms=o.elapsed_ms,
         )
-    return reports
+        for o in outcomes
+    ]
+    return BundleLoadResponse(
+        reports=reports,
+        failed_files=failed_files,
+        patients_loaded=len(reports),
+        failure_count=len(failed_files),
+        elapsed_ms=elapsed_ms,
+    )
 
 
 @router.post(
@@ -258,6 +294,9 @@ def list_ingest_runs(
             counts_by_type=run.counts_by_type,
             failures=[SkippedResource(**failure) for failure in run.failures],
             elapsed_ms=run.elapsed_ms,
+            patients_loaded=run.patients_loaded,
+            failure_count=run.failure_count,
+            patient_id=run.patient_id,
             ingest_to_summary_ms=run.ingest_to_summary_ms,
             started_at=run.started_at.isoformat(),
         )

@@ -234,6 +234,20 @@ describe("DemoConsole dataset load", () => {
     expect(screen.getAllByText("16.8 s").length).toBeGreaterThan(0);
   });
 
+  it("[AC-018] reports patients loaded, failures and elapsed time for a full-cohort load", async () => {
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: /Run full-cohort load/ }));
+    expect(
+      (
+        await screen.findAllByText(
+          /Full-cohort load finished: .* patients loaded, \d+ failures/,
+          {},
+          { timeout: 4000 },
+        )
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
   it("[AC-001] shows the empty state of the run log", async () => {
     renderConsole();
     await waitFor(() => expect(screen.getByText("No ingest runs yet.")).toBeInTheDocument());

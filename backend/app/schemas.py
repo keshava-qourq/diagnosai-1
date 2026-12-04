@@ -117,6 +117,27 @@ class BundleLoadReport(ApiModel):
     elapsed_ms: int
 
 
+class FailedBundleFile(ApiModel):
+    """A bundle file that could not be loaded; the rest of the load carries on (AC-018)."""
+
+    source_file: str
+    reason: str
+
+
+class BundleLoadResponse(ApiModel):
+    """The outcome of a bundle load of one or many files, with the totals (AC-018).
+
+    `reports` has one entry per loaded file; `failed_files` lists each file that failed;
+    `patients_loaded` and `failure_count` are the totals; `elapsed_ms` is the whole load.
+    """
+
+    reports: list[BundleLoadReport]
+    failed_files: list[FailedBundleFile]
+    patients_loaded: int
+    failure_count: int
+    elapsed_ms: int
+
+
 class ClaimsLoadRequest(ApiModel):
     """Which supplied synthetic claims file to load, read from object storage by its key."""
 
@@ -215,6 +236,9 @@ class IngestRunRead(ApiModel):
     counts_by_type: dict[str, int]
     failures: list[SkippedResource]
     elapsed_ms: int
+    patients_loaded: int = 0
+    failure_count: int = 0
+    patient_id: str | None = None
     ingest_to_summary_ms: int | None = None
     started_at: str
 

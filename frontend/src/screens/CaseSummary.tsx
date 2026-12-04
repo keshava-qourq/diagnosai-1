@@ -1794,6 +1794,12 @@ export default function Screen() {
     return () => clearTimeout(t);
   }, [loading, pid]);
   React.useEffect(() => {
+    if (loading || role !== "clinician") return;
+    if (typeof performance !== "undefined" && typeof performance.mark === "function") {
+      performance.mark("case-summary-rendered", { detail: { patientId: pid } });
+    }
+  }, [loading, role, pid]);
+  React.useEffect(() => {
     if (!rescoring) return undefined;
     const t = setTimeout(() => {
       setAsOf(asOfIn);

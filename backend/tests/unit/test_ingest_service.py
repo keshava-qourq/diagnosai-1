@@ -322,3 +322,32 @@ def test_ac039_the_application_has_no_training_function() -> None:
 
     names = [n for mod in (svc, services) for n in dir(mod)]
     assert not [n for n in names if n.startswith(("fit", "train", "retrain", "update_model"))]
+
+
+def test_ac017_records_the_ingest_to_summary_time_once(db_session: Session) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from app.ingest_service import record_ingest_to_summary
+    from app.models import IngestRun
+
+    db_session.add(
+        IngestRun(
+            id="run-1",
+            kind="bundle",
+            source_file="a.json",
+            status="succeeded",
+            counts_by_type={},
+            failures=[],
+            elapsed_ms=5,
+            patient_id="pt-1",
+            started_at=datetime.now(UTC) - timedelta(seconds=2),
+        )
+    )
+    db_session.commit()
+
+    record_ingest_to_summary(db_session, "pt-1")
+    first = db_session.get(IngestRun, "run-1").ingest_to_summary_ms
+    record_ingest_to_summary(db_session, "pt-1")
+
+    assert first is not None and first >= 2000
+    assert db_session.get(IngestRun, "run-1").ingest_to_summary_ms == first

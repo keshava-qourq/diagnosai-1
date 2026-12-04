@@ -266,7 +266,7 @@ export interface paths {
         };
         /**
          * Worklist
-         * @description The patients awaiting review.
+         * @description The patients awaiting review, each at the tier of its last scoring.
          */
         get: operations["worklist_api_worklist_get"];
         put?: never;
@@ -679,6 +679,25 @@ export interface components {
             datasetVersion?: string | null;
         };
         /**
+         * BundleLoadResponse
+         * @description The outcome of a bundle load of one or many files, with the totals (AC-018).
+         *
+         *     `reports` has one entry per loaded file; `failed_files` lists each file that failed;
+         *     `patients_loaded` and `failure_count` are the totals; `elapsed_ms` is the whole load.
+         */
+        BundleLoadResponse: {
+            /** Reports */
+            reports: components["schemas"]["BundleLoadReport"][];
+            /** Failedfiles */
+            failedFiles: components["schemas"]["FailedBundleFile"][];
+            /** Patientsloaded */
+            patientsLoaded: number;
+            /** Failurecount */
+            failureCount: number;
+            /** Elapsedms */
+            elapsedMs: number;
+        };
+        /**
          * ClaimsLoadReport
          * @description The outcome of a claims load.
          *
@@ -907,6 +926,16 @@ export interface components {
             /** Sourcerefid */
             sourceRefId?: string | null;
         };
+        /**
+         * FailedBundleFile
+         * @description A bundle file that could not be loaded; the rest of the load carries on (AC-018).
+         */
+        FailedBundleFile: {
+            /** Sourcefile */
+            sourceFile: string;
+            /** Reason */
+            reason: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -933,6 +962,18 @@ export interface components {
             failures: components["schemas"]["SkippedResource"][];
             /** Elapsedms */
             elapsedMs: number;
+            /**
+             * Patientsloaded
+             * @default 0
+             */
+            patientsLoaded: number;
+            /**
+             * Failurecount
+             * @default 0
+             */
+            failureCount: number;
+            /** Patientid */
+            patientId?: string | null;
             /** Ingesttosummaryms */
             ingestToSummaryMs?: number | null;
             /** Startedat */
@@ -1088,6 +1129,14 @@ export interface components {
             content?: string | null;
             /** Text */
             text?: string | null;
+            /** S3Key */
+            s3Key?: string | null;
+            /** File */
+            file?: string | null;
+            /** Filename */
+            fileName?: string | null;
+            /** Path */
+            path?: string | null;
         };
         /**
          * QuoteOffset
@@ -1662,7 +1711,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BundleLoadReport"][];
+                    "application/json": components["schemas"]["BundleLoadResponse"];
                 };
             };
             /** @description No bundle file was found for one of the supplied keys. */
@@ -1904,7 +1953,10 @@ export interface operations {
     };
     worklist_api_worklist_get: {
         parameters: {
-            query?: never;
+            query?: {
+                search?: string | null;
+                q?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1918,6 +1970,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1978,7 +2039,9 @@ export interface operations {
     };
     case_summary_api_patients__patient_id__case_summary_get: {
         parameters: {
-            query?: never;
+            query?: {
+                asOf?: string | null;
+            };
             header?: never;
             path: {
                 patient_id: string;
