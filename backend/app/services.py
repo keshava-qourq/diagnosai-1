@@ -277,8 +277,13 @@ def missing_inputs(
     items = build_items(session, patient)
     if as_of is not None:
         items = [i for i in items if i.date <= as_of.isoformat()]
-    end = as_of or date.today()
+    if not items and triples:
+        # Only undated data exists: the length of the history cannot be measured, so it is
+        # not judged insufficient on that account.
+        return []
     if items:
+        # Without a chosen date the history reaches as far as its latest item.
+        end = as_of or date.fromisoformat(items[-1].date)
         reachable = months_between(date.fromisoformat(items[0].date), end)
         if reachable >= pack.sufficiency_months:
             return []
@@ -373,7 +378,23 @@ def score_patient(
     named = [
         str(entry["statement"]) for entry in look_alikes if entry["alternative"] != entry["name"]
     ]
+    detected = detect_signals(session, patient, as_of)
+    detected_evidence = [
+        {
+            "signal": s.key,
+            "code": i.code,
+            "date": i.date,
+            "description": i.description,
+            "sourceType": i.source_type,
+            "sourceRefId": i.source_ref_id,
+        }
+        for s in detected
+        for i in s.items
+    ]
     return {
+        "rulesFired": [
+            {"id": s["id"], "label": s["label"], "weight": s["weight"]} for s in signals
+        ],
         "tierBeforeCounterEvidence": tier_before,
         "namedAlternatives": named,
         "whatWeNeed": needed,
@@ -393,11 +414,14 @@ def score_patient(
         "tier": tier,
         "signals": signals,
         "asOfDate": as_of.isoformat() if as_of else None,
-        "detectedSignals": detect_signals(session, patient, as_of),
+        "detectedSignals": detected,
         "criteriaResults": evaluate_criteria(
             load_evidence(session, patient, as_of), pack
         ).model_dump(by_alias=True),
-        "topEvidence": [{**e, "signal": s["id"]} for s in signals for e in s["evidence"]],
+        "topEvidence": [
+            *[{**e, "signal": s["id"]} for s in signals for e in s["evidence"]],
+            *detected_evidence,
+        ],
         "counterEvidence": counter,
         "lookAlikes": look_alikes,
         "workup": list(pack.workup_text),

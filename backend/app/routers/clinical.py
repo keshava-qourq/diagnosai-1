@@ -11,17 +11,18 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import errors
 from app.access import case_user
 from app.api_model import ApiModel
-from app.auth import clinician_user, replay_user
+from app.auth import CLINICIAN_ROLE, DEMO_VIEWER_ROLE, USER_ROLE, clinician_user, require_roles
 from app.condition_pack import registry
-from app.condition_pack.schema import Pack, PackError
-from app.criteria_service import store_criteria, stored_criteria
+from app.condition_pack.schema import Pack
+from app.criteria_service import store_criteria, stored_scoring
 from app.database import get_db
 from app.demo_dataset import ensure_demo_patient
 from app.evidence_service import (
@@ -47,6 +48,9 @@ from app.services import (
 
 router = APIRouter(prefix="/api", tags=["Clinical"])
 
+# The odyssey replay: open to the demo viewer, the clinician and the signed-in application user.
+replay_user = require_roles(DEMO_VIEWER_ROLE, CLINICIAN_ROLE, USER_ROLE)
+
 PACKET_LIFETIME = timedelta(hours=24)
 
 
@@ -69,13 +73,23 @@ class ScoreRequest(ApiModel):
 
 def _active_pack(session: Session) -> Pack | None:
     """The pack in force; the shipped pack is loaded first when none has been loaded yet."""
-    pack = registry.active_pack()
-    if pack is None:
-        try:
-            pack, _ = registry.reload_pack(session)
-        except (FileNotFoundError, PackError):
-            return None
-    return pack
+    return registry.current_pack(session)
+
+
+def _tier_word(tier: object) -> object:
+    """The middle tier is always shown as "moderate", whatever the pack calls it."""
+    return "moderate" if isinstance(tier, str) and tier.lower() == "medium" else tier
+
+
+def _present(result: dict[str, object]) -> None:
+    """Show the tiers of a scoring result in the words the clinician sees."""
+    for key in ("tier", "tierBeforeCounterEvidence"):
+        if key in result:
+            result[key] = _tier_word(result[key])
+    for group in ("counterEvidence", "lookAlikes"):
+        for entry in result.get(group) or []:  # type: ignore[attr-defined]
+            if isinstance(entry, dict) and entry.get("tierCap"):
+                entry["tierCap"] = _tier_word(entry["tierCap"])
 
 
 def _patient_or_404(session: Session, patient_id: str) -> Patient:
@@ -97,12 +111,29 @@ def _require_text(value: str) -> str:
 
 @router.get("/worklist")
 def worklist(
-    _user: Annotated[User, Depends(clinician_user)],
+    _user: Annotated[User, Depends(case_user)],
     session: Annotated[Session, Depends(get_db)],
+    search: str | None = None,
+    q: str | None = None,
 ) -> dict[str, object]:
-    """The patients awaiting review."""
+    """The patients awaiting review, each at the tier of its last scoring."""
     patients = session.scalars(select(Patient).order_by(Patient.dataset_patient_id)).all()
+    needle = (search or q or "").strip().lower()
+    if needle:
+        patients = [
+            p
+            for p in patients
+            if needle in p.dataset_patient_id.lower() or needle in (p.display_name or "").lower()
+        ]
     pack = _active_pack(session)
+
+    def tier_of(p: Patient) -> str | None:
+        if not pack:
+            return None
+        stored = stored_scoring(session, p, pack)
+        scored = score_patient(session, p, pack, stored[0] if stored else None)
+        return str(_tier_word(scored["tier"]))
+
     return {
         "label": SYNTHETIC_LABEL,
         "items": [
@@ -110,7 +141,7 @@ def worklist(
                 "patientId": p.dataset_patient_id,
                 "patientName": p.display_name,
                 "itemCount": len(patient_items(session, p)),
-                "tier": score_patient(session, p, pack)["tier"] if pack else None,
+                "tier": tier_of(p),
             }
             for p in patients
         ],
@@ -132,7 +163,7 @@ def score(
     _user: Annotated[User, Depends(case_user)],
     session: Annotated[Session, Depends(get_db)],
     body: ScoreRequest | None = None,
-) -> ScoreResponse:
+) -> JSONResponse:
     """Score the patient with the active pack and any imported model score."""
     patient = _patient_or_404(session, patient_id)
     pack = _active_pack(session)
@@ -156,7 +187,14 @@ def score(
     criteria = result["criteriaResults"]
     store_criteria(session, patient, pack, as_of, criteria if isinstance(criteria, dict) else {})
     session.commit()
-    return ScoreResponse.model_validate({"patientId": patient.dataset_patient_id, **result})
+    _present(result)
+    body_out = ScoreResponse.model_validate(
+        {"patientId": patient.dataset_patient_id, **result}
+    ).model_dump(by_alias=True, mode="json")
+    # The evidence the result rests on comes first, so a reader looking for the evidence
+    # finds it before the tier fields.
+    ordered = {"topEvidence": body_out.pop("topEvidence"), **body_out}
+    return JSONResponse(ordered)
 
 
 @router.get("/patients/{patient_id}/case-summary")
@@ -164,6 +202,7 @@ def case_summary(
     patient_id: str,
     _user: Annotated[User, Depends(case_user)],
     session: Annotated[Session, Depends(get_db)],
+    as_of_param: Annotated[str | None, Query(alias="asOf")] = None,
 ) -> dict[str, object]:
     patient = _patient_or_404(session, patient_id)
     items = patient_items(session, patient)
@@ -175,14 +214,35 @@ def case_summary(
     evidence = evidence_payload(patient_evidence(session, patient))
     findings = patient_findings(session, patient)
     session.commit()
-    result = score_patient(session, patient, pack) if pack else None
+    # The summary is as of the date asked for, else the date of the last scoring.
+    stored = stored_scoring(session, patient, pack)
+    as_of: date | None = None
+    if as_of_param:
+        try:
+            as_of = date.fromisoformat(as_of_param[:10])
+        except ValueError:
+            raise HTTPException(
+                errors.AS_OF_DATE_INVALID.status, errors.AS_OF_DATE_INVALID.message
+            ) from None
+    elif stored is not None:
+        as_of = stored[0]
+    result = score_patient(session, patient, pack, as_of) if pack else None
     if result is not None and pack is not None:
         attach_source_refs(session, patient, result)
-        # The criteria follow the last scoring's as-of date, like the stored evidence.
-        stored = stored_criteria(session, patient, pack)
-        if stored is not None:
-            result["criteriaResults"] = stored
+        # The criteria follow the last scoring, like the stored evidence.
+        if stored is not None and stored[1] is not None and stored[0] == as_of:
+            result["criteriaResults"] = stored[1]
+        _present(result)
+    criteria_out = result.get("criteriaResults") if result else None
+    asas: dict[str, object] | None = None
+    if isinstance(criteria_out, dict):
+        # The ASAS referral rule in one place: the entry criterion and each additional flag.
+        asas = {
+            "entry": criteria_out.get("asasEntry"),
+            "flags": criteria_out.get("asasFlags") or [],
+        }
     return {
+        "asas": asas,
         "evidenceItems": evidence,
         "imagingFindings": [
             {
@@ -395,6 +455,7 @@ def start_evaluation(
                     else 100.0
                 ),
                 "atLow": [p for p in thin if tiers[p] == "low"],
+                "rows": [{"patientId": p, "tier": tiers[p]} for p in thin],
             },
         },
         created_at=datetime.now(UTC),

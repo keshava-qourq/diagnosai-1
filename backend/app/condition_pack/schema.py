@@ -33,6 +33,8 @@ class Rule:
     phrases: tuple[str, ...] = ()
     tier_cap: str = ""
     alternative: str = ""
+    # The adjustment a counter-evidence rule states in words, when the pack gives one.
+    tier_adjustment: str = ""
 
 
 @dataclass(frozen=True)

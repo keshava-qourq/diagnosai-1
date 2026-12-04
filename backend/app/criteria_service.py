@@ -325,6 +325,20 @@ def stored_criteria(session: Session, patient: Patient, pack: Pack) -> dict[str,
     return row.results if row is not None and row.pack_checksum == pack.checksum else None
 
 
+def stored_scoring(
+    session: Session, patient: Patient, pack: Pack | None
+) -> tuple[date | None, dict[str, object] | None] | None:
+    """The as-of date of the patient's last scoring and, when it was made with the pack now in
+    force, its criteria results. None when the patient was never scored."""
+    row = session.scalars(
+        select(CriteriaResultRow).where(CriteriaResultRow.patient_id == patient.id)
+    ).first()
+    if row is None:
+        return None
+    same = pack is not None and row.pack_checksum == pack.checksum
+    return row.as_of, (row.results if same else None)
+
+
 def evaluate_criteria(evidence: Evidence, pack: Pack) -> CriteriaResults:
     """The ASAS entry criterion, each ASAS flag and the SPARTAN points."""
     signals = detect_labs(evidence)

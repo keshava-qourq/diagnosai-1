@@ -36,6 +36,8 @@ def tier_name(pack: Pack, rank: int) -> str:
 
 
 def _adjustment(rule: Rule, tier_before: str, tier_after: str) -> str:
+    if rule.tier_adjustment:
+        return rule.tier_adjustment
     parts = []
     if rule.points:
         parts.append(f"subtracts {rule.points} points from the score")

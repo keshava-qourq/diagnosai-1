@@ -1,0 +1,11 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-A01", "name": [{"given": ["Daniel"], "family": "Reyes"}], "birthDate": "1985-06-14"}},
+    {"resource": {"resourceType": "Condition", "id": "pa01-cond-1", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "M54.5"}], "text": "Back pain, primary care visit"}, "subject": {"reference": "Patient/P-A01"}, "recordedDate": "2023-01-12"}},
+    {"resource": {"resourceType": "Condition", "id": "pa01-cond-2", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "M54.5"}], "text": "Back pain, physiotherapy visit"}, "subject": {"reference": "Patient/P-A01"}, "recordedDate": "2023-04-20"}},
+    {"resource": {"resourceType": "Observation", "id": "pa01-obs-1", "status": "final", "code": {"coding": [{"system": "http://loinc.org", "code": "53943-0"}], "text": "Human leukocyte antigen B27 test"}, "subject": {"reference": "Patient/P-A01"}, "effectiveDateTime": "2023-02-03", "valueString": "Positive"}},
+    {"resource": {"resourceType": "Observation", "id": "pa01-obs-2", "status": "final", "code": {"coding": [{"system": "http://loinc.org", "code": "1988-5"}], "text": "C-reactive protein"}, "subject": {"reference": "Patient/P-A01"}, "effectiveDateTime": "2023-02-03", "valueQuantity": {"value": 2, "unit": "mg/L"}, "referenceRange": [{"text": "below 5 mg/L"}]}}
+  ]
+}

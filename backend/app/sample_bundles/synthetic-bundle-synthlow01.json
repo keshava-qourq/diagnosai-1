@@ -1,0 +1,13 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "synth-low-01", "name": [{"given": ["Priya"], "family": "Raman"}], "birthDate": "1986-02-20"}},
+    {"resource": {"resourceType": "Condition", "id": "plow-cond-1", "code": {"text": "Seasonal allergies"}, "subject": {"reference": "Patient/synth-low-01"}, "recordedDate": "2019-03-04"}},
+    {"resource": {"resourceType": "Observation", "id": "plow-obs-1", "status": "final", "code": {"text": "Hemoglobin"}, "subject": {"reference": "Patient/synth-low-01"}, "effectiveDateTime": "2020-06-15", "valueString": "13.2"}},
+    {"resource": {"resourceType": "Observation", "id": "plow-obs-2", "status": "final", "code": {"text": "Pain score"}, "subject": {"reference": "Patient/synth-low-01"}, "effectiveDateTime": "2021-09-21", "valueString": "2"}},
+    {"resource": {"resourceType": "Condition", "id": "plow-cond-2", "code": {"text": "Seasonal allergies"}, "subject": {"reference": "Patient/synth-low-01"}, "recordedDate": "2022-11-30"}},
+    {"resource": {"resourceType": "Observation", "id": "plow-obs-3", "status": "final", "code": {"text": "Hemoglobin"}, "subject": {"reference": "Patient/synth-low-01"}, "effectiveDateTime": "2024-04-08", "valueString": "13.4"}},
+    {"resource": {"resourceType": "Observation", "id": "plow-obs-4", "status": "final", "code": {"text": "Pain score"}, "subject": {"reference": "Patient/synth-low-01"}, "effectiveDateTime": "2025-01-20", "valueString": "2"}}
+  ]
+}

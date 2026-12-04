@@ -1,0 +1,9 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-A03", "name": [{"given": ["Ivan"], "family": "Novak"}], "birthDate": "1992-09-19"}},
+    {"resource": {"resourceType": "Condition", "id": "pa03-cond-1", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "M54.5"}], "text": "Back pain, primary care visit"}, "subject": {"reference": "Patient/P-A03"}, "recordedDate": "2023-04-06"}},
+    {"resource": {"resourceType": "Condition", "id": "pa03-cond-2", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "M54.5"}], "text": "Back pain, physiotherapy visit"}, "subject": {"reference": "Patient/P-A03"}, "recordedDate": "2023-05-15"}}
+  ]
+}

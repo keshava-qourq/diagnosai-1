@@ -1,0 +1,9 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "synth-thin-03", "name": [{"given": ["Omar"], "family": "Lindqvist"}], "birthDate": "1987-12-09"}},
+    {"resource": {"resourceType": "Condition", "id": "thin3-cond-1", "code": {"text": "Seasonal allergies"}, "subject": {"reference": "Patient/synth-thin-03"}, "recordedDate": "2024-12-02"}},
+    {"resource": {"resourceType": "Observation", "id": "thin3-obs-1", "status": "final", "code": {"text": "Pain score"}, "subject": {"reference": "Patient/synth-thin-03"}, "effectiveDateTime": "2025-02-11", "valueString": "3"}}
+  ]
+}

@@ -109,14 +109,34 @@ def _rules(
     for i, item in enumerate(_list(data, key, (), lines)):
         path: Path_ = (key, i)
         if isinstance(item, dict) and "name" in item:
-            extra = ("code_set", "label", *((points_field,) if points_field else ()))
+            counter = key == "counter_evidence"
+            extra = (
+                "code_set",
+                "label",
+                "phrases",
+                "tier_cap",
+                "alternative",
+                *(("evidence", "tier_adjustment") if counter else ()),
+                *((points_field,) if points_field else ()),
+            )
             named = _object(item, path, lines, ("name",), extra)
+            if counter and "evidence" in named and "tier_adjustment" not in named:
+                # A counter-evidence rule that can fire must state the adjustment it causes.
+                raise _fail(lines, path, "missing required field 'tier_adjustment'")
             name = _text(named, "name", path, lines)
             points = 0
             if points_field and points_field in named:
                 points = _number(named, points_field, path, lines)
             label = _text(named, "label", path, lines) if "label" in named else name
-            rules.append(Rule(name, label, _known_set(named, path, sets, lines), points))
+            named_extras = _rule_extras(named, path, lines)
+            if "evidence" in named:
+                phrase = _text(named, "evidence", path, lines).strip().lower()
+                named_extras["phrases"] = (*named_extras.get("phrases", ()), phrase)
+            if "tier_adjustment" in named:
+                named_extras["tier_adjustment"] = _text(named, "tier_adjustment", path, lines)
+            rules.append(
+                Rule(name, label, _known_set(named, path, sets, lines), points, **named_extras)
+            )
             continue
         is_signal = key == "signals"
         extra_required = (points_field,) if points_field else ()

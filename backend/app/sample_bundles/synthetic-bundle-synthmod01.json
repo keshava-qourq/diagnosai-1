@@ -1,0 +1,12 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "synth-mod-01", "name": [{"given": ["Marcus"], "family": "Webb"}], "birthDate": "1984-10-05"}},
+    {"resource": {"resourceType": "Condition", "id": "pmod-cond-1", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "M54.5"}], "text": "Back pain"}, "subject": {"reference": "Patient/synth-mod-01"}, "recordedDate": "2020-03-10"}},
+    {"resource": {"resourceType": "Condition", "id": "pmod-cond-2", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "H20.0"}], "text": "Anterior uveitis"}, "subject": {"reference": "Patient/synth-mod-01"}, "recordedDate": "2021-07-19"}},
+    {"resource": {"resourceType": "Observation", "id": "pmod-obs-1", "status": "final", "code": {"text": "Pain score"}, "subject": {"reference": "Patient/synth-mod-01"}, "effectiveDateTime": "2022-10-03", "valueString": "6"}},
+    {"resource": {"resourceType": "Observation", "id": "pmod-obs-2", "status": "final", "code": {"text": "Pain score"}, "subject": {"reference": "Patient/synth-mod-01"}, "effectiveDateTime": "2024-02-12", "valueString": "5"}},
+    {"resource": {"resourceType": "Observation", "id": "pmod-obs-3", "status": "final", "code": {"text": "Pain score"}, "subject": {"reference": "Patient/synth-mod-01"}, "effectiveDateTime": "2025-01-27", "valueString": "5"}}
+  ]
+}
