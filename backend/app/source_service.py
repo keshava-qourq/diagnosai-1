@@ -4,22 +4,14 @@ import re
 
 from sqlalchemy.orm import Session
 
-from app.models import ClaimLine, FhirResource, IntakeAnswer
+from app.imaging_extraction import report_text
+from app.models import ClaimLine, FhirResource, ImagingFinding, IntakeAnswer
 from app.schemas import QuoteOffset, SourceDetail
 from app.services import INTAKE_QUESTIONS
 from app.timeline_service import SOURCE_TAGS
 
 SOURCE_TYPES = tuple(SOURCE_TAGS)
 _SENTENCE = re.compile(r"[^.!?]+[.!?]?")
-
-
-def _report_text(raw: dict) -> str | None:
-    text = raw.get("text")
-    if isinstance(text, dict):
-        text = text.get("div")
-    if not text:
-        text = raw.get("conclusion") or raw.get("description")
-    return str(text) if text else None
 
 
 def _offsets(text: str) -> list[QuoteOffset]:
@@ -38,7 +30,7 @@ def resolve_source(session: Session, source_type: str, ref_id: str) -> SourceDet
         r = session.get(FhirResource, ref_id)
         if r is None:
             return None
-        text = _report_text(r.resource)
+        text = report_text(r.resource)
         return SourceDetail(
             source_type=source_type,
             source_ref_id=r.id,
@@ -47,6 +39,26 @@ def resolve_source(session: Session, source_type: str, ref_id: str) -> SourceDet
             raw_values=dict(r.resource),
             text=text,
             quote_offsets=_offsets(text) if text else [],
+        )
+    if source_type == "finding":
+        f = session.get(ImagingFinding, ref_id)
+        report = session.get(FhirResource, f.report_id) if f else None
+        if f is None or report is None:
+            return None
+        return SourceDetail(
+            source_type=source_type,
+            source_ref_id=f.id,
+            date=f.report_date.isoformat() if f.report_date else None,
+            source_tag=tag,
+            raw_values={
+                "phrase": f.phrase,
+                "sentence": f.sentence,
+                "modality": f.modality,
+                "reportId": report.id,
+                "reportDate": f.report_date.isoformat() if f.report_date else None,
+            },
+            text=report_text(report.resource),
+            quote_offsets=[QuoteOffset(start=f.start_offset, end=f.end_offset)],
         )
     if source_type == "claim":
         c = session.get(ClaimLine, ref_id)

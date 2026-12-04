@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -75,6 +75,32 @@ describe("CaseSummary detected signals", () => {
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/api/sources/record/r9");
     expect(hrefs).toContain("/api/sources/intake/i9");
+  });
+});
+
+describe("CaseSummary imaging findings", () => {
+  it("[AC-032] [AC-033] [AC-034] lists findings, and opens the report with the sentence highlighted", async () => {
+    vi.spyOn(api, "GET").mockImplementation(((path: string) =>
+      Promise.resolve(
+        path.startsWith("/api/sources")
+          ? { data: { text: "Intro line. Bone marrow edema is seen.", quote_offsets: [] } }
+          : { data: null },
+      )) as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    fireEvent.change(await screen.findByLabelText("Case"), { target: { value: "synth-hero-03" } });
+    const btns = await screen.findAllByRole(
+      "button",
+      { name: /Open the full report with the sentence/ },
+      { timeout: 3000 },
+    );
+    fireEvent.click(btns[0]);
+    expect(await screen.findByText("Report text")).toBeTruthy();
+    expect(document.querySelector("mark.dx-mark")).toBeTruthy();
   });
 });
 

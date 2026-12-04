@@ -165,6 +165,24 @@ class ClaimLine(Base):
     loaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class ImagingFinding(Base):
+    """A configured phrase matched in a radiology report, with its verbatim sentence."""
+
+    __tablename__ = "imaging_findings"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    patient_id: Mapped[str] = mapped_column(String(36), ForeignKey("patients.id"), nullable=False)
+    report_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("fhir_resources.id"), nullable=False
+    )
+    phrase: Mapped[str] = mapped_column(String(100), nullable=False)
+    sentence: Mapped[str] = mapped_column(Text, nullable=False)
+    start_offset: Mapped[int] = mapped_column(Integer, nullable=False)
+    end_offset: Mapped[int] = mapped_column(Integer, nullable=False)
+    report_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    modality: Mapped[str] = mapped_column(String(50), nullable=False)
+
+
 class ModelScore(Base):
     """One imported pre-computed boosted-tree score for a patient. Never computed here."""
 

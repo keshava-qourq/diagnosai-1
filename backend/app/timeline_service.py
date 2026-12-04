@@ -5,6 +5,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.imaging_extraction import detect_modality, report_text, store_findings
 from app.models import ClaimLine, FhirResource, IntakeAnswer, Patient
 from app.schemas import (
     SourceLink,
@@ -73,7 +74,13 @@ def _claim_description(line: ClaimLine) -> str:
     return "Claim: " + (", ".join(codes) if codes else "service")
 
 
-SOURCE_TAGS = {"record": "Record", "claim": "Insurance claim", "intake": "You told us"}
+SOURCE_TAGS = {
+    "record": "Record",
+    "claim": "Insurance claim",
+    "intake": "You told us",
+    "finding": "Record",
+}
+_REPORT_TYPES = ("DiagnosticReport", "ImagingStudy")
 
 
 def _link(source_type: str, ref_id: str) -> SourceLink:
@@ -109,6 +116,12 @@ def build_items(session: Session, patient: Patient) -> list[TimelineItem]:
         description = describe_resource(r.resource)
         sources = ["record"]
         links = [_link("record", r.id)]
+        category = categorize(description, r.resource_type)
+        if r.resource_type in _REPORT_TYPES and report_text(r.resource):
+            if detect_modality(r.resource) != "unknown":
+                category = "imaging"
+            for f in store_findings(session, r):
+                links.append(_link("finding", f.id))
         if r.resource_type == "Encounter":
             provider = _encounter_provider(r.resource)
             match = next(
@@ -133,7 +146,7 @@ def build_items(session: Session, patient: Patient) -> list[TimelineItem]:
                     id=r.id,
                     date=r.effective_date.isoformat(),
                     description=description,
-                    category=categorize(description, r.resource_type),
+                    category=category,
                     sources=sources,
                     source_links=links,
                 ),

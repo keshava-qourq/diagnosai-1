@@ -1826,6 +1826,23 @@ export default function Screen() {
   const openSrc = (ids, hl, sent, ev) => {
     trigRef.current = ev && ev.currentTarget ? ev.currentTarget : document.activeElement;
     setPanel({ ids, i: 0, hl: hl || null, sent: sent || null });
+    if (sent) {
+      Promise.resolve()
+        .then(() =>
+          api.GET("/api/sources/{source_type}/{source_ref_id}", {
+            params: { path: { source_type: "record", source_ref_id: ids[0] } },
+          }),
+        )
+        .then((res) => {
+          const d = res && res.data;
+          if (d && typeof d.text === "string" && Array.isArray(d.quote_offsets)) {
+            setPanel((cur) =>
+              cur && cur.sent === sent ? { ...cur, srcText: d.text, offs: d.quote_offsets } : cur,
+            );
+          }
+        })
+        .catch(() => {});
+    }
   };
   const closePanel = () => setPanel(null);
   const onPanelKey = (e) => {
@@ -3458,16 +3475,38 @@ export default function Screen() {
               <div style={{ marginTop: 24 }}>
                 <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 8 }}>Report text</h3>
                 <p style={{ lineHeight: 1.7 }}>
-                  {splitSentences(pItem.rep).map((s, i) => {
-                    const on =
-                      (panel.sent && s === panel.sent) ||
-                      (panel.hl && s.toLowerCase().includes(panel.hl.toLowerCase()));
-                    return (
-                      <React.Fragment key={i}>
-                        {on ? <mark className="dx-mark">{s}</mark> : s}{" "}
-                      </React.Fragment>
-                    );
-                  })}
+                  {panel.srcText &&
+                  panel.offs &&
+                  panel.offs.some((o) => panel.srcText.slice(o.start, o.end).trim() === panel.sent)
+                    ? (() => {
+                        const parts = [];
+                        let at = 0;
+                        panel.offs
+                          .filter((o) => panel.srcText.slice(o.start, o.end).trim() === panel.sent)
+                          .sort((a, b) => a.start - b.start)
+                          .forEach((o, i) => {
+                            if (o.start < at) return;
+                            if (o.start > at) parts.push(panel.srcText.slice(at, o.start));
+                            parts.push(
+                              <mark key={i} className="dx-mark">
+                                {panel.srcText.slice(o.start, o.end)}
+                              </mark>,
+                            );
+                            at = o.end;
+                          });
+                        parts.push(panel.srcText.slice(at));
+                        return parts;
+                      })()
+                    : splitSentences(pItem.rep).map((s, i) => {
+                        const on =
+                          (panel.sent && s === panel.sent) ||
+                          (panel.hl && s.toLowerCase().includes(panel.hl.toLowerCase()));
+                        return (
+                          <React.Fragment key={i}>
+                            {on ? <mark className="dx-mark">{s}</mark> : s}{" "}
+                          </React.Fragment>
+                        );
+                      })}
                 </p>
                 {(panel.sent || panel.hl) && (
                   <p className="dx-lab" style={{ marginTop: 8 }}>
