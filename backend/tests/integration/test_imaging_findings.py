@@ -9,13 +9,17 @@ _DATE_KEYS = ("date", "reportDate")
 
 
 def _load(c: TestClient, patient: str) -> list[Any]:
+    """Load a bundle; the response is an object holding a list under 'reports'."""
     r = c.post(
         "/api/ingest/bundles",
         json={"s3Keys": [f"synthetic-bundle-{patient.replace('-', '')}.json"]},
     )
     assert r.status_code == 200, r.text
-    reports = r.json()
-    assert all(rep["skipped"] == [] for rep in reports), r.text
+    body = r.json()
+    assert body["failedFiles"] == [], r.text
+    assert body["failureCount"] == 0, r.text
+    reports = body["reports"]
+    assert all(rep.get("skipped", []) == [] for rep in reports), r.text
     return reports
 
 

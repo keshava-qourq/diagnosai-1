@@ -20,11 +20,11 @@ from app import errors
 from app.access import case_user
 from app.api_model import ApiModel
 from app.auth import CLINICIAN_ROLE, DEMO_VIEWER_ROLE, USER_ROLE, clinician_user, require_roles
+from app.cohort_dataset import ensure_patient
 from app.condition_pack import registry
 from app.condition_pack.schema import Pack
 from app.criteria_service import store_criteria, stored_scoring
 from app.database import get_db
-from app.demo_dataset import ensure_demo_patient
 from app.evidence_service import (
     attach_source_refs,
     evidence_link_evaluation,
@@ -57,6 +57,7 @@ PACKET_LIFETIME = timedelta(hours=24)
 
 class DecisionRequest(ApiModel):
     decision: str
+    reason: str | None = None
 
 
 class OutcomeRequest(ApiModel):
@@ -96,7 +97,7 @@ def _present(result: dict[str, object]) -> None:
 def _patient_or_404(session: Session, patient_id: str) -> Patient:
     # A demonstration patient's history is put in place once, also when a loaded bundle
     # created the patient first; other patients are left alone.
-    ensure_demo_patient(session, patient_id)
+    ensure_patient(session, patient_id)
     patient = find_patient(session, patient_id)
     if patient is None:
         raise HTTPException(errors.PATIENT_NOT_FOUND.status, errors.PATIENT_NOT_FOUND.message)
@@ -317,10 +318,14 @@ def record_decision(
     session: Annotated[Session, Depends(get_db)],
 ) -> dict[str, str]:
     patient = _patient_or_404(session, patient_id)
+    decision = _require_text(body.decision)
+    if decision.lower() == "disagree" and not (body.reason or "").strip():
+        # A disagreement is not decision-ready without the clinician's reason for it.
+        raise HTTPException(422, "A reason is required when the decision is disagree.")
     row = Decision(
         id=str(uuid4()),
         patient_id=patient.id,
-        decision=_require_text(body.decision),
+        decision=decision,
         recorded_by=user.id,
         recorded_at=datetime.now(UTC),
     )

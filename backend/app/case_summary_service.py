@@ -10,18 +10,18 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.case_summary_models import CardEvidenceItem, CaseSummaryCard
 from app.condition_pack.schema import Pack
 from app.criteria_service import stored_scoring
 from app.evidence_service import attach_source_refs
 from app.models import Patient
+from app.replay_service import history_dates
 from app.schemas import (
-    CaseSummaryPageResponse,
     CounterEvidenceRule,
     CriteriaResults,
     DetectedSignal,
     LookAlike,
     SourceLink,
-    TopEvidenceItem,
 )
 from app.services import INSUFFICIENT_TIER, SYNTHETIC_LABEL, score_patient
 from app.signals.base import TAGS
@@ -66,17 +66,24 @@ def _tag(source_type: object) -> str:
     return TAGS.get(str(source_type), "Record")
 
 
-def _from_signal(sig: DetectedSignal) -> TopEvidenceItem:
-    return TopEvidenceItem(
+def _joined(codes: list[str]) -> str | None:
+    """The distinct codes in the order found, as one text, or None when there are none."""
+    seen = list(dict.fromkeys(c for c in codes if c))
+    return ", ".join(seen) if seen else None
+
+
+def _from_signal(sig: DetectedSignal) -> CardEvidenceItem:
+    return CardEvidenceItem(
         key=sig.key,
         name=sig.name,
         date=sig.date,
         source_tag=sig.tag,
         source_links=sig.source_links,
+        code=_joined([str(i.code) for i in sig.items if i.code]),
     )
 
 
-def _from_rule(rule: dict[str, Any]) -> TopEvidenceItem:
+def _from_rule(rule: dict[str, Any], with_code: bool = True) -> CardEvidenceItem:
     evidence = [e for e in rule.get("evidence") or [] if isinstance(e, dict)]
     evidence.sort(key=lambda e: (e.get("date") is None, e.get("date") or ""))
     first = evidence[0] if evidence else {}
@@ -90,12 +97,14 @@ def _from_rule(rule: dict[str, Any]) -> TopEvidenceItem:
         if e.get("sourceType") and e.get("sourceRefId")
     ]
     source_type = first.get("sourceType") or str(first.get("source") or "").partition(":")[0]
-    return TopEvidenceItem(
+    code = _joined([str(e["code"]) for e in evidence if e.get("code")]) if with_code else None
+    return CardEvidenceItem(
         key=str(rule["id"]),
         name=str(rule["label"]),
         date=first.get("date"),
         source_tag=_tag(source_type),
         source_links=links,
+        code=code,
     )
 
 
@@ -106,11 +115,15 @@ def _is_positive_lab(sig: DetectedSignal) -> bool:
     return any(w in value for w in _POSITIVE_WORDS)
 
 
-def top_evidence(result: dict[str, Any]) -> list[TopEvidenceItem]:
-    """Up to five items: the heaviest pack rules first, then other detected signals."""
+def top_evidence(result: dict[str, Any], pack: Pack | None = None) -> list[CardEvidenceItem]:
+    """Up to five items: the heaviest pack rules first, then other detected signals.
+
+    With the pack, a rule that matches a phrase in the records (not a code set) shows no code.
+    """
+    coded = {r.id for r in pack.signals if r.code_set} if pack is not None else None
     detected: dict[str, DetectedSignal] = {s.key: s for s in result.get("detectedSignals") or []}
     used: set[str] = set()
-    ranked: list[tuple[int, TopEvidenceItem]] = []
+    ranked: list[tuple[int, CardEvidenceItem]] = []
     for rule in result.get("signals") or []:
         key = PACK_TO_DETECTED.get(rule["id"])
         sig = detected.get(key) if key else None
@@ -118,7 +131,8 @@ def top_evidence(result: dict[str, Any]) -> list[TopEvidenceItem]:
             used.add(sig.key)
             ranked.append((int(rule["weight"]), _from_signal(sig)))
         else:
-            ranked.append((int(rule["weight"]), _from_rule(rule)))
+            with_code = coded is None or rule["id"] in coded
+            ranked.append((int(rule["weight"]), _from_rule(rule, with_code)))
     for key, sig in detected.items():
         if key not in used and _is_positive_lab(sig):
             ranked.append((0, _from_signal(sig)))
@@ -159,15 +173,19 @@ def _statement(tier: str) -> str:
     )
 
 
+def _number(value: object) -> int | None:
+    return int(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
+
+
 def assemble(
     pack: Pack,
     patient: Patient,
     result: dict[str, Any],
     criteria: dict[str, Any] | None = None,
-) -> CaseSummaryPageResponse:
+) -> CaseSummaryCard:
     """The summary page from one scoring result; `criteria` overrides the result's criteria."""
     tier = str(result["tier"])
-    top = top_evidence(result)
+    top = top_evidence(result, pack)
     needs = [str(n) for n in result.get("whatWeNeed") or []]
     insufficient = tier == INSUFFICIENT_TIER
     workup: list[str] = []
@@ -182,7 +200,7 @@ def assemble(
     against = [CounterEvidenceRule.model_validate(c) for c in result.get("counterEvidence") or []]
     raw_criteria = criteria or result.get("criteriaResults")
     looks = [LookAlike.model_validate(item) for item in result.get("lookAlikes") or []]
-    return CaseSummaryPageResponse(
+    return CaseSummaryCard(
         label=SYNTHETIC_LABEL,
         patient_id=patient.dataset_patient_id,
         patient_name=patient.display_name,
@@ -190,6 +208,8 @@ def assemble(
         as_of_date=result.get("asOfDate"),
         pack_name=pack.name,
         pack_version=pack.version,
+        score=_number(result.get("score")),
+        rules_score=_number(result.get("rulesScore")),
         statement=_statement(tier),
         top_evidence=top,
         evidence_against=against,
@@ -210,12 +230,20 @@ def assemble(
 
 def build_case_summary(
     session: Session, patient: Patient, pack: Pack, as_of: date | None
-) -> CaseSummaryPageResponse:
-    """Scores the patient as of the date (else the last scoring's date) and assembles the page."""
+) -> CaseSummaryCard:
+    """Scores the patient as of the date and assembles the page.
+
+    Without a date the summary is as of the last scoring; a patient never scored is read on all
+    its data and the card states the latest date in the history as its as-of date.
+    """
     stored = stored_scoring(session, patient, pack)
     if as_of is None and stored is not None:
         as_of = stored[0]
     result = score_patient(session, patient, pack, as_of)
+    if result.get("asOfDate") is None:
+        days = history_dates(session, patient)
+        if days:
+            result["asOfDate"] = days[-1].isoformat()
     attach_source_refs(session, patient, result)
     criteria = stored[1] if stored is not None and stored[0] == as_of else None
     return assemble(pack, patient, result, criteria)

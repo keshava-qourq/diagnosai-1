@@ -1,0 +1,15 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "synth-test-07", "name": [{"given": ["Anna"], "family": "Keller"}], "birthDate": "1988-04-10"}},
+    {"resource": {"resourceType": "Condition", "id": "anna-cond-1", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "M54.5"}], "text": "Chronic low back pain"}, "subject": {"reference": "Patient/synth-test-07"}, "onsetDateTime": "2023-01-10"}},
+    {"resource": {"resourceType": "Condition", "id": "anna-cond-2", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "H20.0"}], "text": "Anterior uveitis"}, "subject": {"reference": "Patient/synth-test-07"}, "recordedDate": "2023-06-05"}},
+    {"resource": {"resourceType": "Condition", "id": "anna-cond-3", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "L40"}], "text": "Psoriasis"}, "subject": {"reference": "Patient/synth-test-07"}, "recordedDate": "2023-09-12"}},
+    {"resource": {"resourceType": "Condition", "id": "anna-cond-4", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "K50"}], "text": "Inflammatory bowel disease"}, "subject": {"reference": "Patient/synth-test-07"}, "recordedDate": "2024-01-20"}},
+    {"resource": {"resourceType": "MedicationRequest", "id": "anna-med-1", "status": "completed", "intent": "order", "medicationCodeableConcept": {"coding": [{"system": "http://www.nlm.nih.gov/research/umls/rxnorm", "code": "5640"}], "text": "Ibuprofen"}, "subject": {"reference": "Patient/synth-test-07"}, "authoredOn": "2023-02-14"}},
+    {"resource": {"resourceType": "DiagnosticReport", "id": "anna-dr-1", "status": "final", "code": {"coding": [{"system": "http://www.ama-assn.org/go/cpt", "code": "72202"}], "text": "MRI sacroiliac joints"}, "subject": {"reference": "Patient/synth-test-07"}, "effectiveDateTime": "2024-03-12", "conclusion": "MRI of the sacroiliac joints shows bone marrow edema."}},
+    {"resource": {"resourceType": "Observation", "id": "anna-obs-1", "status": "final", "code": {"coding": [{"system": "http://loinc.org", "code": "HLA-B27"}], "text": "HLA-B27 positive"}, "subject": {"reference": "Patient/synth-test-07"}, "effectiveDateTime": "2024-05-20", "valueString": "Positive"}},
+    {"resource": {"resourceType": "Observation", "id": "anna-obs-2", "status": "final", "code": {"coding": [{"system": "http://loinc.org", "code": "1988-5"}], "text": "Normal CRP"}, "subject": {"reference": "Patient/synth-test-07"}, "effectiveDateTime": "2025-03-01", "valueQuantity": {"value": 3, "unit": "mg/L"}}}
+  ]
+}

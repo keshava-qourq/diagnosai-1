@@ -1,0 +1,9 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "synth-test-08", "name": [{"given": ["Tom"], "family": "Reyes"}], "birthDate": "1985-09-03"}},
+    {"resource": {"resourceType": "Condition", "id": "tom-cond-1", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "M54.5"}], "text": "Chronic low back pain"}, "subject": {"reference": "Patient/synth-test-08"}, "onsetDateTime": "2023-06-12"}},
+    {"resource": {"resourceType": "Observation", "id": "tom-obs-1", "status": "final", "code": {"coding": [{"system": "http://loinc.org", "code": "HLA-B27"}], "text": "HLA-B27 positive"}, "subject": {"reference": "Patient/synth-test-08"}, "effectiveDateTime": "2025-03-01", "valueString": "Positive"}}
+  ]
+}
