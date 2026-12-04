@@ -3,6 +3,16 @@
 > Maintained by QuorQ AI SDLC. Text between `sdlc:auto` markers is regenerated; anything outside them is yours and is kept.
 
 <!-- sdlc:auto:start releases -->
+## dee84187da29 — 2026-12-04
+
+**Commit:** `dee8418`
+
+**Delivered:**
+- US-005: See gaps and unreachable history on the timeline
+- US-008: Detect signal-map signals from records, claims and intake
+- US-010: Extract radiology findings from report text with the quoted sentence
+- US-014: Link every flag to the source record behind it
+
 ## aee9917d8939 — 2026-12-04
 
 **Commit:** `aee9917`
