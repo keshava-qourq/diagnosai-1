@@ -271,6 +271,24 @@ describe("CaseSummary entry by address", () => {
   });
 });
 
+describe("CaseSummary top card", () => {
+  it("[AC-085] [AC-086] [AC-087] [AC-088] shows tier, evidence and consideration wording with no order controls", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: null } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/Scored as of/, {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getAllByText("High").length).toBeGreaterThan(0);
+    expect(screen.getByText("Top evidence for")).toBeTruthy();
+    expect(screen.getByText(/This is a consideration, not a diagnosis/)).toBeTruthy();
+    const names = screen.getAllByRole("button").map((b) => b.textContent || "");
+    expect(names.some((n) => /^(order|prescribe|schedule|bill)/i.test(n.trim()))).toBe(false);
+  });
+});
+
 describe("CaseSummary tiers", () => {
   const open = async (id: string) => {
     vi.spyOn(api, "GET").mockResolvedValue({ data: null } as never);

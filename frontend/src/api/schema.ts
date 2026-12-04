@@ -277,6 +277,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patient_id}/case-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Case Summary */
+        get: operations["case_summary_api_patients__patient_id__case_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patient_id}/score": {
         parameters: {
             query?: never;
@@ -291,23 +308,6 @@ export interface paths {
          * @description Score the patient with the active pack and any imported model score.
          */
         post: operations["score_api_patients__patient_id__score_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/patients/{patient_id}/case-summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Case Summary */
-        get: operations["case_summary_api_patients__patient_id__case_summary_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -696,6 +696,77 @@ export interface components {
             failureCount: number;
             /** Elapsedms */
             elapsedMs: number;
+        };
+        /**
+         * CaseSummaryPageResponse
+         * @description The one-page case summary: every section a clinician needs for a decision (AC-085 to AC-088).
+         *
+         *     `tier`, `as_of_date`, `pack_name` and `pack_version` form the top card, with at most five
+         *     `top_evidence` items. `evidence_against` lists the counter-evidence rules that fired and
+         *     `evidence_against_statement` says explicitly when none was found. `conflicting_labels`
+         *     names labels that disagree. `criteria` holds ASAS and SPARTAN, each met, not met or
+         *     unknown. `named_alternatives` are worded as considerations. `workup` is suggested
+         *     reasoning, never an order, and `workup_reasoning` explains it; `what_we_need` lists the
+         *     missing inputs when the tier is Insufficient history. `statement` words the result as a
+         *     consideration, never a diagnosis. `label` is the synthetic-data label.
+         */
+        CaseSummaryPageResponse: {
+            /** Label */
+            label: string;
+            /** Patientid */
+            patientId: string;
+            /** Patientname */
+            patientName?: string | null;
+            /** Tier */
+            tier: string;
+            /** Asofdate */
+            asOfDate?: string | null;
+            /** Packname */
+            packName: string;
+            /** Packversion */
+            packVersion: string;
+            /** Statement */
+            statement: string;
+            /**
+             * Topevidence
+             * @default []
+             */
+            topEvidence: components["schemas"]["TopEvidenceItem"][];
+            /**
+             * Evidenceagainst
+             * @default []
+             */
+            evidenceAgainst: components["schemas"]["CounterEvidenceRule"][];
+            /** Evidenceagainststatement */
+            evidenceAgainstStatement: string;
+            /**
+             * Conflictinglabels
+             * @default []
+             */
+            conflictingLabels: string[];
+            criteria?: components["schemas"]["CriteriaResults"] | null;
+            /**
+             * Namedalternatives
+             * @default []
+             */
+            namedAlternatives: string[];
+            /**
+             * Lookalikes
+             * @default []
+             */
+            lookAlikes: components["schemas"]["LookAlike"][];
+            /**
+             * Workup
+             * @default []
+             */
+            workup: string[];
+            /** Workupreasoning */
+            workupReasoning?: string | null;
+            /**
+             * Whatweneed
+             * @default []
+             */
+            whatWeNeed: string[];
         };
         /**
          * CaseSummaryResponse
@@ -1498,6 +1569,28 @@ export interface components {
             statement: string;
         };
         /**
+         * TopEvidenceItem
+         * @description One top evidence item of the case summary card, with its date and source tag.
+         *
+         *     `source_tag` is "Record", "Insurance claim" or "You told us"; `source_links` resolve
+         *     to the underlying sources.
+         */
+        TopEvidenceItem: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Date */
+            date?: string | null;
+            /** Sourcetag */
+            sourceTag: string;
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+        };
+        /**
          * UnconnectedFact
          * @description A fact in the history that nobody connected, linked to its source.
          */
@@ -2072,20 +2165,18 @@ export interface operations {
             };
         };
     };
-    score_api_patients__patient_id__score_post: {
+    case_summary_api_patients__patient_id__case_summary_get: {
         parameters: {
-            query?: never;
+            query?: {
+                asOf?: string | null;
+            };
             header?: never;
             path: {
                 patient_id: string;
             };
             cookie?: never;
         };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["ScoreRequest"] | null;
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -2093,7 +2184,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ScoreResponse"];
+                    "application/json": components["schemas"]["CaseSummaryResponse"];
                 };
             };
             /** @description Sign in first. */
@@ -2126,18 +2217,20 @@ export interface operations {
             };
         };
     };
-    case_summary_api_patients__patient_id__case_summary_get: {
+    score_api_patients__patient_id__score_post: {
         parameters: {
-            query?: {
-                asOf?: string | null;
-            };
+            query?: never;
             header?: never;
             path: {
                 patient_id: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ScoreRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2145,7 +2238,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CaseSummaryResponse"];
+                    "application/json": components["schemas"]["ScoreResponse"];
                 };
             };
             /** @description Sign in first. */

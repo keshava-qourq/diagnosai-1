@@ -623,6 +623,53 @@ class CaseSummaryResponse(ApiModel):
     result: dict[str, object] | None = None
 
 
+class TopEvidenceItem(ApiModel):
+    """One top evidence item of the case summary card, with its date and source tag.
+
+    `source_tag` is "Record", "Insurance claim" or "You told us"; `source_links` resolve
+    to the underlying sources.
+    """
+
+    key: str
+    name: str
+    date: str | None = None
+    source_tag: str
+    source_links: list[SourceLink] = []
+
+
+class CaseSummaryPageResponse(ApiModel):
+    """The one-page case summary: every section a clinician needs for a decision (AC-085 to AC-088).
+
+    `tier`, `as_of_date`, `pack_name` and `pack_version` form the top card, with at most five
+    `top_evidence` items. `evidence_against` lists the counter-evidence rules that fired and
+    `evidence_against_statement` says explicitly when none was found. `conflicting_labels`
+    names labels that disagree. `criteria` holds ASAS and SPARTAN, each met, not met or
+    unknown. `named_alternatives` are worded as considerations. `workup` is suggested
+    reasoning, never an order, and `workup_reasoning` explains it; `what_we_need` lists the
+    missing inputs when the tier is Insufficient history. `statement` words the result as a
+    consideration, never a diagnosis. `label` is the synthetic-data label.
+    """
+
+    label: str
+    patient_id: str
+    patient_name: str | None = None
+    tier: str
+    as_of_date: str | None = None
+    pack_name: str
+    pack_version: str
+    statement: str
+    top_evidence: list[TopEvidenceItem] = []
+    evidence_against: list[CounterEvidenceRule] = []
+    evidence_against_statement: str
+    conflicting_labels: list[str] = []
+    criteria: CriteriaResults | None = None
+    named_alternatives: list[str] = []
+    look_alikes: list[LookAlike] = []
+    workup: list[str] = []
+    workup_reasoning: str | None = None
+    what_we_need: list[str] = []
+
+
 class WorklistRow(ApiModel):
     """One patient row of the worklist, at the tier of the latest scoring (AC-075, AC-078).
 

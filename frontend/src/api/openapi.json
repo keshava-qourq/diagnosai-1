@@ -622,6 +622,71 @@
         }
       }
     },
+    "/api/patients/{patient_id}/case-summary": {
+      "get": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Case Summary",
+        "operationId": "case_summary_api_patients__patient_id__case_summary_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          },
+          {
+            "name": "asOf",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Asof"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseSummaryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first."
+          },
+          "403": {
+            "description": "Your role does not allow this view."
+          },
+          "404": {
+            "description": "No patient was found for this identifier."
+          },
+          "422": {
+            "description": "The scoring date must be a valid date."
+          }
+        }
+      }
+    },
     "/api/patients/{patient_id}/score": {
       "post": {
         "tags": [
@@ -670,71 +735,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ScoreResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Sign in first."
-          },
-          "403": {
-            "description": "Your role does not allow this view."
-          },
-          "404": {
-            "description": "No patient was found for this identifier."
-          },
-          "422": {
-            "description": "The scoring date must be a valid date."
-          }
-        }
-      }
-    },
-    "/api/patients/{patient_id}/case-summary": {
-      "get": {
-        "tags": [
-          "Clinical"
-        ],
-        "summary": "Case Summary",
-        "operationId": "case_summary_api_patients__patient_id__case_summary_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "patient_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Patient Id"
-            }
-          },
-          {
-            "name": "asOf",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Asof"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CaseSummaryResponse"
                 }
               }
             }
@@ -1681,6 +1681,149 @@
         ],
         "title": "BundleLoadResponse",
         "description": "The outcome of a bundle load of one or many files, with the totals (AC-018).\n\n`reports` has one entry per loaded file; `failed_files` lists each file that failed;\n`patients_loaded` and `failure_count` are the totals; `elapsed_ms` is the whole load."
+      },
+      "CaseSummaryPageResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "patientName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patientname"
+          },
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "asOfDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asofdate"
+          },
+          "packName": {
+            "type": "string",
+            "title": "Packname"
+          },
+          "packVersion": {
+            "type": "string",
+            "title": "Packversion"
+          },
+          "statement": {
+            "type": "string",
+            "title": "Statement"
+          },
+          "topEvidence": {
+            "items": {
+              "$ref": "#/components/schemas/TopEvidenceItem"
+            },
+            "type": "array",
+            "title": "Topevidence",
+            "default": []
+          },
+          "evidenceAgainst": {
+            "items": {
+              "$ref": "#/components/schemas/CounterEvidenceRule"
+            },
+            "type": "array",
+            "title": "Evidenceagainst",
+            "default": []
+          },
+          "evidenceAgainstStatement": {
+            "type": "string",
+            "title": "Evidenceagainststatement"
+          },
+          "conflictingLabels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Conflictinglabels",
+            "default": []
+          },
+          "criteria": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CriteriaResults"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "namedAlternatives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Namedalternatives",
+            "default": []
+          },
+          "lookAlikes": {
+            "items": {
+              "$ref": "#/components/schemas/LookAlike"
+            },
+            "type": "array",
+            "title": "Lookalikes",
+            "default": []
+          },
+          "workup": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Workup",
+            "default": []
+          },
+          "workupReasoning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workupreasoning"
+          },
+          "whatWeNeed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Whatweneed",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "patientId",
+          "tier",
+          "packName",
+          "packVersion",
+          "statement",
+          "evidenceAgainstStatement"
+        ],
+        "title": "CaseSummaryPageResponse",
+        "description": "The one-page case summary: every section a clinician needs for a decision (AC-085 to AC-088).\n\n`tier`, `as_of_date`, `pack_name` and `pack_version` form the top card, with at most five\n`top_evidence` items. `evidence_against` lists the counter-evidence rules that fired and\n`evidence_against_statement` says explicitly when none was found. `conflicting_labels`\nnames labels that disagree. `criteria` holds ASAS and SPARTAN, each met, not met or\nunknown. `named_alternatives` are worded as considerations. `workup` is suggested\nreasoning, never an order, and `workup_reasoning` explains it; `what_we_need` lists the\nmissing inputs when the tier is Insufficient history. `statement` words the result as a\nconsideration, never a diagnosis. `label` is the synthetic-data label."
       },
       "CaseSummaryResponse": {
         "properties": {
@@ -3536,6 +3679,49 @@
         ],
         "title": "SpartanResult",
         "description": "The SPARTAN points: per-item points, the total and the configured threshold result (AC-030).\n\n`threshold_reached` is None when the patient is over 45 or no threshold is configured."
+      },
+      "TopEvidenceItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "sourceTag": {
+            "type": "string",
+            "title": "Sourcetag"
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "sourceTag"
+        ],
+        "title": "TopEvidenceItem",
+        "description": "One top evidence item of the case summary card, with its date and source tag.\n\n`source_tag` is \"Record\", \"Insurance claim\" or \"You told us\"; `source_links` resolve\nto the underlying sources."
       },
       "UnconnectedFact": {
         "properties": {
