@@ -330,3 +330,68 @@ class TimelineResponse(ApiModel):
     items: list[TimelineItem]
     gaps: list[TimelineGap]
     hidden_count: int
+
+
+class SignalItem(ApiModel):
+    """One record, claim line or intake answer that contributed to a detected signal."""
+
+    source_type: str
+    source_ref_id: str
+    date: str | None = None
+    description: str
+    code: str | None = None
+    provider: str | None = None
+
+
+class DetectedSignal(ApiModel):
+    """A signal-map signal found across records, claims and intake answers, counted once.
+
+    `tag` is "Record", "Insurance claim" or "You told us". `date` is the earliest
+    qualifying date. `items` lists the contributing items and `source_links` links each
+    one to its source. The optional fields are set by the signals that carry them:
+    laboratory (`value`, `units`, `reference_range`, `result_date`), care-seeking
+    (`visit_count`, `provider_type_count`, `period_start`, `period_end`) and
+    patient-reported (`question`, `answer`) (AC-023 to AC-028).
+    """
+
+    key: str
+    name: str
+    category: str
+    tag: str
+    date: str | None = None
+    items: list[SignalItem]
+    source_links: list[SourceLink] = []
+    value: str | None = None
+    units: str | None = None
+    reference_range: str | None = None
+    result_date: str | None = None
+    visit_count: int | None = None
+    provider_type_count: int | None = None
+    period_start: str | None = None
+    period_end: str | None = None
+    question: str | None = None
+    answer: str | None = None
+
+
+class ScoreResponse(ApiModel):
+    """The patient's score as of the chosen date, with the detected signals.
+
+    Uses only data on or before `as_of_date`; the same patient and date give the same result.
+    """
+
+    patient_id: str
+    as_of_date: str | None = None
+    score: int
+    rules_score: int
+    model_score: dict[str, object] | None = None
+    combination: dict[str, object]
+    tier: str
+    signals: list[dict[str, object]]
+    detected_signals: list[DetectedSignal] = []
+    top_evidence: list[dict[str, object]]
+    counter_evidence: list[dict[str, object]]
+    look_alikes: list[dict[str, object]]
+    workup: list[str]
+    pack: dict[str, str]
+    pack_name: str
+    pack_version: str

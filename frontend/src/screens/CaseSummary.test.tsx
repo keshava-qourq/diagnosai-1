@@ -30,6 +30,54 @@ const timeline = {
   hidden_count: 3,
 };
 
+describe("CaseSummary detected signals", () => {
+  it("[AC-023] [AC-025] [AC-026] [AC-027] [AC-028] shows each signal with date, details, tag and source link", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: {
+        detectedSignals: [
+          {
+            key: "crp",
+            name: "zzCRP signal",
+            category: "Laboratory",
+            tag: "Record",
+            date: "2022-01-02",
+            value: "14",
+            units: "mg/L",
+            referenceRange: "0-5",
+            resultDate: "2022-01-02",
+            items: [
+              { sourceType: "record", sourceRefId: "r9", date: "2022-01-02", description: "CRP" },
+            ],
+            sourceLinks: [{ tag: "Record", sourceType: "record", sourceRefId: "r9" }],
+          },
+          {
+            key: "morning",
+            name: "Morning stiffness",
+            category: "Intake",
+            tag: "You told us",
+            items: [],
+            sourceLinks: [{ tag: "You told us", sourceType: "intake", sourceRefId: "i9" }],
+            question: "How long?",
+            answer: "60 minutes",
+          },
+        ],
+      },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("zzCRP signal")).toBeTruthy();
+    expect(screen.getByText(/Value 14 mg\/L \(reference 0-5\)/)).toBeTruthy();
+    expect(screen.getByText("How long?: 60 minutes")).toBeTruthy();
+    const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("/api/sources/record/r9");
+    expect(hrefs).toContain("/api/sources/intake/i9");
+  });
+});
+
 describe("CaseSummary timeline", () => {
   beforeEach(() => {
     vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);

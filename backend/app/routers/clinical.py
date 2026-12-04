@@ -7,7 +7,7 @@ the demo viewer as well as the clinician.
 
 import hashlib
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 from uuid import uuid4
 
@@ -24,6 +24,7 @@ from app.condition_pack.schema import Pack, PackError
 from app.database import get_db
 from app.demo_dataset import ensure_demo_patient
 from app.models import Decision, Outcome, Patient, ReferralPacket, User
+from app.schemas import ScoreResponse
 from app.services import SYNTHETIC_LABEL, find_patient, patient_items, score_patient
 
 router = APIRouter(prefix="/api", tags=["Clinical"])
@@ -96,13 +97,22 @@ def worklist(
     }
 
 
-@router.post("/patients/{patient_id}/score")
+@router.post(
+    "/patients/{patient_id}/score",
+    response_model=ScoreResponse,
+    responses={
+        401: {"description": errors.NOT_SIGNED_IN.message},
+        403: {"description": errors.ROLE_NOT_ALLOWED.message},
+        404: {"description": errors.PATIENT_NOT_FOUND.message},
+        422: {"description": errors.AS_OF_DATE_INVALID.message},
+    },
+)
 def score(
     patient_id: str,
     _user: Annotated[User, Depends(case_user)],
     session: Annotated[Session, Depends(get_db)],
     body: ScoreRequest | None = None,
-) -> dict[str, object]:
+) -> ScoreResponse:
     """Score the patient with the active pack and any imported model score."""
     patient = _patient_or_404(session, patient_id)
     pack = _active_pack(session)
@@ -110,10 +120,21 @@ def score(
         raise HTTPException(
             errors.NO_ACTIVE_CONDITION_PACK.status, errors.NO_ACTIVE_CONDITION_PACK.message
         )
-    return {
-        "patientId": patient.dataset_patient_id,
-        **score_patient(session, patient, pack),
-    }
+    raw_date = body.as_of_date or body.as_of if body else None
+    as_of = None
+    if raw_date:
+        try:
+            as_of = date.fromisoformat(raw_date[:10])
+        except ValueError:
+            raise HTTPException(
+                errors.AS_OF_DATE_INVALID.status, errors.AS_OF_DATE_INVALID.message
+            ) from None
+    return ScoreResponse.model_validate(
+        {
+            "patientId": patient.dataset_patient_id,
+            **score_patient(session, patient, pack, as_of),
+        }
+    )
 
 
 @router.get("/patients/{patient_id}/case-summary")

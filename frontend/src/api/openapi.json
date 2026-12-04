@@ -629,21 +629,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "title": "Response Score Api Patients  Patient Id  Score Post"
+                  "$ref": "#/components/schemas/ScoreResponse"
                 }
               }
             }
           },
+          "401": {
+            "description": "Sign in first."
+          },
+          "403": {
+            "description": "Your role does not allow this view."
+          },
+          "404": {
+            "description": "No patient was found for this identifier."
+          },
           "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
+            "description": "The scoring date must be a valid date."
           }
         }
       }
@@ -1726,6 +1727,172 @@
         ],
         "title": "DecisionRequest"
       },
+      "DetectedSignal": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "tag": {
+            "type": "string",
+            "title": "Tag"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SignalItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "referenceRange": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referencerange"
+          },
+          "resultDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resultdate"
+          },
+          "visitCount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visitcount"
+          },
+          "providerTypeCount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Providertypecount"
+          },
+          "periodStart": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Periodstart"
+          },
+          "periodEnd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Periodend"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "category",
+          "tag",
+          "items"
+        ],
+        "title": "DetectedSignal",
+        "description": "A signal-map signal found across records, claims and intake answers, counted once.\n\n`tag` is \"Record\", \"Insurance claim\" or \"You told us\". `date` is the earliest\nqualifying date. `items` lists the contributing items and `source_links` links each\none to its source. The optional fields are set by the signals that carry them:\nlaboratory (`value`, `units`, `reference_range`, `result_date`), care-seeking\n(`visit_count`, `provider_type_count`, `period_start`, `period_end`) and\npatient-reported (`question`, `answer`) (AC-023 to AC-028)."
+      },
       "EvaluationStartRequest": {
         "properties": {
           "threshold": {
@@ -2133,6 +2300,128 @@
         "type": "object",
         "title": "ScoreRequest"
       },
+      "ScoreResponse": {
+        "properties": {
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "asOfDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asofdate"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "rulesScore": {
+            "type": "integer",
+            "title": "Rulesscore"
+          },
+          "modelScore": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelscore"
+          },
+          "combination": {
+            "type": "object",
+            "title": "Combination"
+          },
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "signals": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Signals"
+          },
+          "detectedSignals": {
+            "items": {
+              "$ref": "#/components/schemas/DetectedSignal"
+            },
+            "type": "array",
+            "title": "Detectedsignals",
+            "default": []
+          },
+          "topEvidence": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Topevidence"
+          },
+          "counterEvidence": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Counterevidence"
+          },
+          "lookAlikes": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Lookalikes"
+          },
+          "workup": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Workup"
+          },
+          "pack": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Pack"
+          },
+          "packName": {
+            "type": "string",
+            "title": "Packname"
+          },
+          "packVersion": {
+            "type": "string",
+            "title": "Packversion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "patientId",
+          "score",
+          "rulesScore",
+          "combination",
+          "tier",
+          "signals",
+          "topEvidence",
+          "counterEvidence",
+          "lookAlikes",
+          "workup",
+          "pack",
+          "packName",
+          "packVersion"
+        ],
+        "title": "ScoreResponse",
+        "description": "The patient's score as of the chosen date, with the detected signals.\n\nUses only data on or before `as_of_date`; the same patient and date give the same result."
+      },
       "SetPasswordRequest": {
         "properties": {
           "currentPassword": {
@@ -2222,6 +2511,63 @@
         ],
         "title": "SignOutResponse",
         "description": "Confirmation that the current session is ended and its token no longer works."
+      },
+      "SignalItem": {
+        "properties": {
+          "sourceType": {
+            "type": "string",
+            "title": "Sourcetype"
+          },
+          "sourceRefId": {
+            "type": "string",
+            "title": "Sourcerefid"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sourceType",
+          "sourceRefId",
+          "description"
+        ],
+        "title": "SignalItem",
+        "description": "One record, claim line or intake answer that contributed to a detected signal."
       },
       "SkippedResource": {
         "properties": {
@@ -2327,6 +2673,30 @@
         ],
         "title": "SourceDetail",
         "description": "The underlying source an evidence item, criterion or finding resolves to.\n\n`source_type` is \"record\", \"claim\" or \"intake\"; `source_tag` is the label shown. `raw_values`\nholds the FHIR resource, claim line or intake answer as stored. For an intake source,\n`question` and `answer` carry the question asked and the answer given. `text` is the report\ntext when there is one, and `quote_offsets` mark the quoted sentences in it."
+      },
+      "SourceLink": {
+        "properties": {
+          "tag": {
+            "type": "string",
+            "title": "Tag"
+          },
+          "sourceType": {
+            "type": "string",
+            "title": "Sourcetype"
+          },
+          "sourceRefId": {
+            "type": "string",
+            "title": "Sourcerefid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tag",
+          "sourceType",
+          "sourceRefId"
+        ],
+        "title": "SourceLink",
+        "description": "A link from a timeline item to one underlying source.\n\n`tag` is the label shown: \"Record\", \"Insurance claim\" or \"You told us\".\n`source_type` is \"record\", \"claim\" or \"intake\"; with `source_ref_id` it is what\nGET /api/sources/{source_type}/{source_ref_id} resolves (AC-009 to AC-011)."
       },
       "UnmatchedClaimIdentifier": {
         "properties": {

@@ -8,7 +8,7 @@ what the running deployment can actually reach.
 import hashlib
 import os
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -194,10 +194,20 @@ def combine_scores(
     return final, {"rule": rule, "modelWeight": weight, "note": rule}
 
 
-def score_patient(session: Session, patient: Patient, pack: Pack) -> dict[str, object]:
-    """Score the patient with the pack's code sets, weights, thresholds and rules only."""
-    triples = patient_codes(session, patient)
-    texts = patient_texts(session, patient)
+def score_patient(
+    session: Session, patient: Patient, pack: Pack, as_of: date | None = None
+) -> dict[str, object]:
+    """Score the patient with the pack's code sets, weights, thresholds and rules only.
+
+    With `as_of`, only data dated on or before it is used.
+    """
+    from app.signals.engine import detect_signals  # local: the signals import this module
+
+    def in_time(day: str | None) -> bool:
+        return as_of is None or (day is not None and day <= as_of.isoformat())
+
+    triples = [t for t in patient_codes(session, patient) if in_time(t[2])]
+    texts = [t for t in patient_texts(session, patient) if in_time(t[2])]
 
     def matches(code_set: str) -> list[dict[str, str | None]]:
         wanted = set(pack.code_sets.get(code_set, ()))
@@ -268,6 +278,8 @@ def score_patient(session: Session, patient: Patient, pack: Pack) -> dict[str, o
         "combination": combination,
         "tier": tier,
         "signals": signals,
+        "asOfDate": as_of.isoformat() if as_of else None,
+        "detectedSignals": detect_signals(session, patient, as_of),
         "topEvidence": [{**e, "signal": s["id"]} for s in signals for e in s["evidence"]],
         "counterEvidence": counter,
         "lookAlikes": look_alikes,

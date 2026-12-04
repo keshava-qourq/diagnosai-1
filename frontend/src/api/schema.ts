@@ -748,6 +748,56 @@ export interface components {
             /** Decision */
             decision: string;
         };
+        /**
+         * DetectedSignal
+         * @description A signal-map signal found across records, claims and intake answers, counted once.
+         *
+         *     `tag` is "Record", "Insurance claim" or "You told us". `date` is the earliest
+         *     qualifying date. `items` lists the contributing items and `source_links` links each
+         *     one to its source. The optional fields are set by the signals that carry them:
+         *     laboratory (`value`, `units`, `reference_range`, `result_date`), care-seeking
+         *     (`visit_count`, `provider_type_count`, `period_start`, `period_end`) and
+         *     patient-reported (`question`, `answer`) (AC-023 to AC-028).
+         */
+        DetectedSignal: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Tag */
+            tag: string;
+            /** Date */
+            date?: string | null;
+            /** Items */
+            items: components["schemas"]["SignalItem"][];
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+            /** Value */
+            value?: string | null;
+            /** Units */
+            units?: string | null;
+            /** Referencerange */
+            referenceRange?: string | null;
+            /** Resultdate */
+            resultDate?: string | null;
+            /** Visitcount */
+            visitCount?: number | null;
+            /** Providertypecount */
+            providerTypeCount?: number | null;
+            /** Periodstart */
+            periodStart?: string | null;
+            /** Periodend */
+            periodEnd?: string | null;
+            /** Question */
+            question?: string | null;
+            /** Answer */
+            answer?: string | null;
+        };
         /** EvaluationStartRequest */
         EvaluationStartRequest: {
             /** Threshold */
@@ -916,6 +966,51 @@ export interface components {
             asOfDate?: string | null;
         };
         /**
+         * ScoreResponse
+         * @description The patient's score as of the chosen date, with the detected signals.
+         *
+         *     Uses only data on or before `as_of_date`; the same patient and date give the same result.
+         */
+        ScoreResponse: {
+            /** Patientid */
+            patientId: string;
+            /** Asofdate */
+            asOfDate?: string | null;
+            /** Score */
+            score: number;
+            /** Rulesscore */
+            rulesScore: number;
+            /** Modelscore */
+            modelScore?: Record<string, never> | null;
+            /** Combination */
+            combination: Record<string, never>;
+            /** Tier */
+            tier: string;
+            /** Signals */
+            signals: Record<string, never>[];
+            /**
+             * Detectedsignals
+             * @default []
+             */
+            detectedSignals: components["schemas"]["DetectedSignal"][];
+            /** Topevidence */
+            topEvidence: Record<string, never>[];
+            /** Counterevidence */
+            counterEvidence: Record<string, never>[];
+            /** Lookalikes */
+            lookAlikes: Record<string, never>[];
+            /** Workup */
+            workup: string[];
+            /** Pack */
+            pack: {
+                [key: string]: string;
+            };
+            /** Packname */
+            packName: string;
+            /** Packversion */
+            packVersion: string;
+        };
+        /**
          * SetPasswordRequest
          * @description The current password (the placeholder on first sign-in) and the new one.
          */
@@ -966,6 +1061,24 @@ export interface components {
             signedOut: boolean;
         };
         /**
+         * SignalItem
+         * @description One record, claim line or intake answer that contributed to a detected signal.
+         */
+        SignalItem: {
+            /** Sourcetype */
+            sourceType: string;
+            /** Sourcerefid */
+            sourceRefId: string;
+            /** Date */
+            date?: string | null;
+            /** Description */
+            description: string;
+            /** Code */
+            code?: string | null;
+            /** Provider */
+            provider?: string | null;
+        };
+        /**
          * SkippedResource
          * @description A resource the load did not store: an unused type or one that failed validation.
          *
@@ -1011,6 +1124,22 @@ export interface components {
              * @default []
              */
             quoteOffsets: components["schemas"]["QuoteOffset"][];
+        };
+        /**
+         * SourceLink
+         * @description A link from a timeline item to one underlying source.
+         *
+         *     `tag` is the label shown: "Record", "Insurance claim" or "You told us".
+         *     `source_type` is "record", "claim" or "intake"; with `source_ref_id` it is what
+         *     GET /api/sources/{source_type}/{source_ref_id} resolves (AC-009 to AC-011).
+         */
+        SourceLink: {
+            /** Tag */
+            tag: string;
+            /** Sourcetype */
+            sourceType: string;
+            /** Sourcerefid */
+            sourceRefId: string;
         };
         /**
          * UnmatchedClaimIdentifier
@@ -1536,17 +1665,36 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["ScoreResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Sign in first. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Your role does not allow this view. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient was found for this identifier. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The scoring date must be a valid date. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };

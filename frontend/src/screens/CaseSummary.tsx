@@ -1685,6 +1685,7 @@ export default function Screen() {
   const [cats, setCats] = React.useState(CATS);
   const [apiTl, setApiTl] = React.useState(null);
   const [activePack, setActivePack] = React.useState(null);
+  const [signals, setSignals] = React.useState([]);
   const [order, setOrder] = React.useState("asc");
   const [panel, setPanel] = React.useState(null);
   const [decisions, setDecisions] = React.useState({
@@ -1738,6 +1739,26 @@ export default function Screen() {
       live = false;
     };
   }, [pid, cats]);
+  React.useEffect(() => {
+    let live = true;
+    Promise.resolve()
+      .then(() =>
+        api.POST("/api/patients/{patient_id}/score", {
+          params: { path: { patient_id: pid } },
+          body: {},
+        }),
+      )
+      .then((res) => {
+        const d = res && res.data;
+        if (live) setSignals(d && Array.isArray(d.detectedSignals) ? d.detectedSignals : []);
+      })
+      .catch(() => {
+        if (live) setSignals([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [pid]);
   React.useEffect(() => {
     if (rescoring) return undefined;
     let live = true;
@@ -2758,6 +2779,55 @@ export default function Screen() {
               </p>
             </Section>
           </div>
+
+          {signals.length > 0 && (
+            <div className="dx-grid">
+              <Section id="h-sig" title="Detected signals" span2>
+                <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+                  {signals.map((s) => {
+                    const details = [];
+                    if (s.value != null)
+                      details.push(
+                        `Value ${s.value}${s.units ? " " + s.units : ""}` +
+                          (s.referenceRange ? ` (reference ${s.referenceRange})` : ""),
+                      );
+                    if (s.resultDate) details.push(`Result date ${s.resultDate}`);
+                    if (s.visitCount != null)
+                      details.push(
+                        `${s.visitCount} visits, ${s.providerTypeCount} provider types, ${s.periodStart} to ${s.periodEnd}`,
+                      );
+                    if (s.question) details.push(`${s.question}: ${s.answer}`);
+                    return (
+                      <li key={s.key} data-signal={s.key} style={{ marginBottom: 12 }}>
+                        <strong>{s.name}</strong> <span>{s.tag}</span>
+                        {s.date && <span> · {s.date}</span>}
+                        {details.map((d) => (
+                          <div key={d} className="dx-lab">
+                            {d}
+                          </div>
+                        ))}
+                        {s.items.map((it) => (
+                          <div key={it.sourceType + it.sourceRefId} className="dx-lab">
+                            {it.date ? it.date + " · " : ""}
+                            {it.description}
+                          </div>
+                        ))}
+                        {s.sourceLinks.map((l) => (
+                          <a
+                            key={l.sourceType + l.sourceRefId}
+                            href={`/api/sources/${l.sourceType}/${l.sourceRefId}`}
+                            style={{ marginRight: 8 }}
+                          >
+                            {l.tag}
+                          </a>
+                        ))}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Section>
+            </div>
+          )}
 
           {/* Row D: timeline + imaging */}
           <div className="dx-grid">

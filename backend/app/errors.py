@@ -147,3 +147,10 @@ BUNDLE_NOT_PARSEABLE = ApiError(
     code="bundle_not_parseable",
     message="The bundle file is not a parseable FHIR R4 bundle.",
 )
+
+# POST /api/patients/{patient_id}/score
+AS_OF_DATE_INVALID = ApiError(
+    status=422,
+    code="as_of_date_invalid",
+    message="The scoring date must be a valid date.",
+)
