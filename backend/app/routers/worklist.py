@@ -22,6 +22,9 @@ router = APIRouter(prefix="/api", tags=["Worklist"])
     responses={
         errors.NOT_SIGNED_IN.status: {"description": errors.NOT_SIGNED_IN.message},
         errors.ROLE_NOT_ALLOWED.status: {"description": errors.ROLE_NOT_ALLOWED.message},
+        errors.WORKLIST_STATUS_INVALID.status: {
+            "description": errors.WORKLIST_STATUS_INVALID.message
+        },
     },
 )
 def get_worklist(

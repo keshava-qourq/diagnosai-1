@@ -3603,6 +3603,17 @@
             "type": "string",
             "title": "Historyspan"
           },
+          "earliestReachableDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliestreachabledate"
+          },
           "intakeComplete": {
             "type": "boolean",
             "title": "Intakecomplete"

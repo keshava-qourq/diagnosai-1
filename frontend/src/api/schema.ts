@@ -1529,6 +1529,8 @@ export interface components {
             reason: string;
             /** Historyspan */
             historySpan: string;
+            /** Earliestreachabledate */
+            earliestReachableDate?: string | null;
             /** Intakecomplete */
             intakeComplete: boolean;
             /** Lastscoreddate */

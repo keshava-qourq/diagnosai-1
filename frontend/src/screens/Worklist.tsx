@@ -479,6 +479,9 @@ export default function Screen() {
                         <div className="wl-a-history">
                           <span className="wl-lab">Reachable history</span>
                           <p style={{ fontWeight: 600 }}>{p.history_span}</p>
+                          {p.earliest_reachable_date && (
+                            <p style={muted}>since {fmtDate(p.earliest_reachable_date)}</p>
+                          )}
                         </div>
                         <div className="wl-a-intake">
                           <span className="wl-lab">Symptom intake</span>

@@ -88,6 +88,49 @@ describe("Worklist", () => {
     );
   });
 
+  it("[AC-079] shows the one-line reason on a High row", async () => {
+    renderScreen();
+    expect(await screen.findByText("Reason for Marcus Hale")).toBeTruthy();
+  });
+
+  it("[AC-080] shows the history span, earliest date and intake state", async () => {
+    get.mockResolvedValue({
+      data: {
+        ...body,
+        items: [
+          { ...body.items[0], earliest_reachable_date: "2021-03-04", intake_complete: false },
+        ],
+      },
+    });
+    renderScreen();
+    await screen.findByText("Marcus Hale");
+    expect(screen.getByText("5 years")).toBeTruthy();
+    expect(screen.getByText("since 4 Mar 2021")).toBeTruthy();
+    expect(screen.getByText("Intake incomplete")).toBeTruthy();
+  });
+
+  it("[AC-081] shows the too-short reason and span without the word Low on the row", async () => {
+    get.mockResolvedValue({
+      data: {
+        ...body,
+        items: [
+          {
+            ...row("p2", "Luis Moreno", "Insufficient history", "2026-12-01"),
+            reason: "History is too short to score",
+            history_span: "10 months",
+          },
+        ],
+        matching_count: 1,
+      },
+    });
+    renderScreen();
+    await screen.findByText("Luis Moreno");
+    expect(screen.getByText("History is too short to score")).toBeTruthy();
+    expect(screen.getByText("10 months")).toBeTruthy();
+    const li = screen.getByText("Luis Moreno").closest("li");
+    expect(/\bLow\b/.test(li?.textContent ?? "")).toBe(false);
+  });
+
   it("[AC-075] shows an error when the worklist cannot load", async () => {
     get.mockResolvedValue({ error: {} });
     renderScreen();

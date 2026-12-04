@@ -148,6 +148,13 @@ BUNDLE_NOT_PARSEABLE = ApiError(
     message="The bundle file is not a parseable FHIR R4 bundle.",
 )
 
+# GET /api/worklist
+WORKLIST_STATUS_INVALID = ApiError(
+    status=422,
+    code="worklist_status_invalid",
+    message="Status must be High, Moderate, Insufficient history or Low.",
+)
+
 # POST /api/patients/{patient_id}/score
 AS_OF_DATE_INVALID = ApiError(
     status=422,

@@ -616,6 +616,7 @@ class WorklistRow(ApiModel):
     tier: str
     reason: str
     history_span: str
+    earliest_reachable_date: str | None = None
     intake_complete: bool
     last_scored_date: str | None = None
 
