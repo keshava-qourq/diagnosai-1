@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app import errors
+from app.api_model import ApiModel
 from app.auth import current_user
 from app.condition_pack import registry
 from app.condition_pack.schema import PackError
@@ -14,6 +15,13 @@ from app.models import User
 from app.schemas import ConditionPackRead, ConditionPackReloadResponse
 
 router = APIRouter(prefix="/api/condition-pack", tags=["Condition pack"])
+
+
+class PackReloadRequest(ApiModel):
+    """The pack text to load, when it is sent rather than read from the pack file."""
+
+    content: str | None = None
+    text: str | None = None
 
 
 @router.post(
@@ -31,10 +39,15 @@ router = APIRouter(prefix="/api/condition-pack", tags=["Condition pack"])
 def reload_pack(
     user: Annotated[User, Depends(current_user)],
     session: Annotated[Session, Depends(get_db)],
+    body: PackReloadRequest | None = None,
 ) -> ConditionPackReloadResponse:
-    """Load or reload the pack file; a rejected pack leaves the previous one in force."""
+    """Load or reload the pack file; a rejected pack leaves the previous one in force.
+
+    The pack text may be sent in the request; without it the configured pack file is read.
+    """
+    supplied = (body.content or body.text) if body else None
     try:
-        pack, changed = registry.reload_pack(session)
+        pack, changed = registry.reload_pack(session, text=supplied)
     except FileNotFoundError:
         raise HTTPException(
             errors.CONDITION_PACK_FILE_NOT_FOUND.status,

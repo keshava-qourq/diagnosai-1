@@ -16,10 +16,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import errors
+from app.access import case_user
 from app.api_model import ApiModel
 from app.auth import clinician_user, replay_user
 from app.condition_pack import registry
+from app.condition_pack.schema import Pack, PackError
 from app.database import get_db
+from app.demo_dataset import ensure_demo_patient
 from app.models import Decision, Outcome, Patient, ReferralPacket, User
 from app.services import SYNTHETIC_LABEL, find_patient, patient_items, score_patient
 
@@ -40,8 +43,27 @@ class EvaluationStartRequest(ApiModel):
     threshold: float
 
 
+class ScoreRequest(ApiModel):
+    as_of: str | None = None
+    as_of_date: str | None = None
+
+
+def _active_pack(session: Session) -> Pack | None:
+    """The pack in force; the shipped pack is loaded first when none has been loaded yet."""
+    pack = registry.active_pack()
+    if pack is None:
+        try:
+            pack, _ = registry.reload_pack(session)
+        except (FileNotFoundError, PackError):
+            return None
+    return pack
+
+
 def _patient_or_404(session: Session, patient_id: str) -> Patient:
     patient = find_patient(session, patient_id)
+    if patient is None:
+        ensure_demo_patient(session, patient_id)
+        patient = find_patient(session, patient_id)
     if patient is None:
         raise HTTPException(errors.PATIENT_NOT_FOUND.status, errors.PATIENT_NOT_FOUND.message)
     return patient
@@ -74,10 +96,30 @@ def worklist(
     }
 
 
+@router.post("/patients/{patient_id}/score")
+def score(
+    patient_id: str,
+    _user: Annotated[User, Depends(case_user)],
+    session: Annotated[Session, Depends(get_db)],
+    body: ScoreRequest | None = None,
+) -> dict[str, object]:
+    """Score the patient with the active pack and any imported model score."""
+    patient = _patient_or_404(session, patient_id)
+    pack = _active_pack(session)
+    if pack is None:
+        raise HTTPException(
+            errors.NO_ACTIVE_CONDITION_PACK.status, errors.NO_ACTIVE_CONDITION_PACK.message
+        )
+    return {
+        "patientId": patient.dataset_patient_id,
+        **score_patient(session, patient, pack),
+    }
+
+
 @router.get("/patients/{patient_id}/case-summary")
 def case_summary(
     patient_id: str,
-    _user: Annotated[User, Depends(clinician_user)],
+    _user: Annotated[User, Depends(case_user)],
     session: Annotated[Session, Depends(get_db)],
 ) -> dict[str, object]:
     patient = _patient_or_404(session, patient_id)
@@ -85,7 +127,7 @@ def case_summary(
     counts: dict[str, int] = {}
     for item in items:
         counts[str(item["resourceType"])] = counts.get(str(item["resourceType"]), 0) + 1
-    pack = registry.active_pack()
+    pack = _active_pack(session)
     return {
         "label": SYNTHETIC_LABEL,
         "patientId": patient.dataset_patient_id,

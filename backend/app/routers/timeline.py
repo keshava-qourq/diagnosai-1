@@ -6,10 +6,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app import errors
-from app.auth import clinician_user
+from app.access import case_user
 from app.database import get_db
+from app.demo_dataset import ensure_demo_patient
 from app.models import User
-from app.schemas import TimelineResponse
 from app.services import find_patient
 from app.timeline_service import build_timeline
 
@@ -18,7 +18,6 @@ router = APIRouter(prefix="/api", tags=["Timeline"])
 
 @router.get(
     "/patients/{patient_id}/timeline",
-    response_model=TimelineResponse,
     responses={
         errors.NOT_SIGNED_IN.status: {"description": errors.NOT_SIGNED_IN.message},
         errors.ROLE_NOT_ALLOWED.status: {"description": errors.ROLE_NOT_ALLOWED.message},
@@ -27,12 +26,19 @@ router = APIRouter(prefix="/api", tags=["Timeline"])
 )
 def get_timeline(
     patient_id: str,
-    _user: Annotated[User, Depends(clinician_user)],
+    _user: Annotated[User, Depends(case_user)],
     session: Annotated[Session, Depends(get_db)],
     categories: Annotated[list[str] | None, Query()] = None,
-) -> TimelineResponse:
+) -> dict[str, object]:
     """Merged timeline with source tags, category filter, hidden count and gaps."""
+    ensure_demo_patient(session, patient_id)
     patient = find_patient(session, patient_id)
     if patient is None:
         raise HTTPException(errors.PATIENT_NOT_FOUND.status, errors.PATIENT_NOT_FOUND.message)
-    return build_timeline(session, patient, categories)
+    body = build_timeline(session, patient, categories).model_dump(by_alias=True)
+    for item in body["items"]:
+        first = item["sourceLinks"][0] if item["sourceLinks"] else None
+        # The first contributing source, so an item can be opened without reading its links.
+        item["sourceType"] = first["sourceType"] if first else None
+        item["sourceRefId"] = first["sourceRefId"] if first else None
+    return body

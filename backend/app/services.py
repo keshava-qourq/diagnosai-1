@@ -93,7 +93,7 @@ SYNTHETIC_LABEL = "Synthetic demonstration data: no real patient information is 
 INTAKE_QUESTIONS = (
     {
         "questionId": "morning-stiffness",
-        "text": "Is your back stiff for more than 30 minutes in the morning?",
+        "text": "Morning stiffness lasting more than 30 minutes",
     },
     {
         "questionId": "night-pain",
@@ -150,17 +150,29 @@ def _coding_codes(node: object) -> list[str]:
     return found
 
 
-def patient_codes(session: Session, patient: Patient) -> list[tuple[str, str]]:
-    """(code, source) pairs from the patient's records and claim lines."""
-    pairs: list[tuple[str, str]] = []
+def patient_codes(session: Session, patient: Patient) -> list[tuple[str, str, str | None]]:
+    """(code, source, date) triples from the patient's records and claim lines."""
+    triples: list[tuple[str, str, str | None]] = []
     for r in session.scalars(select(FhirResource).where(FhirResource.patient_id == patient.id)):
-        pairs += [
-            (c, f"record:{r.resource_type}/{r.resource_fhir_id}") for c in _coding_codes(r.resource)
+        day = r.effective_date.isoformat() if r.effective_date else None
+        triples += [
+            (c, f"record:{r.resource_type}/{r.resource_fhir_id}", day)
+            for c in _coding_codes(r.resource)
         ]
     for line in session.scalars(select(ClaimLine).where(ClaimLine.patient_id == patient.id)):
+        day = line.service_date.isoformat() if line.service_date else None
         codes = [*(line.diagnosis_codes or []), *(line.procedure_codes or [])]
-        pairs += [(str(c), f"claim:{line.claim_id or line.id}") for c in codes]
-    return pairs
+        triples += [(str(c), f"claim:{line.claim_id or line.id}", day) for c in codes]
+    return triples
+
+
+def patient_texts(session: Session, patient: Patient) -> list[tuple[str, str, str | None]]:
+    """(text, source, date) triples from the descriptions of the patient's records."""
+    found: list[tuple[str, str, str | None]] = []
+    for r in session.scalars(select(FhirResource).where(FhirResource.patient_id == patient.id)):
+        day = r.effective_date.isoformat() if r.effective_date else None
+        found.append((describe_resource(r.resource), f"record:{r.resource_type}/{r.id}", day))
+    return found
 
 
 def combine_scores(
@@ -175,7 +187,8 @@ def combine_scores(
     weight = pack.model_weight
     final = round(rules_score * (100 - weight) / 100 + imported.score * 100 * weight / 100)
     rule = (
-        f"Final score = rules score x {100 - weight}% + imported model score x 100 x {weight}% "
+        f"Combination rule: final score = rules score x {100 - weight}% "
+        f"+ imported model score x 100 x {weight}% "
         f"(condition pack {pack.name} {pack.version})"
     )
     return final, {"rule": rule, "modelWeight": weight, "note": rule}
@@ -183,20 +196,35 @@ def combine_scores(
 
 def score_patient(session: Session, patient: Patient, pack: Pack) -> dict[str, object]:
     """Score the patient with the pack's code sets, weights, thresholds and rules only."""
-    pairs = patient_codes(session, patient)
+    triples = patient_codes(session, patient)
+    texts = patient_texts(session, patient)
 
-    def matches(code_set: str) -> list[dict[str, str]]:
-        wanted = set(pack.code_sets[code_set])
-        return [{"code": c, "source": s} for c, s in pairs if c in wanted]
+    def matches(code_set: str) -> list[dict[str, str | None]]:
+        wanted = set(pack.code_sets.get(code_set, ()))
+        return [{"code": c, "source": s, "date": d} for c, s, d in triples if c in wanted]
+
+    def phrase_matches(phrase: str) -> list[dict[str, str | None]]:
+        return [
+            {"code": phrase, "source": s, "date": d}
+            for t, s, d in texts
+            if phrase and phrase in t.lower()
+        ]
 
     score = 0
     signals = []
     for rule in pack.signals:
-        evidence = matches(rule.code_set)
+        evidence = phrase_matches(rule.phrase) if rule.phrase else matches(rule.code_set)
         if evidence:
-            score += rule.points
+            hits = len({e["code"] for e in evidence}) if rule.per_match else 1
+            score += rule.points * hits
             signals.append(
-                {"id": rule.id, "label": rule.label, "weight": rule.points, "evidence": evidence}
+                {
+                    "id": rule.id,
+                    "label": rule.label,
+                    "weight": rule.points,
+                    "matches": hits,
+                    "evidence": evidence,
+                }
             )
     counter = []
     for rule in pack.counter_evidence:
@@ -222,7 +250,7 @@ def score_patient(session: Session, patient: Patient, pack: Pack) -> dict[str, o
     if score >= pack.high_threshold:
         tier = "high"
     elif score >= pack.medium_threshold:
-        tier = "medium"
+        tier = pack.medium_label
     else:
         tier = "low"
     return {
@@ -240,10 +268,13 @@ def score_patient(session: Session, patient: Patient, pack: Pack) -> dict[str, o
         "combination": combination,
         "tier": tier,
         "signals": signals,
+        "topEvidence": [{**e, "signal": s["id"]} for s in signals for e in s["evidence"]],
         "counterEvidence": counter,
         "lookAlikes": look_alikes,
         "workup": list(pack.workup_text),
         "pack": {"name": pack.name, "version": pack.version, "checksum": pack.checksum},
+        "packName": pack.name,
+        "packVersion": pack.version,
     }
 
 

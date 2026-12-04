@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
-from app.condition_pack.loader import load_pack_file
+from app.condition_pack.loader import load_pack_file, parse_pack
 from app.condition_pack.schema import Pack
 from app.models import ConditionPack
 
@@ -24,13 +24,16 @@ def active_pack() -> Pack | None:
     return _active
 
 
-def reload_pack(session: Session | None = None, path: Path | None = None) -> tuple[Pack, bool]:
-    """Load the file and make it the active pack; returns it and whether it changed.
+def reload_pack(
+    session: Session | None = None, path: Path | None = None, text: str | None = None
+) -> tuple[Pack, bool]:
+    """Load the pack (the given text, else the file) and make it the active pack.
 
-    Raises FileNotFoundError or PackError and keeps the previous pack in force.
+    Returns it and whether it changed. Raises FileNotFoundError or PackError and keeps the
+    previous pack in force.
     """
     global _active
-    pack = load_pack_file(path or pack_path())
+    pack = parse_pack(text) if text is not None else load_pack_file(path or pack_path())
     changed = _active is None or _active.checksum != pack.checksum
     _active = pack
     if changed and session is not None:

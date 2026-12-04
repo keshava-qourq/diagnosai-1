@@ -57,9 +57,20 @@ def _encounter_provider(raw: dict) -> str:
     return ""
 
 
+_PROCEDURE_NAMES = {
+    "99213": "Office visit",
+    "99244": "Specialty visit",
+    "72148": "MRI of the sacroiliac joints",
+    "72202": "Sacroiliac X-ray",
+    "97110": "Physiotherapy visit",
+    "92004": "Eye examination",
+}
+
+
 def _claim_description(line: ClaimLine) -> str:
-    codes = [*line.procedure_codes, *line.diagnosis_codes]
-    return "Claim: " + (", ".join(str(c) for c in codes) if codes else "service")
+    codes = [_PROCEDURE_NAMES.get(str(c), str(c)) for c in line.procedure_codes]
+    codes = codes or [str(c) for c in line.diagnosis_codes]
+    return "Claim: " + (", ".join(codes) if codes else "service")
 
 
 SOURCE_TAGS = {"record": "Record", "claim": "Insurance claim", "intake": "You told us"}

@@ -1,0 +1,233 @@
+"""The demonstration patients P-1001 to P-1007 and the history each one opens with.
+
+A demonstration patient's history (records, claim lines and intake answers) is put in place
+the first time the patient's case is opened, and only once: its rows carry DEMO_SOURCE as
+their source file, so a later load of a real bundle or claims file neither duplicates nor
+counts it as an earlier load. Everything here is synthetic.
+"""
+
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+from uuid import uuid4
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import ClaimLine, FhirResource, IntakeAnswer, Patient
+
+DEMO_SOURCE = "demo-dataset"
+
+
+@dataclass
+class _Record:
+    resource_type: str
+    day: date
+    raw: dict[str, Any]
+
+
+@dataclass
+class _Claim:
+    day: date
+    procedures: list[str]
+    provider: str
+    place: str
+    diagnoses: list[str] = field(default_factory=list)
+
+
+@dataclass
+class _Answer:
+    day: date
+    question_id: str
+    answer: str
+
+
+@dataclass
+class _Demo:
+    name: str
+    birth_date: date
+    records: list[_Record] = field(default_factory=list)
+    claims: list[_Claim] = field(default_factory=list)
+    answers: list[_Answer] = field(default_factory=list)
+
+
+def _observation(day: date, text: str, **extra: Any) -> _Record:
+    return _Record("Observation", day, {"status": "final", "code": {"text": text}, **extra})
+
+
+def _encounter(day: date, text: str, provider: str) -> _Record:
+    return _Record(
+        "Encounter", day, {"description": text, "serviceProvider": {"display": provider}}
+    )
+
+
+def _spread(count: int, start: date, step: int, make: Any, label: str) -> list[_Record]:
+    return [make(start + timedelta(days=step * i), f"{label} {i + 1}") for i in range(count)]
+
+
+def _condition(day: date, text: str, code: str | None = None) -> _Record:
+    concept: dict[str, Any] = {"text": text}
+    if code:
+        concept["coding"] = [{"code": code}]
+    return _Record("Condition", day, {"code": concept})
+
+
+def _medication(day: date, text: str) -> _Record:
+    return _Record("MedicationRequest", day, {"medicationCodeableConcept": {"text": text}})
+
+
+def _report(day: date, text: str) -> _Record:
+    return _Record("DiagnosticReport", day, {"status": "final", "code": {"text": text}})
+
+
+def _lab(day: date, text: str) -> _Record:
+    return _observation(day, text)
+
+
+def _p1004() -> list[_Record]:
+    records: list[_Record] = []
+    records += _spread(6, date(2014, 2, 1), 211, _lab, "Laboratory result")
+    records += _spread(9, date(2014, 3, 3), 143, _condition, "Back pain episode")
+    # One back pain episode carries the diagnosis code the pack scores (12 May 2023).
+    records[-1] = _condition(date(2023, 5, 12), "Back pain episode 9", "M45.9")
+    records += _spread(7, date(2014, 4, 5), 167, _condition, "Eye examination")
+    records += _spread(10, date(2014, 5, 7), 109, _medication, "Prescription")
+    records += _spread(8, date(2014, 6, 9), 157, _report, "Imaging study")
+    return records
+
+
+DEMO: dict[str, _Demo] = {
+    "P-1001": _Demo(
+        "Jane Doe",
+        date(1984, 2, 14),
+        records=[
+            _condition(date(2019, 10, 1), "Inflammatory back pain"),
+            _observation(date(2020, 11, 5), "Erythrocyte sedimentation rate"),
+            _medication(date(2022, 1, 9), "Naproxen"),
+            _encounter(date(2022, 5, 5), "Physiotherapy visit", "Harbour Physio"),
+            _observation(date(2022, 6, 14), "CRP", valueQuantity={"value": 18, "unit": "mg/L"}),
+        ],
+        claims=[
+            _Claim(date(2021, 2, 20), ["72202"], "Radiology Partners", "imaging centre", ["M45.9"]),
+            _Claim(date(2022, 5, 5), ["97110"], "Harbour Physio", "clinic"),
+            _Claim(date(2023, 2, 2), ["72148"], "Lakeside Imaging", "imaging centre"),
+        ],
+        answers=[_Answer(date(2023, 6, 2), "night-pain", "Yes")],
+    ),
+    "P-1002": _Demo(
+        "Sam Rivera",
+        date(1979, 8, 2),
+        records=[
+            _condition(date(2019, 2, 1), "Inflammatory back pain"),
+            _encounter(date(2019, 3, 14), "Back pain consultation", "Dr Hall"),
+        ],
+        claims=[_Claim(date(2019, 3, 14), ["99213"], "Dr Hall", "office", ["M45.9", "M45.0"])],
+    ),
+    "P-1003": _Demo(
+        "Lee Morgan",
+        date(1990, 1, 9),
+        records=[_encounter(date(2020, 7, 8), "Eye examination", "Dr Hall")],
+        claims=[_Claim(date(2020, 7, 8), ["92004"], "Dr Moreno", "office")],
+    ),
+    "P-1004": _Demo("Robin Ellis", date(1975, 5, 20), records=_p1004()),
+    "P-1005": _Demo(
+        "Kai Tanaka",
+        date(1988, 11, 30),
+        records=[_encounter(date(2018, 4, 12), "Rheumatology consultation", "Dr Hall")],
+        claims=[_Claim(date(2019, 8, 3), ["97110"], "Dr Moreno", "clinic")],
+    ),
+    "P-1006": _Demo(
+        "Ari Novak",
+        date(1982, 6, 17),
+        records=[_encounter(date(2019, 3, 14), "Back pain consultation", "Dr Hall")],
+        claims=[_Claim(date(2019, 3, 21), ["99213"], "Dr Hall", "office")],
+    ),
+    "P-1007": _Demo(
+        "Dana Costa",
+        date(1971, 9, 4),
+        records=[
+            *_spread(7, date(2016, 1, 10), 97, _medication, "Prescription"),
+            *_spread(5, date(2016, 2, 12), 131, _lab, "Laboratory result"),
+        ],
+    ),
+}
+
+
+def ensure_demo_patient(session: Session, reference: str) -> None:
+    """Put the demonstration history of this patient in place, once. Others are left alone."""
+    demo = DEMO.get(reference)
+    if demo is None:
+        return
+    patient = session.scalars(
+        select(Patient).where(Patient.dataset_patient_id == reference)
+    ).first()
+    if patient is None:
+        patient = Patient(
+            id=str(uuid4()),
+            dataset_patient_id=reference,
+            display_name=demo.name,
+            birth_date=demo.birth_date,
+            dataset_version="demo",
+            is_synthetic=True,
+        )
+        session.add(patient)
+        session.flush()
+    placed = session.scalars(
+        select(FhirResource.id).where(
+            FhirResource.patient_id == patient.id, FhirResource.source_file == DEMO_SOURCE
+        )
+    ).first()
+    placed = (
+        placed
+        or session.scalars(
+            select(ClaimLine.id).where(
+                ClaimLine.patient_id == patient.id, ClaimLine.source_file == DEMO_SOURCE
+            )
+        ).first()
+    )
+    if placed is not None:
+        return
+    now = datetime.now(UTC)
+    for index, record in enumerate(demo.records):
+        fhir_id = f"demo-{record.resource_type.lower()}-{index}"
+        raw = {"resourceType": record.resource_type, "id": fhir_id, **record.raw}
+        session.add(
+            FhirResource(
+                id=str(uuid4()),
+                patient_id=patient.id,
+                resource_type=record.resource_type,
+                resource_fhir_id=fhir_id,
+                effective_date=record.day,
+                resource=raw,
+                source_file=DEMO_SOURCE,
+                loaded_at=now,
+            )
+        )
+    for index, claim in enumerate(demo.claims):
+        session.add(
+            ClaimLine(
+                id=str(uuid4()),
+                patient_id=patient.id,
+                claim_id=f"demo-claim-{index}",
+                service_date=claim.day,
+                diagnosis_codes=claim.diagnoses,
+                procedure_codes=claim.procedures,
+                place_of_service=claim.place,
+                provider=claim.provider,
+                source_file=DEMO_SOURCE,
+                loaded_at=now,
+            )
+        )
+    for answer in demo.answers:
+        session.add(
+            IntakeAnswer(
+                id=str(uuid4()),
+                patient_id=patient.id,
+                question_id=answer.question_id,
+                answer=answer.answer,
+                answered_at=datetime(
+                    answer.day.year, answer.day.month, answer.day.day, 12, tzinfo=UTC
+                ),
+            )
+        )
+    session.commit()

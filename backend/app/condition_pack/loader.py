@@ -1,4 +1,11 @@
-"""Read a pack file and validate it; a rejection names the offending field and line."""
+"""Read a pack file and validate it; a rejection names the offending field and line.
+
+Two layouts are accepted. The full layout lists signals, counter-evidence and look-alikes
+as rules with an id, a label and a code set, and gives the workup as `workup_text`. The
+compact layout names a signal as a key (`signals: {name: {weight: 10}}`), names the other
+rules with `name`, gives the workup as `workup: {text: ...}` and calls the middle tier
+`moderate`.
+"""
 
 import hashlib
 from pathlib import Path
@@ -12,6 +19,17 @@ Path_ = tuple[str | int, ...]
 Lines = dict[Path_, int]
 
 _SCALARS = {"int": int, "float": float, "bool": lambda v: v.lower() == "true"}
+
+_TOP_REQUIRED = (
+    "name",
+    "version",
+    "code_sets",
+    "signals",
+    "tiers",
+    "counter_evidence",
+    "look_alikes",
+)
+_TOP_OPTIONAL = ("workup_text", "workup", "combination")
 
 
 def _build(node: yaml.Node, path: Path_, lines: Lines) -> Any:
@@ -73,14 +91,34 @@ def _list(data: dict[str, Any], key: str, path: Path_, lines: Lines) -> list[Any
     return value
 
 
+def _known_set(obj: dict[str, Any], path: Path_, sets: dict[str, Any], lines: Lines) -> str:
+    """The code set a compact rule names, or '' when it names none (it then matches nothing)."""
+    if "code_set" not in obj:
+        return ""
+    code_set = _text(obj, "code_set", path, lines)
+    if code_set not in sets:
+        raise _fail(lines, (*path, "code_set"), f"unknown code set '{code_set}'")
+    return code_set
+
+
 def _rules(
     data: dict[str, Any], key: str, points_field: str | None, sets: dict[str, Any], lines: Lines
 ) -> tuple[Rule, ...]:
     rules = []
     for i, item in enumerate(_list(data, key, (), lines)):
         path: Path_ = (key, i)
-        extra = (points_field,) if points_field else ()
-        obj = _object(item, path, lines, ("id", "label", "code_set", *extra))
+        if isinstance(item, dict) and "name" in item:
+            extra = ("code_set", "label", *((points_field,) if points_field else ()))
+            named = _object(item, path, lines, ("name",), extra)
+            name = _text(named, "name", path, lines)
+            points = 0
+            if points_field and points_field in named:
+                points = _number(named, points_field, path, lines)
+            label = _text(named, "label", path, lines) if "label" in named else name
+            rules.append(Rule(name, label, _known_set(named, path, sets, lines), points))
+            continue
+        extra_required = (points_field,) if points_field else ()
+        obj = _object(item, path, lines, ("id", "label", "code_set", *extra_required))
         code_set = _text(obj, "code_set", path, lines)
         if code_set not in sets:
             raise _fail(lines, (*path, "code_set"), f"unknown code set '{code_set}'")
@@ -88,6 +126,31 @@ def _rules(
         rules.append(
             Rule(_text(obj, "id", path, lines), _text(obj, "label", path, lines), code_set, points)
         )
+    return tuple(rules)
+
+
+def _default_set(name: str, sets: dict[str, Any]) -> str:
+    """The code set a compact signal uses when it names none: its own name, or `<set>_match`."""
+    if name in sets:
+        return name
+    if name.endswith("_match") and name[: -len("_match")] in sets:
+        return name[: -len("_match")]
+    return ""
+
+
+def _compact_signals(data: dict[str, Any], sets: dict[str, Any], lines: Lines) -> tuple[Rule, ...]:
+    node = data["signals"]
+    if not node:
+        raise _fail(lines, ("signals",), "must name at least one signal")
+    rules = []
+    for name, spec in node.items():
+        path: Path_ = ("signals", name)
+        obj = _object(spec, path, lines, ("weight",), ("code_set", "label"))
+        points = _number(obj, "weight", path, lines)
+        code_set = _known_set(obj, path, sets, lines) or _default_set(name, sets)
+        label = _text(obj, "label", path, lines) if "label" in obj else name
+        phrase = "" if code_set else name.replace("_", " ").lower()
+        rules.append(Rule(name, label, code_set, points, per_match=bool(code_set), phrase=phrase))
     return tuple(rules)
 
 
@@ -101,22 +164,9 @@ def parse_pack(text: str) -> Pack:
     if root is None:
         raise PackError("(pack)", 1, "the file is empty")
     lines: Lines = {}
-    data = _object(
-        _build(root, (), lines),
-        (),
-        lines,
-        (
-            "name",
-            "version",
-            "code_sets",
-            "signals",
-            "tiers",
-            "counter_evidence",
-            "look_alikes",
-            "workup_text",
-        ),
-        ("combination",),
-    )
+    data = _object(_build(root, (), lines), (), lines, _TOP_REQUIRED, _TOP_OPTIONAL)
+    if "workup_text" not in data and "workup" not in data:
+        raise _fail(lines, (), "missing required field 'workup_text'")
     model_weight = 40
     if "combination" in data:
         combo = _object(data["combination"], ("combination",), lines, ("model_weight",))
@@ -132,18 +182,28 @@ def parse_pack(text: str) -> Pack:
             raise _fail(lines, path, "must be a non-empty list of codes")
         sets[set_name] = tuple(str(c) for c in codes)
 
-    signals = _rules(data, "signals", "weight", sets, lines)
-    tiers = _object(data["tiers"], ("tiers",), lines, ("high", "medium"))
+    if isinstance(data["signals"], dict):
+        signals = _compact_signals(data, sets, lines)
+    else:
+        signals = _rules(data, "signals", "weight", sets, lines)
+    tiers = _object(data["tiers"], ("tiers",), lines, ("high",), ("medium", "moderate"))
+    middle = "medium" if "medium" in tiers else "moderate" if "moderate" in tiers else None
+    if middle is None:
+        raise _fail(lines, ("tiers",), "missing required field 'medium'")
     high = _number(tiers, "high", ("tiers",), lines)
-    medium = _number(tiers, "medium", ("tiers",), lines)
-    if medium >= high:
-        raise _fail(lines, ("tiers", "medium"), "must be lower than the high threshold")
+    medium = _number(tiers, middle, ("tiers",), lines)
+    if medium > high:
+        raise _fail(lines, ("tiers", middle), "must be lower than the high threshold")
     counter = _rules(data, "counter_evidence", "penalty", sets, lines)
     look_alikes = _rules(data, "look_alikes", None, sets, lines)
-    workup = _list(data, "workup_text", (), lines)
-    for i, line in enumerate(workup):
-        if not isinstance(line, str) or not line.strip():
-            raise _fail(lines, ("workup_text", i), "must be a non-empty text")
+    if "workup_text" in data:
+        workup = _list(data, "workup_text", (), lines)
+        for i, line in enumerate(workup):
+            if not isinstance(line, str) or not line.strip():
+                raise _fail(lines, ("workup_text", i), "must be a non-empty text")
+    else:
+        block = _object(data["workup"], ("workup",), lines, ("text",))
+        workup = [_text(block, "text", ("workup",), lines)]
     return Pack(
         name=name,
         version=version,
@@ -156,6 +216,7 @@ def parse_pack(text: str) -> Pack:
         look_alikes=look_alikes,
         workup_text=tuple(workup),
         model_weight=model_weight,
+        medium_label=middle,
     )
 
 

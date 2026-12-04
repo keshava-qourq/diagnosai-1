@@ -1,0 +1,8 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-1002", "name": [{"given": ["Sam"], "family": "Rivera"}], "birthDate": "1979-08-02"}},
+    {"resource": {"resourceType": "Observation", "id": "obs-201", "status": "final", "code": {"text": "Hemoglobin"}, "subject": {"reference": "Patient/P-1002"}, "effectiveDateTime": "2021-04-12", "valueQuantity": {"value": 13.4, "unit": "g/dL"}}}
+  ]
+}

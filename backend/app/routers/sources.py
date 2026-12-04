@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app import errors
-from app.auth import clinician_user
+from app.access import case_user
 from app.database import get_db
 from app.models import User
 from app.schemas import SourceDetail
@@ -30,7 +30,7 @@ router = APIRouter(prefix="/api", tags=["Sources"])
 def get_source(
     source_type: str,
     source_ref_id: str,
-    _user: Annotated[User, Depends(clinician_user)],
+    _user: Annotated[User, Depends(case_user)],
     session: Annotated[Session, Depends(get_db)],
 ) -> SourceDetail:
     """Resolve a source reference to its FHIR resource, claim line or intake answer."""

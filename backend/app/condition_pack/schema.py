@@ -24,6 +24,10 @@ class Rule:
     label: str
     code_set: str
     points: int = 0
+    # True when every distinct matching code earns the points, not just the first.
+    per_match: bool = False
+    # For a signal tied to no code set: the phrase looked for in the text of the records.
+    phrase: str = ""
 
 
 @dataclass(frozen=True)
@@ -40,3 +44,5 @@ class Pack:
     workup_text: tuple[str, ...]
     # Share, in percent, the imported model score takes in the combined score.
     model_weight: int = 40
+    # What the pack calls the tier between low and high ("medium" or "moderate").
+    medium_label: str = "medium"

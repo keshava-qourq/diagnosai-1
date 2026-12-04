@@ -1,0 +1,8 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-1003", "name": [{"given": ["Lee"], "family": "Morgan"}], "birthDate": "1990-01-09"}},
+    {"resource": {"resourceType": "Observation", "id": "obs-301", "status": "final", "code": {"text": "Hemoglobin"}, "subject": {"reference": "Patient/P-1003"}, "effectiveDateTime": "2021-05-03", "valueQuantity": {"value": 14.0, "unit": "g/dL"}}}
+  ]
+}
