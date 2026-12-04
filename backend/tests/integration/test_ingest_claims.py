@@ -17,7 +17,7 @@ MIXED = "synthetic-claims-mixed.csv"
 def _load_bundle(c: TestClient) -> None:
     response = c.post("/api/ingest/bundles", json={"s3Keys": [BUNDLE]})
     assert response.status_code == 200, response.text
-    reports = response.json()
+    reports = response.json()["reports"]
     assert len(reports) == 1
     assert reports[0]["patientId"] == "P-1001"
     assert sum(reports[0]["countsByType"].values()) > 0

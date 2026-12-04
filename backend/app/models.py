@@ -269,4 +269,7 @@ class IngestRun(Base):
     failures: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
     elapsed_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     ingest_to_summary_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    patients_loaded: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    failure_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    patient_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

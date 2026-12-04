@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/api/client";
@@ -75,6 +75,22 @@ describe("CaseSummary detected signals", () => {
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(hrefs).toContain("/api/sources/record/r9");
     expect(hrefs).toContain("/api/sources/intake/i9");
+  });
+});
+
+describe("CaseSummary render timing", () => {
+  it("[AC-017] marks when the summary is fully rendered", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    performance.clearMarks("case-summary-rendered");
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect(performance.getEntriesByName("case-summary-rendered").length).toBe(0);
+    await screen.findByRole("main", {}, { timeout: 3000 });
+    expect(performance.getEntriesByName("case-summary-rendered").length).toBeGreaterThan(0);
   });
 });
 
@@ -236,6 +252,40 @@ describe("CaseSummary imaging findings", () => {
     fireEvent.click(btns[0]);
     expect(await screen.findByText("Report text")).toBeTruthy();
     expect(document.querySelector("mark.dx-mark")).toBeTruthy();
+  });
+});
+
+describe("CaseSummary entry by address", () => {
+  it("[AC-082] [AC-083] opens the patient named in the address", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: null } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    render(
+      <MemoryRouter initialEntries={["/case-summary/synth-hero-05"]}>
+        <Routes>
+          <Route path="/case-summary/:patientId" element={<CaseSummary />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const select = (await screen.findByLabelText("Case")) as HTMLSelectElement;
+    expect(select.value).toBe("synth-hero-05");
+  });
+});
+
+describe("CaseSummary top card", () => {
+  it("[AC-085] [AC-086] [AC-087] [AC-088] shows tier, evidence and consideration wording with no order controls", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: null } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/Scored as of/, {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getAllByText("High").length).toBeGreaterThan(0);
+    expect(screen.getByText("Top evidence for")).toBeTruthy();
+    expect(screen.getByText(/This is a consideration, not a diagnosis/)).toBeTruthy();
+    const names = screen.getAllByRole("button").map((b) => b.textContent || "");
+    expect(names.some((n) => /^(order|prescribe|schedule|bill)/i.test(n.trim()))).toBe(false);
   });
 });
 

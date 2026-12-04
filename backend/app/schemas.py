@@ -117,6 +117,27 @@ class BundleLoadReport(ApiModel):
     elapsed_ms: int
 
 
+class FailedBundleFile(ApiModel):
+    """A bundle file that could not be loaded; the rest of the load carries on (AC-018)."""
+
+    source_file: str
+    reason: str
+
+
+class BundleLoadResponse(ApiModel):
+    """The outcome of a bundle load of one or many files, with the totals (AC-018).
+
+    `reports` has one entry per loaded file; `failed_files` lists each file that failed;
+    `patients_loaded` and `failure_count` are the totals; `elapsed_ms` is the whole load.
+    """
+
+    reports: list[BundleLoadReport]
+    failed_files: list[FailedBundleFile]
+    patients_loaded: int
+    failure_count: int
+    elapsed_ms: int
+
+
 class ClaimsLoadRequest(ApiModel):
     """Which supplied synthetic claims file to load, read from object storage by its key."""
 
@@ -215,6 +236,9 @@ class IngestRunRead(ApiModel):
     counts_by_type: dict[str, int]
     failures: list[SkippedResource]
     elapsed_ms: int
+    patients_loaded: int = 0
+    failure_count: int = 0
+    patient_id: str | None = None
     ingest_to_summary_ms: int | None = None
     started_at: str
 
@@ -576,3 +600,104 @@ class ReplayResponse(ApiModel):
     lead_time_days: int | None = None
     lead_time_statement: str
     unconnected_facts: list[UnconnectedFact] = []
+
+
+class CaseSummaryResponse(ApiModel):
+    """The one-page case summary, the same whether opened from the worklist or a shared link.
+
+    `result` is the scoring as of the summary date (tier, as-of date, pack version, top
+    evidence, evidence against, conflicting labels, named alternatives, workup or what we
+    need). `asas` holds the ASAS entry criterion and flags, `evidence_items` the stored
+    evidence, `imaging_findings` the imaging access, `items` the record items behind the
+    timeline and labs. `label` is the synthetic-data label. A consideration, never a diagnosis.
+    """
+
+    label: str
+    patient_id: str
+    patient_name: str | None = None
+    asas: dict[str, object] | None = None
+    evidence_items: list[dict[str, object]] = []
+    imaging_findings: list[dict[str, object]] = []
+    counts_by_type: dict[str, int] = {}
+    items: list[dict[str, object]] = []
+    result: dict[str, object] | None = None
+
+
+class TopEvidenceItem(ApiModel):
+    """One top evidence item of the case summary card, with its date and source tag.
+
+    `source_tag` is "Record", "Insurance claim" or "You told us"; `source_links` resolve
+    to the underlying sources.
+    """
+
+    key: str
+    name: str
+    date: str | None = None
+    source_tag: str
+    source_links: list[SourceLink] = []
+
+
+class CaseSummaryPageResponse(ApiModel):
+    """The one-page case summary: every section a clinician needs for a decision (AC-085 to AC-088).
+
+    `tier`, `as_of_date`, `pack_name` and `pack_version` form the top card, with at most five
+    `top_evidence` items. `evidence_against` lists the counter-evidence rules that fired and
+    `evidence_against_statement` says explicitly when none was found. `conflicting_labels`
+    names labels that disagree. `criteria` holds ASAS and SPARTAN, each met, not met or
+    unknown. `named_alternatives` are worded as considerations. `workup` is suggested
+    reasoning, never an order, and `workup_reasoning` explains it; `what_we_need` lists the
+    missing inputs when the tier is Insufficient history. `statement` words the result as a
+    consideration, never a diagnosis. `label` is the synthetic-data label.
+    """
+
+    label: str
+    patient_id: str
+    patient_name: str | None = None
+    tier: str
+    as_of_date: str | None = None
+    pack_name: str
+    pack_version: str
+    statement: str
+    top_evidence: list[TopEvidenceItem] = []
+    evidence_against: list[CounterEvidenceRule] = []
+    evidence_against_statement: str
+    conflicting_labels: list[str] = []
+    criteria: CriteriaResults | None = None
+    named_alternatives: list[str] = []
+    look_alikes: list[LookAlike] = []
+    workup: list[str] = []
+    workup_reasoning: str | None = None
+    what_we_need: list[str] = []
+
+
+class WorklistRow(ApiModel):
+    """One patient row of the worklist, at the tier of the latest scoring (AC-075, AC-078).
+
+    `tier` is the current tier and `last_scored_date` the date it was last scored, so a
+    changed tier shows with its new date. `reason` is the one-line reason for the tier,
+    `history_span` the reachable history span and `intake_complete` whether the patient's
+    intake is complete.
+    """
+
+    patient_id: str
+    patient_name: str | None = None
+    tier: str
+    reason: str
+    history_span: str
+    earliest_reachable_date: str | None = None
+    intake_complete: bool
+    last_scored_date: str | None = None
+
+
+class WorklistResponse(ApiModel):
+    """The worklist after the status filter and search.
+
+    `items` are ordered High, Moderate, Insufficient history, Low, and `ordering_rule` states
+    that rule for display (AC-075). `matching_count` is the number of rows matching the
+    filter and search (AC-077).
+    """
+
+    label: str
+    ordering_rule: str
+    items: list[WorklistRow]
+    matching_count: int

@@ -5,6 +5,7 @@ import React from "react";
 import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
+import { api } from "@/api/client";
 import { useNavigate } from "@/lib/navigate";
 
 const { Input, Label, Select, Empty } = UI;
@@ -15,193 +16,10 @@ const { Search, Check, X, ChevronRight, ChevronDown, Clock, Filter, ArrowRight, 
 const TIER_ORDER = ["High", "Moderate", "Insufficient history", "Low"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const PATIENTS = [
-  {
-    id: "synth-hero-01",
-    name: "Marcus Hale",
-    age: 31,
-    tier: "High",
-    reason:
-      "6 back-pain visits before 30, repeat NSAID fills, HLA-B27 positive, one uveitis episode.",
-    earliest: "2017-10-04",
-    months: 110,
-    intake: "complete",
-    scored: "2026-12-02",
-  },
-  {
-    id: "synth-look-016",
-    name: "Sofia Marchetti",
-    age: 28,
-    tier: "High",
-    reason:
-      'Uveitis (H20.0) and Crohn disease (K50) codes, 4 back-pain visits before 28, and "bone marrow edema" quoted in the 14 Sep MRI report.',
-    earliest: "2019-02-18",
-    months: 93,
-    intake: "complete",
-    scored: "2026-12-01",
-  },
-  {
-    id: "synth-look-007",
-    name: "Grace Lindqvist",
-    age: 44,
-    tier: "High",
-    reason:
-      "5 back-pain visits across PCP, physiotherapy and orthopaedics before 35, repeat NSAID fills, a psoriasis code and CRP 18 mg/L.",
-    earliest: "2018-06-11",
-    months: 101,
-    intake: "in progress",
-    scored: "2026-11-29",
-  },
-  {
-    id: "synth-hero-02",
-    name: "Priya Nair",
-    age: 38,
-    tier: "Moderate",
-    reason:
-      "Heel and back pain over 7 years with night pain and NSAID relief; fibromyalgia and anxiety labels conflict, HLA-B27 negative.",
-    earliest: "2019-09-23",
-    months: 87,
-    intake: "complete",
-    scored: "2026-12-01",
-  },
-  {
-    id: "synth-hero-04",
-    name: "Maya Okafor",
-    age: 29,
-    tier: "Moderate",
-    reason:
-      "Intake joined her eye history to cash-pay chiropractic back care that appears in no record or claim.",
-    earliest: "2023-06-07",
-    months: 42,
-    intake: "complete",
-    scored: "2026-12-02",
-    prevTier: "Insufficient history",
-    changedOn: "2026-12-02",
-  },
-  {
-    id: "synth-hero-03",
-    name: "Hannah Brooks",
-    age: 34,
-    tier: "Moderate",
-    reason:
-      "ASAS-style rules fired, but onset 5 months after delivery, iliac-side-only sclerosis and no erosions pull it down; pattern consistent with osteitis condensans ilii.",
-    earliest: "2022-11-14",
-    months: 49,
-    intake: "complete",
-    scored: "2026-11-30",
-  },
-  {
-    id: "synth-look-012",
-    name: "Jamal Pierce",
-    age: 35,
-    tier: "Moderate",
-    reason:
-      "Enthesitis code (M76.6) and repeat NSAID fills; CRP borderline at 6 mg/L and no sacroiliac imaging yet.",
-    earliest: "2021-03-29",
-    months: 68,
-    intake: "in progress",
-    scored: "2026-11-28",
-  },
-  {
-    id: "synth-look-003",
-    name: "Owen Adeyemi",
-    age: 27,
-    tier: "Moderate",
-    reason:
-      "Back pain from age 24 across two providers and NSAID fills, but CRP and HLA-B27 were never ordered.",
-    earliest: "2020-08-05",
-    months: 76,
-    intake: "not started",
-    scored: "2026-11-27",
-  },
-  {
-    id: "synth-hero-06",
-    name: "Dana Whitaker",
-    age: 41,
-    tier: "Moderate",
-    reason:
-      "Widespread pain and poor sleep with normal labs and poor NSAID response; fibromyalgia fits better, so the tier stays at Moderate.",
-    earliest: "2021-04-19",
-    months: 68,
-    intake: "complete",
-    scored: "2026-11-27",
-  },
-  {
-    id: "synth-hero-05",
-    name: "Luis Moreno",
-    age: 33,
-    tier: "Insufficient history",
-    reason: "History too short to score: only 10 months reachable after a job and insurer change.",
-    earliest: "2026-02-03",
-    months: 10,
-    intake: "not started",
-    scored: "2026-12-01",
-  },
-  {
-    id: "synth-look-004",
-    name: "Camille Dubois",
-    age: 39,
-    tier: "Insufficient history",
-    reason:
-      "History too short to score: 7 months reachable, no symptom intake and no CRP or HLA-B27 on file.",
-    earliest: "2026-05-06",
-    months: 7,
-    intake: "not started",
-    scored: "2026-11-30",
-  },
-  {
-    id: "synth-look-014",
-    name: "Tomás Reyes",
-    age: 36,
-    tier: "Low",
-    reason:
-      "Workup negative: HLA-B27, CRP and SI-joint MRI all negative, recorded 28 Nov. Lowered under the pack outcome rule.",
-    earliest: "2020-12-14",
-    months: 72,
-    intake: "complete",
-    scored: "2026-11-28",
-    prevTier: "High",
-    changedOn: "2026-11-28",
-  },
-  {
-    id: "synth-look-011",
-    name: "Elena Sokolova",
-    age: 31,
-    tier: "Low",
-    reason: "Back pain coded twice, both after a lifting injury; no extra-articular signals.",
-    earliest: "2020-01-22",
-    months: 83,
-    intake: "complete",
-    scored: "2026-11-26",
-  },
-  {
-    id: "synth-look-009",
-    name: "Rahul Menon",
-    age: 45,
-    tier: "Low",
-    reason: "One back-pain visit at 41, no NSAID fills and no qualifying signals.",
-    earliest: "2021-10-12",
-    months: 62,
-    intake: "complete",
-    scored: "2026-11-25",
-  },
-];
-
-const INTAKE_LABEL = {
-  complete: "Intake complete",
-  "in progress": "Intake in progress",
-  "not started": "Intake not started",
-};
-
 function fmtDate(iso) {
-  const [y, m, d] = iso.split("-").map(Number);
+  if (!iso) return "not yet scored";
+  const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number);
   return d + " " + MONTHS[m - 1] + " " + y;
-}
-function fmtSpan(m) {
-  if (m < 12) return m + " months";
-  const y = Math.floor(m / 12);
-  const r = m % 12;
-  return y + (y === 1 ? " year" : " years") + (r ? " " + r + " mo" : "");
 }
 
 const CSS = `
@@ -348,58 +166,45 @@ export default function Screen() {
   const [role, setRole] = React.useState("clinician");
   const [query, setQuery] = React.useState("");
   const [tierFilter, setTierFilter] = React.useState("All");
-  const [intakeFilter, setIntakeFilter] = React.useState("all");
   const [loading, setLoading] = React.useState(true);
-  const [refreshedAt, setRefreshedAt] = React.useState("09:42");
-  const timer = React.useRef(null);
+  const [failed, setFailed] = React.useState(false);
+  const [data, setData] = React.useState(null);
+  const [reload, setReload] = React.useState(0);
 
+  const q = query.trim();
   React.useEffect(() => {
-    timer.current = setTimeout(() => setLoading(false), 500);
-    return () => clearTimeout(timer.current);
-  }, []);
-
-  const refresh = () => {
+    let live = true;
     setLoading(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
-      setRefreshedAt(hh + ":" + mm);
-      setLoading(false);
-    }, 500);
-  };
+    setFailed(false);
+    const params = {};
+    if (tierFilter !== "All") params.status = tierFilter;
+    if (q) params.search = q;
+    api
+      .GET("/api/worklist", { params: { query: params } })
+      .then((res) => {
+        if (!live) return;
+        if (res.error || !res.data) setFailed(true);
+        else setData(res.data);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!live) return;
+        setFailed(true);
+        setLoading(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [tierFilter, q, reload]);
 
-  const sorted = React.useMemo(() => {
-    return [...PATIENTS].sort((a, b) => {
-      const t = TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier);
-      if (t !== 0) return t;
-      return a.scored < b.scored ? 1 : a.scored > b.scored ? -1 : 0;
-    });
-  }, []);
-
-  const counts = React.useMemo(() => {
-    const c = { All: PATIENTS.length };
-    TIER_ORDER.forEach((t) => {
-      c[t] = PATIENTS.filter((p) => p.tier === t).length;
-    });
-    return c;
-  }, []);
-
-  const q = query.trim().toLowerCase();
-  const visible = sorted.filter((p) => {
-    if (tierFilter !== "All" && p.tier !== tierFilter) return false;
-    if (intakeFilter !== "all" && p.intake !== intakeFilter) return false;
-    if (q && !(p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q))) return false;
-    return true;
-  });
-  const changed = sorted.filter((p) => p.prevTier);
+  const refresh = () => setReload((n) => n + 1);
+  const visible = data?.items ?? [];
+  const total = data?.matching_count ?? visible.length;
   const clearFilters = () => {
     setQuery("");
     setTierFilter("All");
-    setIntakeFilter("all");
   };
-  const filtersActive = q || tierFilter !== "All" || intakeFilter !== "all";
+  const filtersActive = q || tierFilter !== "All";
 
   const rootStyle = {
     "--wl-surface": brand.primaryColor,
@@ -539,25 +344,6 @@ export default function Screen() {
                       />
                     </div>
                   </div>
-                  <div>
-                    <Label
-                      htmlFor="wl-intake"
-                      style={{ ...muted, display: "block", marginBottom: 4 }}
-                    >
-                      Symptom intake
-                    </Label>
-                    <Select
-                      id="wl-intake"
-                      className="wl-field"
-                      value={intakeFilter}
-                      onChange={(e) => setIntakeFilter(e.target.value)}
-                    >
-                      <option value="all">Any intake state</option>
-                      <option value="complete">Intake complete</option>
-                      <option value="in progress">Intake in progress</option>
-                      <option value="not started">Intake not started</option>
-                    </Select>
-                  </div>
                 </div>
                 <div
                   role="group"
@@ -574,7 +360,6 @@ export default function Screen() {
                       style={{ fontSize: 13 }}
                     >
                       {t}
-                      <span style={{ opacity: 0.8 }}>{counts[t]}</span>
                     </button>
                   ))}
                 </div>
@@ -585,54 +370,10 @@ export default function Screen() {
                     <strong style={{ color: "var(--brand-fg)", fontWeight: 600 }}>
                       Ordering rule:
                     </strong>{" "}
-                    High, then Moderate, then Insufficient history, then Low. Within a status, the
-                    most recently scored patient comes first.
+                    {data?.ordering_rule ||
+                      "High, then Moderate, then Insufficient history, then Low."}
                   </p>
                 </div>
-              </section>
-
-              <section className="wl-card" aria-labelledby="wl-changed">
-                <h2 id="wl-changed" style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>
-                  Changed since you last looked
-                </h2>
-                <p style={{ ...muted, marginBottom: 16 }}>
-                  {changed.length} patients have a new status.
-                </p>
-                <ul style={{ display: "grid", gap: 12 }}>
-                  {changed.map((p) => (
-                    <li
-                      key={p.id}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: 16,
-                        paddingTop: 12,
-                        borderTop: "1px solid var(--wl-line)",
-                      }}
-                    >
-                      <div style={{ minWidth: 0 }}>
-                        <p style={{ fontWeight: 600 }}>{p.name}</p>
-                        <p style={muted}>
-                          Moved from {p.prevTier} to {p.tier}, {fmtDate(p.changedOn)}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        className="wl-btn"
-                        style={{ fontSize: 13, padding: "8px 16px" }}
-                        onClick={() => {
-                          setQuery(p.id);
-                          setTierFilter("All");
-                          setIntakeFilter("all");
-                        }}
-                        aria-label={"Show " + p.name + " in the worklist"}
-                      >
-                        Show
-                      </button>
-                    </li>
-                  ))}
-                </ul>
               </section>
             </div>
 
@@ -654,18 +395,17 @@ export default function Screen() {
                   <p role="status" aria-live="polite" style={{ ...muted, marginTop: 4 }}>
                     {loading
                       ? "Refreshing scores…"
-                      : "Showing " +
-                        visible.length +
-                        " of " +
-                        PATIENTS.length +
-                        " patients" +
-                        (filtersActive ? " matching your filters" : "")}
+                      : failed
+                        ? "The worklist could not be loaded."
+                        : total +
+                          (total === 1 ? " patient" : " patients") +
+                          (filtersActive ? " matching your filters" : "")}
                   </p>
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
                   <p style={{ ...muted, display: "flex", alignItems: "center", gap: 8 }}>
                     <Clock size={16} aria-hidden="true" />
-                    Scores as of 3 Dec 2026, {refreshedAt}
+                    {data?.label || "Current tiers"}
                   </p>
                   <button type="button" className="wl-btn" onClick={refresh} disabled={loading}>
                     Refresh scores
@@ -675,6 +415,10 @@ export default function Screen() {
 
               {loading ? (
                 <Skeleton />
+              ) : failed ? (
+                <div className="wl-card" role="alert">
+                  <p>The worklist could not be loaded. Try refreshing the scores.</p>
+                </div>
               ) : visible.length === 0 ? (
                 <div
                   className="wl-card"
@@ -686,9 +430,7 @@ export default function Screen() {
                       "Nothing on the worklist fits" +
                       (q ? ' "' + query.trim() + '"' : "") +
                       (tierFilter !== "All" ? " at " + tierFilter : "") +
-                      ". Patient IDs look like synth-hero-01. Clear the filters to see all " +
-                      PATIENTS.length +
-                      " patients."
+                      ". Clear the filters to see every patient."
                     }
                     action={
                       <button type="button" className="wl-btn wl-btn-solid" onClick={clearFilters}>
@@ -710,23 +452,20 @@ export default function Screen() {
                   <ul>
                     {visible.map((p, i) => (
                       <li
-                        key={p.id}
+                        key={p.patient_id}
                         className="wl-row"
                         style={{ animationDelay: Math.min(i, 6) * 40 + "ms" }}
                       >
                         <div className="wl-a-status">
                           <span className="wl-lab">Status</span>
                           <TierChip tier={p.tier} />
-                          {p.prevTier && <p style={{ ...muted, marginTop: 8 }}>Was {p.prevTier}</p>}
                         </div>
                         <div className="wl-a-patient">
                           <h3 style={{ fontSize: 15, fontWeight: 600 }}>
                             <span className="wl-sr">Patient </span>
-                            {p.name}
+                            {p.patient_name || p.patient_id}
                           </h3>
-                          <p style={muted}>
-                            {p.id} · age {p.age}
-                          </p>
+                          <p style={muted}>{p.patient_id}</p>
                         </div>
                         <div className="wl-a-reason">
                           <span className="wl-lab">Why this status</span>
@@ -739,28 +478,30 @@ export default function Screen() {
                         </div>
                         <div className="wl-a-history">
                           <span className="wl-lab">Reachable history</span>
-                          <p style={{ fontWeight: 600 }}>{fmtSpan(p.months)}</p>
-                          <p style={muted}>from {fmtDate(p.earliest)}</p>
+                          <p style={{ fontWeight: 600 }}>{p.history_span}</p>
+                          {p.earliest_reachable_date && (
+                            <p style={muted}>since {fmtDate(p.earliest_reachable_date)}</p>
+                          )}
                         </div>
                         <div className="wl-a-intake">
                           <span className="wl-lab">Symptom intake</span>
                           <p
                             style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}
                           >
-                            <IntakeIcon state={p.intake} />
-                            {INTAKE_LABEL[p.intake]}
+                            <IntakeIcon state={p.intake_complete ? "complete" : "not started"} />
+                            {p.intake_complete ? "Intake complete" : "Intake incomplete"}
                           </p>
                         </div>
                         <div className="wl-a-scored">
                           <span className="wl-lab">Last scored</span>
-                          <p style={{ fontSize: 13 }}>{fmtDate(p.scored)}</p>
+                          <p style={{ fontSize: 13 }}>{fmtDate(p.last_scored_date)}</p>
                         </div>
                         <div className="wl-a-action">
                           <button
                             type="button"
                             className="wl-btn"
-                            onClick={() => navigate("case-summary")}
-                            aria-label={"Open case for " + p.name}
+                            onClick={() => navigate("case-summary/" + p.patient_id)}
+                            aria-label={"Open case for " + (p.patient_name || p.patient_id)}
                           >
                             Open case <ChevronRight size={16} aria-hidden="true" />
                           </button>

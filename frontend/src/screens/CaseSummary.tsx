@@ -1,6 +1,7 @@
 // @ts-nocheck -- generated from the approved design under its JS runtime contract; not hand-written TypeScript.
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import React from "react";
+import { useParams } from "react-router-dom";
 
 import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
@@ -1675,7 +1676,10 @@ const Note = ({ title, children }) => (
 export default function Screen() {
   const navigate = useNavigate();
   const [role, setRole] = React.useState("clinician");
-  const [pid, setPid] = React.useState("synth-hero-01");
+  const routeParams = useParams();
+  const [pid, setPid] = React.useState(
+    PATIENTS.some((x) => x.id === routeParams.patientId) ? routeParams.patientId : "synth-hero-01",
+  );
   const p = PATIENTS.find((x) => x.id === pid);
   const [loading, setLoading] = React.useState(true);
   const [asOf, setAsOf] = React.useState(p.defAsOf);
@@ -1793,6 +1797,12 @@ export default function Screen() {
     const t = setTimeout(() => setLoading(false), 500);
     return () => clearTimeout(t);
   }, [loading, pid]);
+  React.useEffect(() => {
+    if (loading || role !== "clinician") return;
+    if (typeof performance !== "undefined" && typeof performance.mark === "function") {
+      performance.mark("case-summary-rendered", { detail: { patientId: pid } });
+    }
+  }, [loading, role, pid]);
   React.useEffect(() => {
     if (!rescoring) return undefined;
     const t = setTimeout(() => {

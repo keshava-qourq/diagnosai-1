@@ -24,7 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.demo_dataset import DEMO_SOURCE
-from app.models import ClaimLine, FhirResource, ModelScore, Patient
+from app.models import ClaimLine, FhirResource, IngestRun, ModelScore, Patient
 
 # The eight resource types the application stores (AC-001). Anything else in a bundle
 # is skipped, not rejected: the file still loads (AC-002).
@@ -403,6 +403,29 @@ def import_model_scores(
     )
 
 
+def record_ingest_to_summary(session: Session, dataset_patient_id: str) -> None:
+    """Record the time from the start of the patient's latest bundle ingest to now.
+
+    Only the first summary opened after an ingest is measured (AC-017).
+    """
+    run = session.scalars(
+        select(IngestRun)
+        .where(
+            IngestRun.kind == "bundle",
+            IngestRun.patient_id == dataset_patient_id,
+            IngestRun.ingest_to_summary_ms.is_(None),
+        )
+        .order_by(IngestRun.started_at.desc())
+    ).first()
+    if run is None:
+        return
+    started = run.started_at
+    if started.tzinfo is None:
+        started = started.replace(tzinfo=UTC)
+    run.ingest_to_summary_ms = max(0, int((datetime.now(UTC) - started).total_seconds() * 1000))
+    session.commit()
+
+
 def load_bundle(
     session: Session,
     *,
@@ -503,29 +526,28 @@ def load_bundle(
 
     counts_by_type: dict[str, int] = {}
     now = datetime.now(UTC)
+    # One query for the patient's stored resources, not one per resource.
+    stored = {
+        (r.resource_type, r.resource_fhir_id): r
+        for r in session.scalars(select(FhirResource).where(FhirResource.patient_id == patient.id))
+    }
     for resource_raw in accepted:
         resource_type = str(resource_raw["resourceType"])
         resource_fhir_id = str(resource_raw["id"])
-        existing = session.scalars(
-            select(FhirResource).where(
-                FhirResource.patient_id == patient.id,
-                FhirResource.resource_type == resource_type,
-                FhirResource.resource_fhir_id == resource_fhir_id,
-            )
-        ).first()
+        existing = stored.get((resource_type, resource_fhir_id))
         if existing is None:
-            session.add(
-                FhirResource(
-                    id=str(uuid4()),
-                    patient_id=patient.id,
-                    resource_type=resource_type,
-                    resource_fhir_id=resource_fhir_id,
-                    effective_date=_resource_effective_date(resource_raw),
-                    resource=resource_raw,
-                    source_file=source_file,
-                    loaded_at=now,
-                )
+            created = FhirResource(
+                id=str(uuid4()),
+                patient_id=patient.id,
+                resource_type=resource_type,
+                resource_fhir_id=resource_fhir_id,
+                effective_date=_resource_effective_date(resource_raw),
+                resource=resource_raw,
+                source_file=source_file,
+                loaded_at=now,
             )
+            session.add(created)
+            stored[(resource_type, resource_fhir_id)] = created
         else:
             existing.resource = resource_raw
             existing.effective_date = _resource_effective_date(resource_raw)

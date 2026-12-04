@@ -86,6 +86,15 @@ def find_patient(session: Session, reference: str) -> Patient | None:
         patient = session.scalars(
             select(Patient).where(Patient.dataset_patient_id == reference)
         ).first()
+    if patient is None:
+        # local: the cohort dataset reads the models only, but keeps this module import-light
+        from app.cohort_dataset import ensure_cohort_patient
+
+        # A patient of the synthetic cohort is put in place the first time it is asked for.
+        if ensure_cohort_patient(session, reference):
+            patient = session.scalars(
+                select(Patient).where(Patient.dataset_patient_id == reference)
+            ).first()
     return patient
 
 

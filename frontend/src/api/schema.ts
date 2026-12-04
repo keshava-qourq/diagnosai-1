@@ -266,9 +266,26 @@ export interface paths {
         };
         /**
          * Worklist
-         * @description The patients awaiting review.
+         * @description The patients awaiting review, each at the tier of its last scoring.
          */
         get: operations["worklist_api_worklist_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patient_id}/case-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Case Summary */
+        get: operations["case_summary_api_patients__patient_id__case_summary_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -291,23 +308,6 @@ export interface paths {
          * @description Score the patient with the active pack and any imported model score.
          */
         post: operations["score_api_patients__patient_id__score_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/patients/{patient_id}/case-summary": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Case Summary */
-        get: operations["case_summary_api_patients__patient_id__case_summary_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -679,6 +679,140 @@ export interface components {
             datasetVersion?: string | null;
         };
         /**
+         * BundleLoadResponse
+         * @description The outcome of a bundle load of one or many files, with the totals (AC-018).
+         *
+         *     `reports` has one entry per loaded file; `failed_files` lists each file that failed;
+         *     `patients_loaded` and `failure_count` are the totals; `elapsed_ms` is the whole load.
+         */
+        BundleLoadResponse: {
+            /** Reports */
+            reports: components["schemas"]["BundleLoadReport"][];
+            /** Failedfiles */
+            failedFiles: components["schemas"]["FailedBundleFile"][];
+            /** Patientsloaded */
+            patientsLoaded: number;
+            /** Failurecount */
+            failureCount: number;
+            /** Elapsedms */
+            elapsedMs: number;
+        };
+        /**
+         * CaseSummaryPageResponse
+         * @description The one-page case summary: every section a clinician needs for a decision (AC-085 to AC-088).
+         *
+         *     `tier`, `as_of_date`, `pack_name` and `pack_version` form the top card, with at most five
+         *     `top_evidence` items. `evidence_against` lists the counter-evidence rules that fired and
+         *     `evidence_against_statement` says explicitly when none was found. `conflicting_labels`
+         *     names labels that disagree. `criteria` holds ASAS and SPARTAN, each met, not met or
+         *     unknown. `named_alternatives` are worded as considerations. `workup` is suggested
+         *     reasoning, never an order, and `workup_reasoning` explains it; `what_we_need` lists the
+         *     missing inputs when the tier is Insufficient history. `statement` words the result as a
+         *     consideration, never a diagnosis. `label` is the synthetic-data label.
+         */
+        CaseSummaryPageResponse: {
+            /** Label */
+            label: string;
+            /** Patientid */
+            patientId: string;
+            /** Patientname */
+            patientName?: string | null;
+            /** Tier */
+            tier: string;
+            /** Asofdate */
+            asOfDate?: string | null;
+            /** Packname */
+            packName: string;
+            /** Packversion */
+            packVersion: string;
+            /** Statement */
+            statement: string;
+            /**
+             * Topevidence
+             * @default []
+             */
+            topEvidence: components["schemas"]["TopEvidenceItem"][];
+            /**
+             * Evidenceagainst
+             * @default []
+             */
+            evidenceAgainst: components["schemas"]["CounterEvidenceRule"][];
+            /** Evidenceagainststatement */
+            evidenceAgainstStatement: string;
+            /**
+             * Conflictinglabels
+             * @default []
+             */
+            conflictingLabels: string[];
+            criteria?: components["schemas"]["CriteriaResults"] | null;
+            /**
+             * Namedalternatives
+             * @default []
+             */
+            namedAlternatives: string[];
+            /**
+             * Lookalikes
+             * @default []
+             */
+            lookAlikes: components["schemas"]["LookAlike"][];
+            /**
+             * Workup
+             * @default []
+             */
+            workup: string[];
+            /** Workupreasoning */
+            workupReasoning?: string | null;
+            /**
+             * Whatweneed
+             * @default []
+             */
+            whatWeNeed: string[];
+        };
+        /**
+         * CaseSummaryResponse
+         * @description The one-page case summary, the same whether opened from the worklist or a shared link.
+         *
+         *     `result` is the scoring as of the summary date (tier, as-of date, pack version, top
+         *     evidence, evidence against, conflicting labels, named alternatives, workup or what we
+         *     need). `asas` holds the ASAS entry criterion and flags, `evidence_items` the stored
+         *     evidence, `imaging_findings` the imaging access, `items` the record items behind the
+         *     timeline and labs. `label` is the synthetic-data label. A consideration, never a diagnosis.
+         */
+        CaseSummaryResponse: {
+            /** Label */
+            label: string;
+            /** Patientid */
+            patientId: string;
+            /** Patientname */
+            patientName?: string | null;
+            /** Asas */
+            asas?: Record<string, never> | null;
+            /**
+             * Evidenceitems
+             * @default []
+             */
+            evidenceItems: Record<string, never>[];
+            /**
+             * Imagingfindings
+             * @default []
+             */
+            imagingFindings: Record<string, never>[];
+            /**
+             * Countsbytype
+             * @default {}
+             */
+            countsByType: {
+                [key: string]: number;
+            };
+            /**
+             * Items
+             * @default []
+             */
+            items: Record<string, never>[];
+            /** Result */
+            result?: Record<string, never> | null;
+        };
+        /**
          * ClaimsLoadReport
          * @description The outcome of a claims load.
          *
@@ -907,6 +1041,16 @@ export interface components {
             /** Sourcerefid */
             sourceRefId?: string | null;
         };
+        /**
+         * FailedBundleFile
+         * @description A bundle file that could not be loaded; the rest of the load carries on (AC-018).
+         */
+        FailedBundleFile: {
+            /** Sourcefile */
+            sourceFile: string;
+            /** Reason */
+            reason: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -933,6 +1077,18 @@ export interface components {
             failures: components["schemas"]["SkippedResource"][];
             /** Elapsedms */
             elapsedMs: number;
+            /**
+             * Patientsloaded
+             * @default 0
+             */
+            patientsLoaded: number;
+            /**
+             * Failurecount
+             * @default 0
+             */
+            failureCount: number;
+            /** Patientid */
+            patientId?: string | null;
             /** Ingesttosummaryms */
             ingestToSummaryMs?: number | null;
             /** Startedat */
@@ -1088,6 +1244,14 @@ export interface components {
             content?: string | null;
             /** Text */
             text?: string | null;
+            /** S3Key */
+            s3Key?: string | null;
+            /** File */
+            file?: string | null;
+            /** Filename */
+            fileName?: string | null;
+            /** Path */
+            path?: string | null;
         };
         /**
          * QuoteOffset
@@ -1405,6 +1569,28 @@ export interface components {
             statement: string;
         };
         /**
+         * TopEvidenceItem
+         * @description One top evidence item of the case summary card, with its date and source tag.
+         *
+         *     `source_tag` is "Record", "Insurance claim" or "You told us"; `source_links` resolve
+         *     to the underlying sources.
+         */
+        TopEvidenceItem: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Date */
+            date?: string | null;
+            /** Sourcetag */
+            sourceTag: string;
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+        };
+        /**
          * UnconnectedFact
          * @description A fact in the history that nobody connected, linked to its source.
          */
@@ -1441,6 +1627,51 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * WorklistResponse
+         * @description The worklist after the status filter and search.
+         *
+         *     `items` are ordered High, Moderate, Insufficient history, Low, and `ordering_rule` states
+         *     that rule for display (AC-075). `matching_count` is the number of rows matching the
+         *     filter and search (AC-077).
+         */
+        WorklistResponse: {
+            /** Label */
+            label: string;
+            /** Orderingrule */
+            orderingRule: string;
+            /** Items */
+            items: components["schemas"]["WorklistRow"][];
+            /** Matchingcount */
+            matchingCount: number;
+        };
+        /**
+         * WorklistRow
+         * @description One patient row of the worklist, at the tier of the latest scoring (AC-075, AC-078).
+         *
+         *     `tier` is the current tier and `last_scored_date` the date it was last scored, so a
+         *     changed tier shows with its new date. `reason` is the one-line reason for the tier,
+         *     `history_span` the reachable history span and `intake_complete` whether the patient's
+         *     intake is complete.
+         */
+        WorklistRow: {
+            /** Patientid */
+            patientId: string;
+            /** Patientname */
+            patientName?: string | null;
+            /** Tier */
+            tier: string;
+            /** Reason */
+            reason: string;
+            /** Historyspan */
+            historySpan: string;
+            /** Earliestreachabledate */
+            earliestReachableDate?: string | null;
+            /** Intakecomplete */
+            intakeComplete: boolean;
+            /** Lastscoreddate */
+            lastScoredDate?: string | null;
         };
     };
     responses: never;
@@ -1662,7 +1893,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BundleLoadReport"][];
+                    "application/json": components["schemas"]["BundleLoadResponse"];
                 };
             };
             /** @description No bundle file was found for one of the supplied keys. */
@@ -1904,7 +2135,10 @@ export interface operations {
     };
     worklist_api_worklist_get: {
         parameters: {
-            query?: never;
+            query?: {
+                search?: string | null;
+                q?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1919,6 +2153,67 @@ export interface operations {
                 content: {
                     "application/json": Record<string, never>;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    case_summary_api_patients__patient_id__case_summary_get: {
+        parameters: {
+            query?: {
+                asOf?: string | null;
+            };
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseSummaryResponse"];
+                };
+            };
+            /** @description Sign in first. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Your role does not allow this view. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient was found for this identifier. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The scoring date must be a valid date. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1973,37 +2268,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    case_summary_api_patients__patient_id__case_summary_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                patient_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
             };
         };
     };
