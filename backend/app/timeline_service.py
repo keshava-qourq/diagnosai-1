@@ -175,6 +175,16 @@ def build_items(session: Session, patient: Patient) -> list[TimelineItem]:
             )
         )
 
+    covered = {
+        e[2].category for e in entries if "intake" not in e[2].sources and e[2].category != "other"
+    }
+    for e in entries:
+        item = e[2]
+        if "intake" in item.sources:
+            topic = categorize(str(item.description.removeprefix("Intake: ")))
+            if topic not in covered:
+                item.annotation = "Not present in records or claims"
+
     entries.sort(key=lambda e: (e[0], e[1]))
     return [e[2] for e in entries]
 
@@ -232,6 +242,7 @@ def build_timeline(
             earliest_reachable_date=items[0].date if items else None,
             span=_span_label(items),
             sources_present=sources,
+            sources_absent=[s for s in SOURCE_TAGS if s not in sources],
         ),
         items=shown,
         gaps=find_gaps(items, patient.birth_date),

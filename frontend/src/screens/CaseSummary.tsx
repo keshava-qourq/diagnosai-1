@@ -1886,12 +1886,16 @@ export default function Screen() {
               tag: l.tag,
               href: `/api/sources/${l.source_type || l.sourceType}/${l.source_ref_id || l.sourceRefId}`,
             })),
+            nir: !!x.annotation || (x.sources.includes("intake") && x.sources.length === 1),
           },
         },
       })),
       ...apiTl.gaps.map((g) => ({
         at: g.start_date,
-        r: { kind: "gap", key: "g" + g.start_date, a: g.start_date, b: g.end_date, n: g.months },
+        r:
+          g.kind === "unreachable_history"
+            ? { kind: "band", key: "band" + g.start_date, end: g.end_date, note: "" }
+            : { kind: "gap", key: "g" + g.start_date, a: g.start_date, b: g.end_date, n: g.months },
       })),
     ].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
     rows = merged.map((m) => m.r);
@@ -1911,7 +1915,14 @@ export default function Screen() {
       if (cats.includes(x.cat)) rows.push({ kind: "item", key: x.id, x });
     });
   if (order === "desc") rows = rows.slice().reverse();
-  const hasSrc = (t) => shown.some((x) => x.tags.includes(t));
+  const hasSrc = (t) =>
+    apiTl
+      ? (apiTl.header?.sources_present || []).includes(
+          t === R ? "record" : t === C ? "claim" : "intake",
+        )
+      : shown.some((x) => x.tags.includes(t));
+  const reachFrom = apiTl ? apiTl.header?.earliest_reachable_date : p.reach;
+  const reachSpan = apiTl ? apiTl.header?.span : durL(Math.max(res.span, 0));
 
   const findings = extractFindings(p, asOf);
   const reports = shown.filter((x) => x.rep);
@@ -2761,8 +2772,9 @@ export default function Screen() {
                 }}
               >
                 <p className="dx-num">
-                  <strong>Reachable history:</strong> from {fmt(p.reach)},{" "}
-                  {durL(Math.max(res.span, 0))} as of {fmt(asOf)}.
+                  <strong>Reachable history:</strong> from {reachFrom ? fmt(reachFrom) : "n/a"},{" "}
+                  {reachSpan}
+                  {apiTl ? "." : ` as of ${fmt(asOf)}.`}
                 </p>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
                   <Pill v={hasSrc(R) ? "outline" : "dashed"} icon={hasSrc(R) ? "Check" : "X"}>
@@ -2862,10 +2874,12 @@ export default function Screen() {
                           }}
                         >
                           <p style={{ fontWeight: 600 }}>
-                            <Ic n="Clock" /> History not reachable before {fmt(p.unreach.end)}
+                            <Ic n="Clock" /> History not reachable before{" "}
+                            {fmt(r.end || p.unreach.end)}
                           </p>
                           <p className="dx-lab">
-                            {p.unreach.note} This is missing history, not an absence of symptoms.
+                            {r.end ? "" : p.unreach.note} This is missing history, not an absence of
+                            symptoms.
                           </p>
                         </li>
                       );

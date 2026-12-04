@@ -225,6 +225,7 @@ class TimelineHeader(ApiModel):
     earliest_reachable_date: str | None = None
     span: str
     sources_present: list[str]
+    sources_absent: list[str] = []
 
 
 class SourceLink(ApiModel):
@@ -255,6 +256,7 @@ class TimelineItem(ApiModel):
     category: str
     sources: list[str]
     source_links: list[SourceLink] = []
+    annotation: str | None = None
 
 
 class QuoteOffset(ApiModel):

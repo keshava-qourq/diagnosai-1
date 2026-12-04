@@ -119,6 +119,25 @@ def test_ac008_filter_shows_selected_categories_and_hidden_count(db_session: Ses
     assert result.hidden_count == 2
 
 
+def test_ac015_intake_only_care_is_annotated_and_header_lists_absent(db_session: Session) -> None:
+    p = _patient(db_session)
+    db_session.add(
+        IntakeAnswer(
+            id=str(uuid4()),
+            patient_id=p.id,
+            question_id="chiropractic",
+            answer="cash-pay chiropractic",
+            answered_at=datetime(2024, 9, 1, tzinfo=UTC),
+        )
+    )
+    db_session.flush()
+
+    result = build_timeline(db_session, p)
+
+    assert result.items[0].annotation == "Not present in records or claims"
+    assert result.header.sources_absent == ["record", "claim"]
+
+
 def test_ac006_gap_of_twelve_months_and_unreachable_history(db_session: Session) -> None:
     p = _patient(db_session)
     p.birth_date = date(1980, 1, 1)

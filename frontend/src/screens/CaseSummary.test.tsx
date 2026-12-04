@@ -102,6 +102,42 @@ describe("CaseSummary timeline", () => {
     expect(hrefs).toContain("/api/sources/intake/i1");
   });
 
+  it("[AC-013] [AC-014] [AC-015] [AC-016] shows band, gap, annotation and header", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({
+      data: {
+        ...timeline,
+        header: {
+          earliest_reachable_date: "2020-01-01",
+          span: "6 years",
+          sources_present: ["record"],
+          sources_absent: ["claim", "intake"],
+        },
+        items: [{ ...timeline.items[1], annotation: "Not in records or claims" }],
+        gaps: [
+          {
+            kind: "unreachable_history",
+            start_date: "2019-01-01",
+            end_date: "2020-01-01",
+            months: 12,
+          },
+          { kind: "gap", start_date: "2020-02-01", end_date: "2021-04-01", months: 14 },
+        ],
+      },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Intake answer zzintake");
+    expect(screen.getByText(/History not reachable before/)).toBeTruthy();
+    expect(screen.getByText(/No reachable items for/)).toBeTruthy();
+    expect(screen.getByText("Not in records or claims")).toBeTruthy();
+    expect(screen.getByText(/Records present/)).toBeTruthy();
+    expect(screen.getByText(/Claims absent/)).toBeTruthy();
+    expect(screen.getByText(/Intake absent/)).toBeTruthy();
+  });
+
   it("[AC-008] shows the count of hidden items", async () => {
     render(
       <MemoryRouter>
