@@ -602,6 +602,27 @@ class ReplayResponse(ApiModel):
     unconnected_facts: list[UnconnectedFact] = []
 
 
+class CaseSummaryResponse(ApiModel):
+    """The one-page case summary, the same whether opened from the worklist or a shared link.
+
+    `result` is the scoring as of the summary date (tier, as-of date, pack version, top
+    evidence, evidence against, conflicting labels, named alternatives, workup or what we
+    need). `asas` holds the ASAS entry criterion and flags, `evidence_items` the stored
+    evidence, `imaging_findings` the imaging access, `items` the record items behind the
+    timeline and labs. `label` is the synthetic-data label. A consideration, never a diagnosis.
+    """
+
+    label: str
+    patient_id: str
+    patient_name: str | None = None
+    asas: dict[str, object] | None = None
+    evidence_items: list[dict[str, object]] = []
+    imaging_findings: list[dict[str, object]] = []
+    counts_by_type: dict[str, int] = {}
+    items: list[dict[str, object]] = []
+    result: dict[str, object] | None = None
+
+
 class WorklistRow(ApiModel):
     """One patient row of the worklist, at the tier of the latest scoring (AC-075, AC-078).
 

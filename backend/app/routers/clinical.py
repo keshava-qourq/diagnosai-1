@@ -36,7 +36,7 @@ from app.imaging_extraction import patient_findings
 from app.ingest_service import record_ingest_to_summary
 from app.models import Decision, EvaluationRun, Outcome, Patient, ReferralPacket, User
 from app.replay_service import replay_patient
-from app.schemas import ReplayResponse, ScoreResponse
+from app.schemas import CaseSummaryResponse, ReplayResponse, ScoreResponse
 from app.services import (
     INSUFFICIENT_TIER,
     SYNTHETIC_LABEL,
@@ -198,7 +198,16 @@ def score(
     return JSONResponse(ordered)
 
 
-@router.get("/patients/{patient_id}/case-summary")
+@router.get(
+    "/patients/{patient_id}/case-summary",
+    response_model=CaseSummaryResponse,
+    responses={
+        401: {"description": errors.NOT_SIGNED_IN.message},
+        403: {"description": errors.ROLE_NOT_ALLOWED.message},
+        404: {"description": errors.PATIENT_NOT_FOUND.message},
+        422: {"description": errors.AS_OF_DATE_INVALID.message},
+    },
+)
 def case_summary(
     patient_id: str,
     _user: Annotated[User, Depends(case_user)],

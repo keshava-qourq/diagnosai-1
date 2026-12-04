@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/api/client";
@@ -252,6 +252,22 @@ describe("CaseSummary imaging findings", () => {
     fireEvent.click(btns[0]);
     expect(await screen.findByText("Report text")).toBeTruthy();
     expect(document.querySelector("mark.dx-mark")).toBeTruthy();
+  });
+});
+
+describe("CaseSummary entry by address", () => {
+  it("[AC-082] [AC-083] opens the patient named in the address", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: null } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    render(
+      <MemoryRouter initialEntries={["/case-summary/synth-hero-05"]}>
+        <Routes>
+          <Route path="/case-summary/:patientId" element={<CaseSummary />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const select = (await screen.findByLabelText("Case")) as HTMLSelectElement;
+    expect(select.value).toBe("synth-hero-05");
   });
 });
 

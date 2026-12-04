@@ -128,6 +128,7 @@ export default function App() {
       <Route element={<Shell />}>
         <Route path="/worklist" element={<Worklist />} />
         <Route path="/case-summary" element={<CaseSummary />} />
+        <Route path="/case-summary/:patientId" element={<CaseSummary key="by-id" />} />
         <Route path="/patient-portal" element={<PatientPortal />} />
         <Route path="/odyssey-replay" element={<OdysseyReplay />} />
         <Route path="/demo-console" element={<DemoConsole />} />

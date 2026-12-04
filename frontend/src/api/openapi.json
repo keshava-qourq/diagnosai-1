@@ -734,21 +734,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "title": "Response Case Summary Api Patients  Patient Id  Case Summary Get"
+                  "$ref": "#/components/schemas/CaseSummaryResponse"
                 }
               }
             }
           },
+          "401": {
+            "description": "Sign in first."
+          },
+          "403": {
+            "description": "Your role does not allow this view."
+          },
+          "404": {
+            "description": "No patient was found for this identifier."
+          },
           "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
+            "description": "The scoring date must be a valid date."
           }
         }
       }
@@ -1680,6 +1681,90 @@
         ],
         "title": "BundleLoadResponse",
         "description": "The outcome of a bundle load of one or many files, with the totals (AC-018).\n\n`reports` has one entry per loaded file; `failed_files` lists each file that failed;\n`patients_loaded` and `failure_count` are the totals; `elapsed_ms` is the whole load."
+      },
+      "CaseSummaryResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "patientName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patientname"
+          },
+          "asas": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asas"
+          },
+          "evidenceItems": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Evidenceitems",
+            "default": []
+          },
+          "imagingFindings": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Imagingfindings",
+            "default": []
+          },
+          "countsByType": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Countsbytype",
+            "default": {}
+          },
+          "items": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "patientId"
+        ],
+        "title": "CaseSummaryResponse",
+        "description": "The one-page case summary, the same whether opened from the worklist or a shared link.\n\n`result` is the scoring as of the summary date (tier, as-of date, pack version, top\nevidence, evidence against, conflicting labels, named alternatives, workup or what we\nneed). `asas` holds the ASAS entry criterion and flags, `evidence_items` the stored\nevidence, `imaging_findings` the imaging access, `items` the record items behind the\ntimeline and labs. `label` is the synthetic-data label. A consideration, never a diagnosis."
       },
       "ClaimsLoadReport": {
         "properties": {

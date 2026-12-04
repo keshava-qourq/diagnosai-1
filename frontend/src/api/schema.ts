@@ -698,6 +698,50 @@ export interface components {
             elapsedMs: number;
         };
         /**
+         * CaseSummaryResponse
+         * @description The one-page case summary, the same whether opened from the worklist or a shared link.
+         *
+         *     `result` is the scoring as of the summary date (tier, as-of date, pack version, top
+         *     evidence, evidence against, conflicting labels, named alternatives, workup or what we
+         *     need). `asas` holds the ASAS entry criterion and flags, `evidence_items` the stored
+         *     evidence, `imaging_findings` the imaging access, `items` the record items behind the
+         *     timeline and labs. `label` is the synthetic-data label. A consideration, never a diagnosis.
+         */
+        CaseSummaryResponse: {
+            /** Label */
+            label: string;
+            /** Patientid */
+            patientId: string;
+            /** Patientname */
+            patientName?: string | null;
+            /** Asas */
+            asas?: Record<string, never> | null;
+            /**
+             * Evidenceitems
+             * @default []
+             */
+            evidenceItems: Record<string, never>[];
+            /**
+             * Imagingfindings
+             * @default []
+             */
+            imagingFindings: Record<string, never>[];
+            /**
+             * Countsbytype
+             * @default {}
+             */
+            countsByType: {
+                [key: string]: number;
+            };
+            /**
+             * Items
+             * @default []
+             */
+            items: Record<string, never>[];
+            /** Result */
+            result?: Record<string, never> | null;
+        };
+        /**
          * ClaimsLoadReport
          * @description The outcome of a claims load.
          *
@@ -2101,17 +2145,36 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["CaseSummaryResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Sign in first. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Your role does not allow this view. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient was found for this identifier. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The scoring date must be a valid date. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };

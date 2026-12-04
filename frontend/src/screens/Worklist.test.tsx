@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const get = vi.fn();
@@ -129,6 +129,20 @@ describe("Worklist", () => {
     expect(screen.getByText("10 months")).toBeTruthy();
     const li = screen.getByText("Luis Moreno").closest("li");
     expect(/\bLow\b/.test(li?.textContent ?? "")).toBe(false);
+  });
+
+  it("[AC-082] opens the case summary of the selected row's patient", async () => {
+    render(
+      <MemoryRouter initialEntries={["/worklist"]}>
+        <Routes>
+          <Route path="/worklist" element={<Worklist />} />
+          <Route path="/case-summary/:patientId" element={<p>case opened</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByText("Luis Moreno");
+    await userEvent.click(screen.getByRole("button", { name: "Open case for Luis Moreno" }));
+    expect(await screen.findByText("case opened")).toBeTruthy();
   });
 
   it("[AC-075] shows an error when the worklist cannot load", async () => {

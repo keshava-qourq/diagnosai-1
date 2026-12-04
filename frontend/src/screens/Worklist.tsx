@@ -500,7 +500,7 @@ export default function Screen() {
                           <button
                             type="button"
                             className="wl-btn"
-                            onClick={() => navigate("case-summary")}
+                            onClick={() => navigate("case-summary/" + p.patient_id)}
                             aria-label={"Open case for " + (p.patient_name || p.patient_id)}
                           >
                             Open case <ChevronRight size={16} aria-hidden="true" />
