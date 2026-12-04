@@ -66,6 +66,18 @@ PATIENT_NOT_FOUND = ApiError(
     message="No patient was found for this identifier.",
 )
 
+# GET /api/sources/{source_type}/{source_ref_id}
+SOURCE_NOT_FOUND = ApiError(
+    status=404,
+    code="source_not_found",
+    message="No source was found for this reference.",
+)
+SOURCE_TYPE_NOT_SUPPORTED = ApiError(
+    status=422,
+    code="source_type_not_supported",
+    message="The source type must be record, claim or intake.",
+)
+
 # DELETE /api/links/{link_id}
 LINK_NOT_FOUND = ApiError(
     status=404,

@@ -56,6 +56,37 @@ describe("CaseSummary timeline", () => {
     expect(item?.textContent).toContain("Insurance claim");
   });
 
+  it("[AC-009] [AC-010] [AC-011] [AC-012] links each tag to its source detail", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({
+      data: {
+        ...timeline,
+        items: [
+          {
+            ...timeline.items[0],
+            source_links: [
+              { tag: "Record", source_type: "record", source_ref_id: "r1" },
+              { tag: "Insurance claim", source_type: "claim", source_ref_id: "c1" },
+            ],
+          },
+          {
+            ...timeline.items[1],
+            source_links: [{ tag: "You told us", source_type: "intake", source_ref_id: "i1" }],
+          },
+        ],
+      },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Intake answer zzintake");
+    const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+    expect(hrefs).toContain("/api/sources/record/r1");
+    expect(hrefs).toContain("/api/sources/claim/c1");
+    expect(hrefs).toContain("/api/sources/intake/i1");
+  });
+
   it("[AC-008] shows the count of hidden items", async () => {
     render(
       <MemoryRouter>

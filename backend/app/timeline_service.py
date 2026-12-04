@@ -6,7 +6,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import ClaimLine, FhirResource, IntakeAnswer, Patient
-from app.schemas import TimelineGap, TimelineHeader, TimelineItem, TimelineResponse
+from app.schemas import (
+    SourceLink,
+    TimelineGap,
+    TimelineHeader,
+    TimelineItem,
+    TimelineResponse,
+)
 from app.services import SYNTHETIC_LABEL, describe_resource
 
 GAP_MONTHS = 12
@@ -56,6 +62,13 @@ def _claim_description(line: ClaimLine) -> str:
     return "Claim: " + (", ".join(str(c) for c in codes) if codes else "service")
 
 
+SOURCE_TAGS = {"record": "Record", "claim": "Insurance claim", "intake": "You told us"}
+
+
+def _link(source_type: str, ref_id: str) -> SourceLink:
+    return SourceLink(tag=SOURCE_TAGS[source_type], source_type=source_type, source_ref_id=ref_id)
+
+
 def months_between(start: date, end: date) -> int:
     """Whole months from start to end."""
     months = (end.year - start.year) * 12 + end.month - start.month
@@ -84,6 +97,7 @@ def build_items(session: Session, patient: Patient) -> list[TimelineItem]:
             continue
         description = describe_resource(r.resource)
         sources = ["record"]
+        links = [_link("record", r.id)]
         if r.resource_type == "Encounter":
             provider = _encounter_provider(r.resource)
             match = next(
@@ -99,6 +113,7 @@ def build_items(session: Session, patient: Patient) -> list[TimelineItem]:
             if match is not None:
                 claim_pool.remove(match)
                 sources.append("claim")
+                links.append(_link("claim", match.id))
         entries.append(
             (
                 r.effective_date,
@@ -109,6 +124,7 @@ def build_items(session: Session, patient: Patient) -> list[TimelineItem]:
                     description=description,
                     category=categorize(description, r.resource_type),
                     sources=sources,
+                    source_links=links,
                 ),
             )
         )
@@ -126,6 +142,7 @@ def build_items(session: Session, patient: Patient) -> list[TimelineItem]:
                     description=description,
                     category=categorize(description),
                     sources=["claim"],
+                    source_links=[_link("claim", c.id)],
                 ),
             )
         )
@@ -142,6 +159,7 @@ def build_items(session: Session, patient: Patient) -> list[TimelineItem]:
                     description=f"Intake: {a.question_id}: {a.answer}",
                     category="intake",
                     sources=["intake"],
+                    source_links=[_link("intake", a.id)],
                 ),
             )
         )

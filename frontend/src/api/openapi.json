@@ -1199,6 +1199,65 @@
         }
       }
     },
+    "/api/sources/{source_type}/{source_ref_id}": {
+      "get": {
+        "tags": [
+          "Sources"
+        ],
+        "summary": "Get Source",
+        "description": "Resolve a source reference to its FHIR resource, claim line or intake answer.",
+        "operationId": "get_source_api_sources__source_type___source_ref_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "source_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Type"
+            }
+          },
+          {
+            "name": "source_ref_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Ref Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first."
+          },
+          "403": {
+            "description": "Your role does not allow this view."
+          },
+          "404": {
+            "description": "No source was found for this reference."
+          },
+          "422": {
+            "description": "The source type must be record, claim or intake."
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -1651,6 +1710,25 @@
         ],
         "title": "OutcomeRequest"
       },
+      "QuoteOffset": {
+        "properties": {
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "QuoteOffset",
+        "description": "The start and end character offsets of a quoted sentence in `text`, for highlighting."
+      },
       "SetPasswordRequest": {
         "properties": {
           "currentPassword": {
@@ -1765,6 +1843,111 @@
         "title": "SkippedResource",
         "description": "A resource the load did not store: an unused type or one that failed validation.\n\nCarries the resource's identifier and the reason so the operator can see what was\nleft out without the whole file aborting (AC-002)."
       },
+      "SourceDetail": {
+        "properties": {
+          "sourceType": {
+            "type": "string",
+            "title": "Sourcetype"
+          },
+          "sourceRefId": {
+            "type": "string",
+            "title": "Sourcerefid"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "sourceTag": {
+            "type": "string",
+            "title": "Sourcetag"
+          },
+          "rawValues": {
+            "type": "object",
+            "title": "Rawvalues"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "quoteOffsets": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteOffset"
+            },
+            "type": "array",
+            "title": "Quoteoffsets",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "sourceType",
+          "sourceRefId",
+          "sourceTag",
+          "rawValues"
+        ],
+        "title": "SourceDetail",
+        "description": "The underlying source an evidence item, criterion or finding resolves to.\n\n`source_type` is \"record\", \"claim\" or \"intake\"; `source_tag` is the label shown. `raw_values`\nholds the FHIR resource, claim line or intake answer as stored. For an intake source,\n`question` and `answer` carry the question asked and the answer given. `text` is the report\ntext when there is one, and `quote_offsets` mark the quoted sentences in it."
+      },
+      "SourceLink": {
+        "properties": {
+          "tag": {
+            "type": "string",
+            "title": "Tag"
+          },
+          "sourceType": {
+            "type": "string",
+            "title": "Sourcetype"
+          },
+          "sourceRefId": {
+            "type": "string",
+            "title": "Sourcerefid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tag",
+          "sourceType",
+          "sourceRefId"
+        ],
+        "title": "SourceLink",
+        "description": "A link from a timeline item to one underlying source.\n\n`tag` is the label shown: \"Record\", \"Insurance claim\" or \"You told us\".\n`source_type` is \"record\", \"claim\" or \"intake\"; with `source_ref_id` it is what\nGET /api/sources/{source_type}/{source_ref_id} resolves (AC-009 to AC-011)."
+      },
       "TimelineGap": {
         "properties": {
           "kind": {
@@ -1851,6 +2034,14 @@
             },
             "type": "array",
             "title": "Sources"
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
           }
         },
         "type": "object",
@@ -1862,7 +2053,7 @@
           "sources"
         ],
         "title": "TimelineItem",
-        "description": "One dated timeline item.\n\n`sources` holds every contributing source tag (\"record\", \"claim\", \"intake\"); a record\nand a claim line for the same service, date and provider are one item with both (AC-007)."
+        "description": "One dated timeline item.\n\n`sources` holds every contributing source tag (\"record\", \"claim\", \"intake\"); a record\nand a claim line for the same service, date and provider are one item with both (AC-007).\n`source_links` has one tagged link per contributing source, so a merged item shows both\ntags (AC-012)."
       },
       "TimelineResponse": {
         "properties": {

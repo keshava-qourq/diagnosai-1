@@ -498,6 +498,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sources/{source_type}/{source_ref_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Source
+         * @description Resolve a source reference to its FHIR resource, claim line or intake answer.
+         */
+        get: operations["get_source_api_sources__source_type___source_ref_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -713,6 +733,16 @@ export interface components {
             outcome: string;
         };
         /**
+         * QuoteOffset
+         * @description The start and end character offsets of a quoted sentence in `text`, for highlighting.
+         */
+        QuoteOffset: {
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
+        };
+        /**
          * SetPasswordRequest
          * @description The current password (the placeholder on first sign-in) and the new one.
          */
@@ -778,6 +808,54 @@ export interface components {
             reason: string;
         };
         /**
+         * SourceDetail
+         * @description The underlying source an evidence item, criterion or finding resolves to.
+         *
+         *     `source_type` is "record", "claim" or "intake"; `source_tag` is the label shown. `raw_values`
+         *     holds the FHIR resource, claim line or intake answer as stored. For an intake source,
+         *     `question` and `answer` carry the question asked and the answer given. `text` is the report
+         *     text when there is one, and `quote_offsets` mark the quoted sentences in it.
+         */
+        SourceDetail: {
+            /** Sourcetype */
+            sourceType: string;
+            /** Sourcerefid */
+            sourceRefId: string;
+            /** Date */
+            date?: string | null;
+            /** Sourcetag */
+            sourceTag: string;
+            /** Rawvalues */
+            rawValues: Record<string, never>;
+            /** Question */
+            question?: string | null;
+            /** Answer */
+            answer?: string | null;
+            /** Text */
+            text?: string | null;
+            /**
+             * Quoteoffsets
+             * @default []
+             */
+            quoteOffsets: components["schemas"]["QuoteOffset"][];
+        };
+        /**
+         * SourceLink
+         * @description A link from a timeline item to one underlying source.
+         *
+         *     `tag` is the label shown: "Record", "Insurance claim" or "You told us".
+         *     `source_type` is "record", "claim" or "intake"; with `source_ref_id` it is what
+         *     GET /api/sources/{source_type}/{source_ref_id} resolves (AC-009 to AC-011).
+         */
+        SourceLink: {
+            /** Tag */
+            tag: string;
+            /** Sourcetype */
+            sourceType: string;
+            /** Sourcerefid */
+            sourceRefId: string;
+        };
+        /**
          * TimelineGap
          * @description A band with no reachable history: `unreachable_history` or a `gap` of 12 months or more.
          */
@@ -809,6 +887,8 @@ export interface components {
          *
          *     `sources` holds every contributing source tag ("record", "claim", "intake"); a record
          *     and a claim line for the same service, date and provider are one item with both (AC-007).
+         *     `source_links` has one tagged link per contributing source, so a merged item shows both
+         *     tags (AC-012).
          */
         TimelineItem: {
             /** Id */
@@ -821,6 +901,11 @@ export interface components {
             category: string;
             /** Sources */
             sources: string[];
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
         };
         /**
          * TimelineResponse
@@ -1748,6 +1833,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_source_api_sources__source_type___source_ref_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_type: string;
+                source_ref_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceDetail"];
+                };
+            };
+            /** @description Sign in first. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Your role does not allow this view. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No source was found for this reference. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The source type must be record, claim or intake. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

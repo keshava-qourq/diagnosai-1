@@ -18,7 +18,7 @@ from sqlalchemy import inspect
 from app import auth
 from app.database import DATABASE_URL, engine
 from app.routers import auth as auth_routes
-from app.routers import clinical, ingest, links, portal, timeline
+from app.routers import clinical, ingest, links, portal, sources, timeline
 from app.seed import seed_from_env
 from app.services import configured_services
 
@@ -91,6 +91,7 @@ app.include_router(links.router)
 app.include_router(timeline.router)
 app.include_router(clinical.router)
 app.include_router(portal.router)
+app.include_router(sources.router)
 
 
 @app.get("/health")

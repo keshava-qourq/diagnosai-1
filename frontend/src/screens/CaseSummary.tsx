@@ -1866,6 +1866,10 @@ export default function Screen() {
             cat: x.category,
             t: x.description,
             tags: x.sources.map((s) => SRC[s] || s),
+            links: (x.source_links || x.sourceLinks || []).map((l) => ({
+              tag: l.tag,
+              href: `/api/sources/${l.source_type || l.sourceType}/${l.source_ref_id || l.sourceRefId}`,
+            })),
           },
         },
       })),
@@ -2875,9 +2879,16 @@ export default function Screen() {
                         <div style={{ flex: "1 1 220px", minWidth: 0 }}>
                           <div>{x.t}</div>
                           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
-                            {x.tags.map((t) => (
-                              <TagPill key={t} t={t} />
-                            ))}
+                            {x.tags.map((t) => {
+                              const lk = (x.links || []).find((l) => l.tag === t);
+                              return lk ? (
+                                <a key={t} href={lk.href} aria-label={`${t} source detail`}>
+                                  <TagPill t={t} />
+                                </a>
+                              ) : (
+                                <TagPill key={t} t={t} />
+                              );
+                            })}
                             {x.nir && (
                               <Pill v="dashed" icon="AlertCircle">
                                 Not in records or claims
