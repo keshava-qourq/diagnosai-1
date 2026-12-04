@@ -3,6 +3,16 @@
 > Maintained by QuorQ AI SDLC. Text between `sdlc:auto` markers is regenerated; anything outside them is yours and is kept.
 
 <!-- sdlc:auto:start releases -->
+## e977b6308769 — 2026-12-04
+
+**Commit:** `e977b63`
+
+**Delivered:**
+- US-009: Evaluate ASAS and SPARTAN referral criteria explicitly
+- US-012: Show 'Insufficient history' as a distinct tier, never as Low
+- US-013: Score a patient as of any chosen date
+- US-015: Apply counter-evidence and look-alike rules so the tool can say 'looks like it, isn't'
+
 ## dee84187da29 — 2026-12-04
 
 **Commit:** `dee8418`
