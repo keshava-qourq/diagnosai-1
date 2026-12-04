@@ -6,6 +6,7 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import { api } from "@/api/client";
 
 const { Select, Switch } = UI;
 
@@ -1682,6 +1683,8 @@ export default function Screen() {
   const [asOfErr, setAsOfErr] = React.useState("");
   const [rescoring, setRescoring] = React.useState(false);
   const [cats, setCats] = React.useState(CATS);
+  const [apiTl, setApiTl] = React.useState(null);
+  const [activePack, setActivePack] = React.useState(null);
   const [order, setOrder] = React.useState("asc");
   const [panel, setPanel] = React.useState(null);
   const [decisions, setDecisions] = React.useState({
@@ -1716,6 +1719,40 @@ export default function Screen() {
   const trigRef = React.useRef(null);
   const panelRef = React.useRef(null);
 
+  React.useEffect(() => {
+    let live = true;
+    api
+      .GET("/api/patients/{patient_id}/timeline", {
+        params: {
+          path: { patient_id: pid },
+          query: cats.length === CATS.length ? {} : { categories: cats },
+        },
+      })
+      .then(({ data }) => {
+        if (live) setApiTl(data && Array.isArray(data.items) ? data : null);
+      })
+      .catch(() => {
+        if (live) setApiTl(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [pid, cats]);
+  React.useEffect(() => {
+    if (rescoring) return undefined;
+    let live = true;
+    api
+      .GET("/api/condition-pack/active")
+      .then(({ data }) => {
+        if (live && data && typeof data.name === "string" && typeof data.version === "string") {
+          setActivePack({ name: data.name, version: data.version });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [pid, rescoring]);
   React.useEffect(() => {
     if (!loading) return undefined;
     const t = setTimeout(() => setLoading(false), 500);
@@ -1828,20 +1865,51 @@ export default function Screen() {
     .filter((x) => (x.av || x.d) <= asOf)
     .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
   const later = p.tl.length - shown.length;
-  const hiddenCat = shown.filter((x) => !cats.includes(x.cat)).length;
+  let hiddenCat = shown.filter((x) => !cats.includes(x.cat)).length;
+  let totalCount = shown.length;
   let rows = [];
-  if (p.unreach && asOf >= p.unreach.end) rows.push({ kind: "band", key: "band" });
-  shown.forEach((x, i) => {
-    if (i > 0 && mDiff(shown[i - 1].d, x.d) >= 12)
-      rows.push({
-        kind: "gap",
-        key: "g" + x.id,
-        a: shown[i - 1].d,
-        b: x.d,
-        n: mDiff(shown[i - 1].d, x.d),
-      });
-    if (cats.includes(x.cat)) rows.push({ kind: "item", key: x.id, x });
-  });
+  if (apiTl) {
+    const SRC = { record: R, claim: C, intake: Y };
+    const merged = [
+      ...apiTl.items.map((x) => ({
+        at: x.date,
+        r: {
+          kind: "item",
+          key: x.id,
+          x: {
+            id: x.id,
+            d: x.date,
+            cat: x.category,
+            t: x.description,
+            tags: x.sources.map((s) => SRC[s] || s),
+            links: (x.source_links || x.sourceLinks || []).map((l) => ({
+              tag: l.tag,
+              href: `/api/sources/${l.source_type || l.sourceType}/${l.source_ref_id || l.sourceRefId}`,
+            })),
+          },
+        },
+      })),
+      ...apiTl.gaps.map((g) => ({
+        at: g.start_date,
+        r: { kind: "gap", key: "g" + g.start_date, a: g.start_date, b: g.end_date, n: g.months },
+      })),
+    ].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+    rows = merged.map((m) => m.r);
+    hiddenCat = apiTl.hidden_count;
+    totalCount = apiTl.items.length + apiTl.hidden_count;
+  } else if (p.unreach && asOf >= p.unreach.end) rows.push({ kind: "band", key: "band" });
+  if (!apiTl)
+    shown.forEach((x, i) => {
+      if (i > 0 && mDiff(shown[i - 1].d, x.d) >= 12)
+        rows.push({
+          kind: "gap",
+          key: "g" + x.id,
+          a: shown[i - 1].d,
+          b: x.d,
+          n: mDiff(shown[i - 1].d, x.d),
+        });
+      if (cats.includes(x.cat)) rows.push({ kind: "item", key: x.id, x });
+    });
   if (order === "desc") rows = rows.slice().reverse();
   const hasSrc = (t) => shown.some((x) => x.tags.includes(t));
 
@@ -2326,7 +2394,9 @@ export default function Screen() {
                 <dt style={{ color: MUTED }}>Reachable history</dt>
                 <dd style={{ textAlign: "right" }}>{Math.max(res.span, 0)} months</dd>
                 <dt style={{ color: MUTED }}>Condition pack</dt>
-                <dd style={{ textAlign: "right" }}>v{PACK.version}</dd>
+                <dd style={{ textAlign: "right" }}>
+                  {activePack ? `${activePack.name} v${activePack.version}` : `v${PACK.version}`}
+                </dd>
               </dl>
               <p className="dx-lab" style={{ marginTop: 12 }}>
                 {p.model != null
@@ -2744,8 +2814,8 @@ export default function Screen() {
                 }}
               >
                 <p className="dx-lab dx-num" role="status">
-                  Showing {shown.length - hiddenCat} of {shown.length} items · {hiddenCat} hidden by
-                  the category filter
+                  Showing {totalCount - hiddenCat} of {totalCount} items · {hiddenCat} hidden by the
+                  category filter
                   {later > 0
                     ? ` · ${later} later item${later > 1 ? "s" : ""} fall after the as-of date`
                     : ""}
@@ -2827,9 +2897,16 @@ export default function Screen() {
                         <div style={{ flex: "1 1 220px", minWidth: 0 }}>
                           <div>{x.t}</div>
                           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
-                            {x.tags.map((t) => (
-                              <TagPill key={t} t={t} />
-                            ))}
+                            {x.tags.map((t) => {
+                              const lk = (x.links || []).find((l) => l.tag === t);
+                              return lk ? (
+                                <a key={t} href={lk.href} aria-label={`${t} source detail`}>
+                                  <TagPill t={t} />
+                                </a>
+                              ) : (
+                                <TagPill key={t} t={t} />
+                              );
+                            })}
                             {x.nir && (
                               <Pill v="dashed" icon="AlertCircle">
                                 Not in records or claims

@@ -1,0 +1,4 @@
+patient_id,claim_id,service_date,diagnosis_codes,procedure_codes,place_of_service,provider
+P-1001,CLM-1001-1,2023-03-14,M54.5,99213,office,Riverside Rheumatology Group
+P-1001,CLM-1001-2,2023-05-02,,naproxen 500 mg,pharmacy,Corner Pharmacy
+P-9999,CLM-9999-1,2023-04-05,M54.5,99213,office,Riverside Rheumatology Group

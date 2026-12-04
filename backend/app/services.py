@@ -14,7 +14,8 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import AccessLink, FhirResource, Patient
+from app.condition_pack.schema import Pack
+from app.models import AccessLink, ClaimLine, FhirResource, ModelScore, Patient
 
 LINK_KINDS = ("invite", "share")
 MAX_LINK_HOURS = 24 * 90
@@ -92,7 +93,7 @@ SYNTHETIC_LABEL = "Synthetic demonstration data: no real patient information is 
 INTAKE_QUESTIONS = (
     {
         "questionId": "morning-stiffness",
-        "text": "Is your back stiff for more than 30 minutes in the morning?",
+        "text": "Morning stiffness lasting more than 30 minutes",
     },
     {
         "questionId": "night-pain",
@@ -132,6 +133,149 @@ def patient_items(session: Session, patient: Patient) -> list[dict[str, str | No
         }
         for r in ordered
     ]
+
+
+def _coding_codes(node: object) -> list[str]:
+    """Every code found under a `coding` list anywhere in a FHIR resource."""
+    found: list[str] = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "coding" and isinstance(value, list):
+                found += [str(c["code"]) for c in value if isinstance(c, dict) and c.get("code")]
+            else:
+                found += _coding_codes(value)
+    elif isinstance(node, list):
+        for item in node:
+            found += _coding_codes(item)
+    return found
+
+
+def patient_codes(session: Session, patient: Patient) -> list[tuple[str, str, str | None]]:
+    """(code, source, date) triples from the patient's records and claim lines."""
+    triples: list[tuple[str, str, str | None]] = []
+    for r in session.scalars(select(FhirResource).where(FhirResource.patient_id == patient.id)):
+        day = r.effective_date.isoformat() if r.effective_date else None
+        triples += [
+            (c, f"record:{r.resource_type}/{r.resource_fhir_id}", day)
+            for c in _coding_codes(r.resource)
+        ]
+    for line in session.scalars(select(ClaimLine).where(ClaimLine.patient_id == patient.id)):
+        day = line.service_date.isoformat() if line.service_date else None
+        codes = [*(line.diagnosis_codes or []), *(line.procedure_codes or [])]
+        triples += [(str(c), f"claim:{line.claim_id or line.id}", day) for c in codes]
+    return triples
+
+
+def patient_texts(session: Session, patient: Patient) -> list[tuple[str, str, str | None]]:
+    """(text, source, date) triples from the descriptions of the patient's records."""
+    found: list[tuple[str, str, str | None]] = []
+    for r in session.scalars(select(FhirResource).where(FhirResource.patient_id == patient.id)):
+        day = r.effective_date.isoformat() if r.effective_date else None
+        found.append((describe_resource(r.resource), f"record:{r.resource_type}/{r.id}", day))
+    return found
+
+
+def combine_scores(
+    pack: Pack, rules_score: int, imported: ModelScore | None
+) -> tuple[int, dict[str, object]]:
+    """The final score and the combination note, using the pack's combination rule."""
+    if imported is None:
+        return rules_score, {
+            "rule": None,
+            "note": "No model score was available: the tier is produced from the rules alone.",
+        }
+    weight = pack.model_weight
+    final = round(rules_score * (100 - weight) / 100 + imported.score * 100 * weight / 100)
+    rule = (
+        f"Combination rule: final score = rules score x {100 - weight}% "
+        f"+ imported model score x 100 x {weight}% "
+        f"(condition pack {pack.name} {pack.version})"
+    )
+    return final, {"rule": rule, "modelWeight": weight, "note": rule}
+
+
+def score_patient(session: Session, patient: Patient, pack: Pack) -> dict[str, object]:
+    """Score the patient with the pack's code sets, weights, thresholds and rules only."""
+    triples = patient_codes(session, patient)
+    texts = patient_texts(session, patient)
+
+    def matches(code_set: str) -> list[dict[str, str | None]]:
+        wanted = set(pack.code_sets.get(code_set, ()))
+        return [{"code": c, "source": s, "date": d} for c, s, d in triples if c in wanted]
+
+    def phrase_matches(phrase: str) -> list[dict[str, str | None]]:
+        return [
+            {"code": phrase, "source": s, "date": d}
+            for t, s, d in texts
+            if phrase and phrase in t.lower()
+        ]
+
+    score = 0
+    signals = []
+    for rule in pack.signals:
+        evidence = phrase_matches(rule.phrase) if rule.phrase else matches(rule.code_set)
+        if evidence:
+            hits = len({e["code"] for e in evidence}) if rule.per_match else 1
+            score += rule.points * hits
+            signals.append(
+                {
+                    "id": rule.id,
+                    "label": rule.label,
+                    "weight": rule.points,
+                    "matches": hits,
+                    "evidence": evidence,
+                }
+            )
+    counter = []
+    for rule in pack.counter_evidence:
+        evidence = matches(rule.code_set)
+        if evidence:
+            score -= rule.points
+            counter.append(
+                {"id": rule.id, "label": rule.label, "penalty": rule.points, "evidence": evidence}
+            )
+    look_alikes = [
+        {"id": r.id, "label": r.label, "evidence": ev}
+        for r in pack.look_alikes
+        if (ev := matches(r.code_set))
+    ]
+    score = max(score, 0)
+    rules_score = score
+    imported = session.scalars(
+        select(ModelScore)
+        .where(ModelScore.patient_id == patient.id)
+        .order_by(ModelScore.loaded_at.desc())
+    ).first()
+    score, combination = combine_scores(pack, rules_score, imported)
+    if score >= pack.high_threshold:
+        tier = "high"
+    elif score >= pack.medium_threshold:
+        tier = pack.medium_label
+    else:
+        tier = "low"
+    return {
+        "score": score,
+        "rulesScore": rules_score,
+        "modelScore": (
+            {
+                "score": imported.score,
+                "modelName": imported.model_name,
+                "modelVersion": imported.model_version,
+            }
+            if imported
+            else None
+        ),
+        "combination": combination,
+        "tier": tier,
+        "signals": signals,
+        "topEvidence": [{**e, "signal": s["id"]} for s in signals for e in s["evidence"]],
+        "counterEvidence": counter,
+        "lookAlikes": look_alikes,
+        "workup": list(pack.workup_text),
+        "pack": {"name": pack.name, "version": pack.version, "checksum": pack.checksum},
+        "packName": pack.name,
+        "packVersion": pack.version,
+    }
 
 
 SERVICES = {

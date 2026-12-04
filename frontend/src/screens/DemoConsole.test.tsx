@@ -49,6 +49,119 @@ describe("DemoConsole link-reached screen", () => {
   });
 });
 
+describe("DemoConsole condition pack", () => {
+  it("[AC-019] [AC-021] reloads the pack and shows its name and version", async () => {
+    get.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === "/api/condition-pack/active"
+          ? { data: { name: "axSpA", version: "1.0.0", checksum: "x" } }
+          : { data: [] },
+      ),
+    );
+    post.mockResolvedValue({
+      data: { name: "axSpA", version: "1.1.0", checksum: "y", changed: true },
+    });
+    renderConsole();
+    expect(await screen.findByText("Active pack: axSpA v1.0.0")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Reload condition pack" }));
+    expect(await screen.findByText("Active pack: axSpA v1.1.0")).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith("/api/condition-pack/reload");
+  });
+
+  it("[AC-020] shows the rejection message naming the field and line", async () => {
+    post.mockResolvedValue({
+      error: { detail: "Line 12: field tiers.high is out of range" },
+      response: { status: 422 },
+    });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: "Reload condition pack" }));
+    expect(
+      await screen.findByText("Line 12: field tiers.high is out of range"),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("DemoConsole claims load", () => {
+  it("[AC-004] stores claim lines and says they are linked to the patient", async () => {
+    post.mockResolvedValue({
+      data: {
+        ingestRunId: "run-c1",
+        patientIds: ["synth-hero-02"],
+        linesStored: 14,
+        errors: [],
+        elapsedMs: 300,
+      },
+    });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: /Load claims/ }));
+    expect((await screen.findAllByText(/linked to synth-hero-02/)).length).toBeGreaterThan(0);
+    expect(post).toHaveBeenCalledWith("/api/ingest/claims", {
+      body: { s3Key: "synth-hero-02.claims.jsonl" },
+    });
+  });
+
+  it("[AC-005] reports an unmatched patient identifier as an error", async () => {
+    post.mockResolvedValue({
+      data: {
+        ingestRunId: "run-c2",
+        patientIds: [],
+        linesStored: 0,
+        errors: [
+          { patientIdentifier: "synth-hero-99", lineCount: 5, reason: "Unmatched identifier" },
+        ],
+        elapsedMs: 100,
+      },
+    });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: /Load claims/ }));
+    expect(
+      (await screen.findAllByText(/synth-hero-99 matches no loaded FHIR Patient/)).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("[AC-005] shows an error when the claims load fails", async () => {
+    post.mockResolvedValue({ error: {}, response: { status: 422 } });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: /Load claims/ }));
+    expect(await screen.findByTestId("load-error")).toHaveTextContent(
+      "The claims file is not a parseable synthetic claims file.",
+    );
+  });
+});
+
+describe("DemoConsole model scores import", () => {
+  it("[AC-036] stores scores with model name and version and lists unscored patients", async () => {
+    post.mockResolvedValue({
+      data: {
+        ingestRunId: "run-s1",
+        modelName: "axspa-gbt",
+        modelVersion: "0.3.1",
+        scoresStored: 10,
+        patientIds: ["synth-hero-01"],
+        patientsWithoutScore: ["synth-hero-05"],
+        unmatchedIdentifiers: [],
+        elapsedMs: 200,
+      },
+    });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: /Load scores/ }));
+    expect((await screen.findAllByText(/against axspa-gbt 0.3.1/)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("synth-hero-05").length).toBeGreaterThan(0);
+    expect(post).toHaveBeenCalledWith("/api/ingest/model-scores", {
+      body: { s3Key: "boosted-tree-scores.v0.3.csv" },
+    });
+  });
+
+  it("[AC-036] shows an error when the scores import fails", async () => {
+    post.mockResolvedValue({ error: {}, response: { status: 422 } });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: /Load scores/ }));
+    expect(await screen.findByTestId("load-error")).toHaveTextContent(
+      "The model scores file is not a parseable scores file.",
+    );
+  });
+});
+
 describe("DemoConsole dataset load", () => {
   it("[AC-001] shows the stored count per resource type", async () => {
     post.mockResolvedValue({ data: [report()] });

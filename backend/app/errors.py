@@ -66,6 +66,18 @@ PATIENT_NOT_FOUND = ApiError(
     message="No patient was found for this identifier.",
 )
 
+# GET /api/sources/{source_type}/{source_ref_id}
+SOURCE_NOT_FOUND = ApiError(
+    status=404,
+    code="source_not_found",
+    message="No source was found for this reference.",
+)
+SOURCE_TYPE_NOT_SUPPORTED = ApiError(
+    status=422,
+    code="source_type_not_supported",
+    message="The source type must be record, claim or intake.",
+)
+
 # DELETE /api/links/{link_id}
 LINK_NOT_FOUND = ApiError(
     status=404,
@@ -78,6 +90,50 @@ LINK_NO_LONGER_VALID = ApiError(
     status=410,
     code="link_no_longer_valid",
     message="This link is no longer valid.",
+)
+
+# POST /api/condition-pack/reload (the message names the offending field and line;
+# the previously loaded pack stays in force)
+CONDITION_PACK_INVALID = ApiError(
+    status=422,
+    code="condition_pack_invalid",
+    message="The condition pack was rejected; the previous pack stays in force.",
+)
+CONDITION_PACK_FILE_NOT_FOUND = ApiError(
+    status=404,
+    code="condition_pack_file_not_found",
+    message="The condition pack file was not found.",
+)
+
+# GET /api/condition-pack/active
+NO_ACTIVE_CONDITION_PACK = ApiError(
+    status=404,
+    code="no_active_condition_pack",
+    message="No condition pack is loaded.",
+)
+
+# POST /api/ingest/claims
+CLAIMS_FILE_NOT_FOUND = ApiError(
+    status=404,
+    code="claims_file_not_found",
+    message="No claims file was found for the supplied key.",
+)
+CLAIMS_NOT_PARSEABLE = ApiError(
+    status=422,
+    code="claims_not_parseable",
+    message="The claims file is not a parseable synthetic claims file.",
+)
+
+# POST /api/ingest/model-scores
+MODEL_SCORES_FILE_NOT_FOUND = ApiError(
+    status=404,
+    code="model_scores_file_not_found",
+    message="No model scores file was found for the supplied key.",
+)
+MODEL_SCORES_NOT_PARSEABLE = ApiError(
+    status=422,
+    code="model_scores_not_parseable",
+    message="The model scores file is not parseable or lacks a model name and version.",
 )
 
 # POST /api/ingest/bundles

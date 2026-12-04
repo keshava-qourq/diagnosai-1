@@ -1,0 +1,88 @@
+"""Resolve a source reference to its FHIR resource, claim line or intake answer."""
+
+import re
+
+from sqlalchemy.orm import Session
+
+from app.models import ClaimLine, FhirResource, IntakeAnswer
+from app.schemas import QuoteOffset, SourceDetail
+from app.services import INTAKE_QUESTIONS
+from app.timeline_service import SOURCE_TAGS
+
+SOURCE_TYPES = tuple(SOURCE_TAGS)
+_SENTENCE = re.compile(r"[^.!?]+[.!?]?")
+
+
+def _report_text(raw: dict) -> str | None:
+    text = raw.get("text")
+    if isinstance(text, dict):
+        text = text.get("div")
+    if not text:
+        text = raw.get("conclusion") or raw.get("description")
+    return str(text) if text else None
+
+
+def _offsets(text: str) -> list[QuoteOffset]:
+    out = []
+    for m in _SENTENCE.finditer(text):
+        if m.group().strip():
+            start = m.start() + len(m.group()) - len(m.group().lstrip())
+            out.append(QuoteOffset(start=start, end=m.end()))
+    return out
+
+
+def resolve_source(session: Session, source_type: str, ref_id: str) -> SourceDetail | None:
+    """The detail of one source, or None when it does not exist. Type must be valid."""
+    tag = SOURCE_TAGS[source_type]
+    if source_type == "record":
+        r = session.get(FhirResource, ref_id)
+        if r is None:
+            return None
+        text = _report_text(r.resource)
+        return SourceDetail(
+            source_type=source_type,
+            source_ref_id=r.id,
+            date=r.effective_date.isoformat() if r.effective_date else None,
+            source_tag=tag,
+            raw_values=dict(r.resource),
+            text=text,
+            quote_offsets=_offsets(text) if text else [],
+        )
+    if source_type == "claim":
+        c = session.get(ClaimLine, ref_id)
+        if c is None:
+            return None
+        return SourceDetail(
+            source_type=source_type,
+            source_ref_id=c.id,
+            date=c.service_date.isoformat() if c.service_date else None,
+            source_tag=tag,
+            raw_values={
+                "claimId": c.claim_id,
+                "serviceDate": c.service_date.isoformat() if c.service_date else None,
+                "diagnosisCodes": list(c.diagnosis_codes),
+                "procedureCodes": list(c.procedure_codes),
+                "placeOfService": c.place_of_service,
+                "provider": c.provider,
+            },
+        )
+    a = session.get(IntakeAnswer, ref_id)
+    if a is None:
+        return None
+    question = next(
+        (q["text"] for q in INTAKE_QUESTIONS if q["questionId"] == a.question_id),
+        a.question_id,
+    )
+    return SourceDetail(
+        source_type=source_type,
+        source_ref_id=a.id,
+        date=a.answered_at.date().isoformat(),
+        source_tag=tag,
+        raw_values={
+            "questionId": a.question_id,
+            "answer": a.answer,
+            "answeredAt": a.answered_at.isoformat(),
+        },
+        question=question,
+        answer=a.answer,
+    )

@@ -271,6 +271,92 @@
         ]
       }
     },
+    "/api/ingest/claims": {
+      "post": {
+        "tags": [
+          "Ingest"
+        ],
+        "summary": "Load Claims",
+        "description": "Load the synthetic claims file, linking each claim line to the same patient.\n\nUnmatched patient identifiers are reported as errors and attached to no patient.",
+        "operationId": "load_claims_api_ingest_claims_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimsLoadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimsLoadReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No claims file was found for the supplied key."
+          },
+          "422": {
+            "description": "The claims file is not a parseable synthetic claims file."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/ingest/model-scores": {
+      "post": {
+        "tags": [
+          "Ingest"
+        ],
+        "summary": "Load Model Scores",
+        "description": "Import pre-computed boosted-tree scores keyed by patient identifier. Import only.",
+        "operationId": "load_model_scores_api_ingest_model_scores_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelScoresLoadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelScoresLoadReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No model scores file was found for the supplied key."
+          },
+          "422": {
+            "description": "The model scores file is not parseable or lacks a model name and version."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/ingest/runs": {
       "get": {
         "tags": [
@@ -420,6 +506,864 @@
         }
       }
     },
+    "/api/patients/{patient_id}/timeline": {
+      "get": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Timeline",
+        "operationId": "timeline_api_patients__patient_id__timeline_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Timeline Api Patients  Patient Id  Timeline Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/worklist": {
+      "get": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Worklist",
+        "description": "The patients awaiting review.",
+        "operationId": "worklist_api_worklist_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Worklist Api Worklist Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/patients/{patient_id}/case-summary": {
+      "get": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Case Summary",
+        "operationId": "case_summary_api_patients__patient_id__case_summary_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Case Summary Api Patients  Patient Id  Case Summary Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patient_id}/replay": {
+      "get": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Replay",
+        "operationId": "replay_api_patients__patient_id__replay_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Replay Api Patients  Patient Id  Replay Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patient_id}/decisions": {
+      "post": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Record Decision",
+        "operationId": "record_decision_api_patients__patient_id__decisions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Record Decision Api Patients  Patient Id  Decisions Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patient_id}/outcomes": {
+      "post": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Record Outcome",
+        "operationId": "record_outcome_api_patients__patient_id__outcomes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutcomeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Record Outcome Api Patients  Patient Id  Outcomes Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patient_id}/referral-packet": {
+      "post": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Create Referral Packet",
+        "operationId": "create_referral_packet_api_patients__patient_id__referral_packet_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Create Referral Packet Api Patients  Patient Id  Referral Packet Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/referral-packets/{token}": {
+      "get": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Open Referral Packet",
+        "description": "The packet behind a time-limited link; an unknown or expired token reveals nothing.",
+        "operationId": "open_referral_packet_api_referral_packets__token__get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Open Referral Packet Api Referral Packets  Token  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/decisions/export": {
+      "get": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Export Decisions",
+        "operationId": "export_decisions_api_decisions_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Export Decisions Api Decisions Export Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/evaluation/runs": {
+      "post": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Start Evaluation",
+        "operationId": "start_evaluation_api_evaluation_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Start Evaluation Api Evaluation Runs Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/evaluation/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Read Evaluation",
+        "operationId": "read_evaluation_api_evaluation_runs__run_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/{token}/health-story": {
+      "get": {
+        "tags": [
+          "Portal"
+        ],
+        "summary": "Health Story",
+        "operationId": "health_story_api_portal__token__health_story_get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Health Story Api Portal  Token  Health Story Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/{token}/intake/next": {
+      "get": {
+        "tags": [
+          "Portal"
+        ],
+        "summary": "Next Question",
+        "operationId": "next_question_api_portal__token__intake_next_get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Next Question Api Portal  Token  Intake Next Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/{token}/intake/answers": {
+      "post": {
+        "tags": [
+          "Portal"
+        ],
+        "summary": "Save Answer",
+        "operationId": "save_answer_api_portal__token__intake_answers_post",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntakeAnswerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Save Answer Api Portal  Token  Intake Answers Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/{token}/visit-prep": {
+      "get": {
+        "tags": [
+          "Portal"
+        ],
+        "summary": "Visit Prep",
+        "operationId": "visit_prep_api_portal__token__visit_prep_get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Visit Prep Api Portal  Token  Visit Prep Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/{token}/share": {
+      "post": {
+        "tags": [
+          "Portal"
+        ],
+        "summary": "Share",
+        "operationId": "share_api_portal__token__share_post",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Share Api Portal  Token  Share Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sources/{source_type}/{source_ref_id}": {
+      "get": {
+        "tags": [
+          "Sources"
+        ],
+        "summary": "Get Source",
+        "description": "Resolve a source reference to its FHIR resource, claim line or intake answer.",
+        "operationId": "get_source_api_sources__source_type___source_ref_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "source_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Type"
+            }
+          },
+          {
+            "name": "source_ref_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Source Ref Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first."
+          },
+          "403": {
+            "description": "Your role does not allow this view."
+          },
+          "404": {
+            "description": "No source was found for this reference."
+          },
+          "422": {
+            "description": "The source type must be record, claim or intake."
+          }
+        }
+      }
+    },
+    "/api/condition-pack/reload": {
+      "post": {
+        "tags": [
+          "Condition pack"
+        ],
+        "summary": "Reload Pack",
+        "description": "Load or reload the pack file; a rejected pack leaves the previous one in force.",
+        "operationId": "reload_pack_api_condition_pack_reload_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConditionPackReloadResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The condition pack file was not found."
+          },
+          "422": {
+            "description": "The condition pack was rejected; the previous pack stays in force."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/condition-pack/active": {
+      "get": {
+        "tags": [
+          "Condition pack"
+        ],
+        "summary": "Active Pack",
+        "description": "The active pack's name, version and checksum.",
+        "operationId": "active_pack_api_condition_pack_active_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConditionPackRead"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No condition pack is loaded."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -545,6 +1489,124 @@
         "title": "BundleLoadRequest",
         "description": "Which supplied synthetic FHIR R4 bundle files to load.\n\nThe files are read from object storage by their keys, so one or more keys and the\ndataset version they belong to are all the load needs to begin."
       },
+      "ClaimsLoadReport": {
+        "properties": {
+          "ingestRunId": {
+            "type": "string",
+            "title": "Ingestrunid"
+          },
+          "patientIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Patientids"
+          },
+          "linesStored": {
+            "type": "integer",
+            "title": "Linesstored"
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/UnmatchedClaimIdentifier"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "title": "Elapsedms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ingestRunId",
+          "patientIds",
+          "linesStored",
+          "errors",
+          "elapsedMs"
+        ],
+        "title": "ClaimsLoadReport",
+        "description": "The outcome of a claims load.\n\n`lines_stored` counts the claim lines linked to a matched patient; `patient_ids` are\nthe patients they were linked to; `errors` lists each unmatched patient identifier."
+      },
+      "ClaimsLoadRequest": {
+        "properties": {
+          "s3Key": {
+            "type": "string",
+            "title": "S3Key"
+          },
+          "datasetVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasetversion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "s3Key"
+        ],
+        "title": "ClaimsLoadRequest",
+        "description": "Which supplied synthetic claims file to load, read from object storage by its key."
+      },
+      "ConditionPackRead": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "checksum": {
+            "type": "string",
+            "title": "Checksum"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "checksum"
+        ],
+        "title": "ConditionPackRead",
+        "description": "The active condition pack: its name, version and checksum.\n\nShown on the case summary and stamped on every result (AC-019, AC-021)."
+      },
+      "ConditionPackReloadResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "checksum": {
+            "type": "string",
+            "title": "Checksum"
+          },
+          "changed": {
+            "type": "boolean",
+            "title": "Changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "checksum",
+          "changed"
+        ],
+        "title": "ConditionPackReloadResponse",
+        "description": "The outcome of a successful reload: the pack now in force.\n\n`changed` says whether it differs from the pack that was in force before."
+      },
       "CurrentUser": {
         "properties": {
           "id": {
@@ -567,6 +1629,32 @@
           "role"
         ],
         "title": "CurrentUser"
+      },
+      "DecisionRequest": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "DecisionRequest"
+      },
+      "EvaluationStartRequest": {
+        "properties": {
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "threshold"
+        ],
+        "title": "EvaluationStartRequest"
       },
       "HTTPValidationError": {
         "properties": {
@@ -646,6 +1734,24 @@
         ],
         "title": "IngestRunRead",
         "description": "One entry of the ingest run log."
+      },
+      "IntakeAnswerRequest": {
+        "properties": {
+          "questionId": {
+            "type": "string",
+            "title": "Questionid"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "questionId",
+          "answer"
+        ],
+        "title": "IntakeAnswerRequest"
       },
       "LinkIssueRequest": {
         "properties": {
@@ -749,6 +1855,143 @@
           "token"
         ],
         "title": "LoginResponse"
+      },
+      "ModelScoresLoadReport": {
+        "properties": {
+          "ingestRunId": {
+            "type": "string",
+            "title": "Ingestrunid"
+          },
+          "modelName": {
+            "type": "string",
+            "title": "Modelname"
+          },
+          "modelVersion": {
+            "type": "string",
+            "title": "Modelversion"
+          },
+          "scoresStored": {
+            "type": "integer",
+            "title": "Scoresstored"
+          },
+          "patientIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Patientids"
+          },
+          "patientsWithoutScore": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Patientswithoutscore"
+          },
+          "unmatchedIdentifiers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unmatchedidentifiers"
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "title": "Elapsedms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ingestRunId",
+          "modelName",
+          "modelVersion",
+          "scoresStored",
+          "patientIds",
+          "patientsWithoutScore",
+          "unmatchedIdentifiers",
+          "elapsedMs"
+        ],
+        "title": "ModelScoresLoadReport",
+        "description": "The outcome of a model score import.\n\n`scores_stored` counts the scores stored against a patient; `patient_ids` are those\npatients; `patients_without_score` lists the loaded patients the file gave no score\n(AC-036); `unmatched_identifiers` lists file identifiers that match no patient."
+      },
+      "ModelScoresLoadRequest": {
+        "properties": {
+          "s3Key": {
+            "type": "string",
+            "title": "S3Key"
+          },
+          "modelName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelname"
+          },
+          "modelVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelversion"
+          },
+          "datasetVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasetversion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "s3Key"
+        ],
+        "title": "ModelScoresLoadRequest",
+        "description": "Which supplied file of pre-computed boosted-tree scores to import, read by its key.\n\nThe file holds one score per patient identifier. `model_name` and `model_version` are\nrecorded against every score; when omitted they are read from the file. Import only:\nnothing is trained (AC-036, AC-039)."
+      },
+      "OutcomeRequest": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "title": "OutcomeRequest"
+      },
+      "QuoteOffset": {
+        "properties": {
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "QuoteOffset",
+        "description": "The start and end character offsets of a quoted sentence in `text`, for highlighting."
       },
       "SetPasswordRequest": {
         "properties": {
@@ -863,6 +2106,286 @@
         ],
         "title": "SkippedResource",
         "description": "A resource the load did not store: an unused type or one that failed validation.\n\nCarries the resource's identifier and the reason so the operator can see what was\nleft out without the whole file aborting (AC-002)."
+      },
+      "SourceDetail": {
+        "properties": {
+          "sourceType": {
+            "type": "string",
+            "title": "Sourcetype"
+          },
+          "sourceRefId": {
+            "type": "string",
+            "title": "Sourcerefid"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "sourceTag": {
+            "type": "string",
+            "title": "Sourcetag"
+          },
+          "rawValues": {
+            "type": "object",
+            "title": "Rawvalues"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "quoteOffsets": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteOffset"
+            },
+            "type": "array",
+            "title": "Quoteoffsets",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "sourceType",
+          "sourceRefId",
+          "sourceTag",
+          "rawValues"
+        ],
+        "title": "SourceDetail",
+        "description": "The underlying source an evidence item, criterion or finding resolves to.\n\n`source_type` is \"record\", \"claim\" or \"intake\"; `source_tag` is the label shown. `raw_values`\nholds the FHIR resource, claim line or intake answer as stored. For an intake source,\n`question` and `answer` carry the question asked and the answer given. `text` is the report\ntext when there is one, and `quote_offsets` mark the quoted sentences in it."
+      },
+      "SourceLink": {
+        "properties": {
+          "tag": {
+            "type": "string",
+            "title": "Tag"
+          },
+          "sourceType": {
+            "type": "string",
+            "title": "Sourcetype"
+          },
+          "sourceRefId": {
+            "type": "string",
+            "title": "Sourcerefid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tag",
+          "sourceType",
+          "sourceRefId"
+        ],
+        "title": "SourceLink",
+        "description": "A link from a timeline item to one underlying source.\n\n`tag` is the label shown: \"Record\", \"Insurance claim\" or \"You told us\".\n`source_type` is \"record\", \"claim\" or \"intake\"; with `source_ref_id` it is what\nGET /api/sources/{source_type}/{source_ref_id} resolves (AC-009 to AC-011)."
+      },
+      "TimelineGap": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "startDate": {
+            "type": "string",
+            "title": "Startdate"
+          },
+          "endDate": {
+            "type": "string",
+            "title": "Enddate"
+          },
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "startDate",
+          "endDate",
+          "months"
+        ],
+        "title": "TimelineGap",
+        "description": "A band with no reachable history: `unreachable_history` or a `gap` of 12 months or more."
+      },
+      "TimelineHeader": {
+        "properties": {
+          "earliestReachableDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliestreachabledate"
+          },
+          "span": {
+            "type": "string",
+            "title": "Span"
+          },
+          "sourcesPresent": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sourcespresent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "span",
+          "sourcesPresent"
+        ],
+        "title": "TimelineHeader",
+        "description": "The reachability header: how far back the loaded history reaches and from which sources."
+      },
+      "TimelineItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "date",
+          "description",
+          "category",
+          "sources"
+        ],
+        "title": "TimelineItem",
+        "description": "One dated timeline item.\n\n`sources` holds every contributing source tag (\"record\", \"claim\", \"intake\"); a record\nand a claim line for the same service, date and provider are one item with both (AC-007).\n`source_links` has one tagged link per contributing source, so a merged item shows both\ntags (AC-012)."
+      },
+      "TimelineResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "header": {
+            "$ref": "#/components/schemas/TimelineHeader"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineGap"
+            },
+            "type": "array",
+            "title": "Gaps"
+          },
+          "hiddenCount": {
+            "type": "integer",
+            "title": "Hiddencount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "patientId",
+          "header",
+          "items",
+          "gaps",
+          "hiddenCount"
+        ],
+        "title": "TimelineResponse",
+        "description": "The merged chronological timeline, after the category filter.\n\n`hidden_count` is the number of items the filter hid (AC-008)."
+      },
+      "UnmatchedClaimIdentifier": {
+        "properties": {
+          "patientIdentifier": {
+            "type": "string",
+            "title": "Patientidentifier"
+          },
+          "lineCount": {
+            "type": "integer",
+            "title": "Linecount"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "patientIdentifier",
+          "lineCount",
+          "reason"
+        ],
+        "title": "UnmatchedClaimIdentifier",
+        "description": "A patient identifier in the claims file that matches no loaded FHIR Patient.\n\nIts claim lines are attached to no patient (AC-005)."
       },
       "ValidationError": {
         "properties": {

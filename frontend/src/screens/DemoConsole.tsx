@@ -1066,6 +1066,44 @@ export default function Screen() {
       live = false;
     };
   }, []);
+  const [activePack, setActivePack] = React.useState(null);
+  const [packError, setPackError] = React.useState("");
+  const [packBusy, setPackBusy] = React.useState(false);
+  React.useEffect(() => {
+    let live = true;
+    api
+      .GET("/api/condition-pack/active")
+      .then(({ data }) => {
+        if (live && data) setActivePack({ name: data.name, version: data.version });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const reloadActivePack = async () => {
+    setPackBusy(true);
+    setPackError("");
+    const { data, error, response } = await api.POST("/api/condition-pack/reload");
+    if (data) {
+      setActivePack({ name: data.name, version: data.version });
+    } else {
+      const body = (error || {}) as { detail?: unknown; message?: unknown };
+      const text =
+        typeof body.detail === "string"
+          ? body.detail
+          : typeof body.message === "string"
+            ? body.message
+            : "";
+      setPackError(
+        text ||
+          (response && response.status === 404
+            ? "The condition pack file was not found."
+            : "The condition pack was rejected; the previous pack stays in force."),
+      );
+    }
+    setPackBusy(false);
+  };
   const [pick, setPick] = React.useState({
     bundle: "synth-hero-04.bundle.json",
     claims: "synth-hero-02.claims.jsonl",
@@ -1236,10 +1274,132 @@ export default function Screen() {
     setBusy(null);
   };
 
+  const loadClaims = async () => {
+    setBusy("claims");
+    setLoadError("");
+    const f = CLAIMS.find((c) => c.file === pick.claims);
+    const { data, response } = await api.POST("/api/ingest/claims", {
+      body: { s3Key: pick.claims },
+    });
+    if (!data) {
+      const msg =
+        response && response.status === 404
+          ? "No claims file was found for the supplied key."
+          : response && response.status === 422
+            ? "The claims file is not a parseable synthetic claims file."
+            : "The load could not be completed. Try again.";
+      setLoadError(msg);
+      setAnnounce("Claims load failed. " + msg);
+      setBusy(null);
+      return;
+    }
+    const unmatched = data.errors.length > 0;
+    const run = {
+      id: data.ingestRunId,
+      kind: "Claims",
+      file: pick.claims,
+      status: unmatched ? "Rejected" : "Completed",
+      message: unmatched
+        ? data.errors
+            .map(
+              (e) =>
+                "Patient identifier " +
+                e.patientIdentifier +
+                " matches no loaded FHIR Patient resource. " +
+                fmtNum(e.lineCount) +
+                " claim lines were not attached to any patient.",
+            )
+            .join(" ")
+        : "Stored " +
+          fmtNum(data.linesStored) +
+          " claim lines with service date, codes, place of service and provider, linked to " +
+          data.patientIds.join(", ") +
+          ".",
+      action: unmatched ? "Load the matching bundle first, then run this claims load again." : null,
+      counts: [["Claim lines stored", fmtNum(data.linesStored)]],
+      failures: data.errors.map((e) => ({ id: e.patientIdentifier, reason: e.reason })),
+      elapsedMs: data.elapsedMs,
+      summaryMs: null,
+      started: nowLabel(),
+    };
+    setRuns((r) => [run, ...r]);
+    setSelRun(run.id);
+    setAnnounce("Claims load: " + run.status + ". " + run.message);
+    if (f && !unmatched) setLoaded((l) => ({ ...l, ["claims:" + f.key]: 1 }));
+    setBusy(null);
+  };
+
+  const loadScores = async () => {
+    setBusy("scores");
+    setLoadError("");
+    const f = MODELS.find((m) => m.file === pick.scores);
+    const { data, response } = await api.POST("/api/ingest/model-scores", {
+      body: { s3Key: pick.scores },
+    });
+    if (!data) {
+      const msg =
+        response && response.status === 404
+          ? "No model scores file was found for the supplied key."
+          : response && response.status === 422
+            ? "The model scores file is not a parseable scores file."
+            : "The load could not be completed. Try again.";
+      setLoadError(msg);
+      setAnnounce("Model scores load failed. " + msg);
+      setBusy(null);
+      return;
+    }
+    const missing = data.patientsWithoutScore;
+    const run = {
+      id: data.ingestRunId,
+      kind: "Model scores",
+      file: pick.scores,
+      status: "Completed",
+      message:
+        "Stored " +
+        fmtNum(data.scoresStored) +
+        " scores against " +
+        data.modelName +
+        " " +
+        data.modelVersion +
+        ". Scores are imported as data; nothing is trained here." +
+        (missing.length
+          ? " " + missing.length + " patients have no supplied score and are listed below."
+          : ""),
+      action: null,
+      counts: [
+        ["Scores stored", fmtNum(data.scoresStored)],
+        ["Model", data.modelName + " " + data.modelVersion],
+      ],
+      failures: [
+        ...missing.map((id) => ({ id, reason: "No score supplied" })),
+        ...data.unmatchedIdentifiers.map((id) => ({
+          id,
+          reason: "Matches no loaded patient",
+        })),
+      ],
+      elapsedMs: data.elapsedMs,
+      summaryMs: null,
+      started: nowLabel(),
+    };
+    setRuns((r) => [run, ...r]);
+    setSelRun(run.id);
+    setAnnounce("Model scores load: " + run.status + ". " + run.message);
+    if (f) setLoaded((l) => ({ ...l, ["scores:" + f.file]: 1 }));
+    setBusy(null);
+  };
+
   const startLoad = (kind) => {
     if (busy) return;
+    if (kind === "scores") {
+      loadScores();
+      return;
+    }
     if (kind === "bundle") {
       loadBundles();
+      return;
+    }
+    if (kind === "claims") {
+      loadClaims();
       return;
     }
     setBusy(kind);
@@ -1749,6 +1909,25 @@ export default function Screen() {
           )}
         </button>
       </div>
+
+      <div className="dc-card flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <h3 style={{ fontSize: 15, fontWeight: 600 }}>Condition pack</h3>
+          <p className="dc-muted" style={{ fontSize: 13 }}>
+            {activePack
+              ? `Active pack: ${activePack.name} v${activePack.version}`
+              : "No active pack is shown."}
+          </p>
+        </div>
+        <button className="dc-btn sec" disabled={packBusy} onClick={reloadActivePack}>
+          {packBusy ? "Reloading…" : "Reload condition pack"}
+        </button>
+      </div>
+      {packError ? (
+        <div className="dc-inner" role="alert">
+          <p style={{ fontWeight: 600 }}>{packError}</p>
+        </div>
+      ) : null}
 
       {loadError ? (
         <div className="dc-inner" role="alert" data-testid="load-error">

@@ -1,0 +1,8 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-1004", "name": [{"given": ["Robin"], "family": "Ellis"}], "birthDate": "1975-05-20"}},
+    {"resource": {"resourceType": "Condition", "id": "cond-401", "code": {"text": "Axial spondyloarthritis"}, "subject": {"reference": "Patient/P-1004"}, "onsetDateTime": "2023-05-12"}}
+  ]
+}

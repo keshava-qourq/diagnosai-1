@@ -16,9 +16,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import inspect
 
 from app import auth
-from app.database import DATABASE_URL, engine
+from app.condition_pack import registry
+from app.database import DATABASE_URL, SessionLocal, engine
 from app.routers import auth as auth_routes
-from app.routers import clinical, ingest, links, portal
+from app.routers import clinical, condition_pack, ingest, links, portal, sources, timeline
 from app.seed import seed_from_env
 from app.services import configured_services
 
@@ -52,6 +53,13 @@ def prepare_database() -> None:
     command.upgrade(config, "head")
 
 
+def load_pack_at_start() -> None:
+    """Load the condition pack; a bad file stops the start, so no pack is silently absent."""
+    with SessionLocal() as session:
+        registry.reload_pack(session)
+        session.commit()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Prepares the database and seeds the first users (app/seed.py) on startup and not at
@@ -61,6 +69,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """
     prepare_database()
     seed_from_env()
+    load_pack_at_start()
     yield
 
 
@@ -88,8 +97,11 @@ app.include_router(auth.router)
 app.include_router(auth_routes.router)
 app.include_router(ingest.router)
 app.include_router(links.router)
+app.include_router(timeline.router)
 app.include_router(clinical.router)
 app.include_router(portal.router)
+app.include_router(sources.router)
+app.include_router(condition_pack.router)
 
 
 @app.get("/health")

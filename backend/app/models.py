@@ -8,6 +8,7 @@ from sqlalchemy import (
     Boolean,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     String,
@@ -144,6 +145,49 @@ class FhirResource(Base):
     effective_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     resource: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
     source_file: Mapped[str] = mapped_column(Text, nullable=False)
+    loaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ClaimLine(Base):
+    """One synthetic claim line, linked to the patient the FHIR bundle loaded."""
+
+    __tablename__ = "claim_lines"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    patient_id: Mapped[str] = mapped_column(String(36), ForeignKey("patients.id"), nullable=False)
+    claim_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    service_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    diagnosis_codes: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    procedure_codes: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    place_of_service: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    provider: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    source_file: Mapped[str] = mapped_column(Text, nullable=False)
+    loaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ModelScore(Base):
+    """One imported pre-computed boosted-tree score for a patient. Never computed here."""
+
+    __tablename__ = "model_scores"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    patient_id: Mapped[str] = mapped_column(String(36), ForeignKey("patients.id"), nullable=False)
+    model_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    model_version: Mapped[str] = mapped_column(String(50), nullable=False)
+    score: Mapped[float] = mapped_column(Float, nullable=False)
+    source_file: Mapped[str] = mapped_column(Text, nullable=False)
+    loaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ConditionPack(Base):
+    """A condition pack that was put in force: its name, version and file checksum."""
+
+    __tablename__ = "condition_packs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    version: Mapped[str] = mapped_column(String(50), nullable=False)
+    checksum: Mapped[str] = mapped_column(String(64), nullable=False)
     loaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 

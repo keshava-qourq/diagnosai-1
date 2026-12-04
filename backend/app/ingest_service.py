@@ -7,6 +7,8 @@ updated in place rather than duplicated, keyed by (patient, resource type, FHIR 
 loading the same file twice reports the content as replaced rather than doubled (AC-003).
 """
 
+import csv
+import io
 import json
 import os
 import time
@@ -21,7 +23,8 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import FhirResource, Patient
+from app.demo_dataset import DEMO_SOURCE
+from app.models import ClaimLine, FhirResource, ModelScore, Patient
 
 # The eight resource types the application stores (AC-001). Anything else in a bundle
 # is skipped, not rejected: the file still loads (AC-002).
@@ -54,6 +57,10 @@ BUNDLE_STORAGE_DIR = os.getenv("BUNDLE_STORAGE_DIR", "./data/bundles")
 # The synthetic bundle files that ship with the application. A key not found in
 # BUNDLE_STORAGE_DIR is looked for here, so a fresh deployment can load them at once.
 SAMPLE_BUNDLE_DIR = Path(__file__).resolve().parent / "sample_bundles"
+
+
+# The source file name the demonstration seed (a migration) gives the rows it inserts.
+SEED_SOURCE = "demo-seed"
 
 
 class BundleNotFound(Exception):
@@ -138,6 +145,264 @@ def _validate_structurally(resource_type: str, resource_raw: dict[str, Any]) -> 
     return None
 
 
+class ClaimsNotParseable(Exception):
+    """The file is not a claims file: not JSON, or without a list of claim lines."""
+
+
+@dataclass
+class UnmatchedClaims:
+    patient_identifier: str
+    line_count: int
+    reason: str
+
+
+@dataclass
+class ClaimsOutcome:
+    patient_ids: list[str]
+    lines_stored: int
+    unmatched: list[UnmatchedClaims]
+    elapsed_ms: int
+
+
+def _codes(value: Any) -> list[str]:
+    if isinstance(value, str):
+        value = [part.strip() for part in value.replace("|", ";").split(";")]
+    if not isinstance(value, list):
+        return []
+    return [str(code) for code in value if code]
+
+
+def _text_or_none(value: Any) -> str | None:
+    return str(value).strip() if value not in (None, "") and str(value).strip() else None
+
+
+def _csv_rows(raw: bytes) -> tuple[list[str], list[dict[str, str]]]:
+    """The header names (lower case, no underscores) and the rows of a CSV file."""
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError("the file is not text") from exc
+    reader = csv.DictReader(io.StringIO(text))
+    names = {name: name.strip().lower().replace("_", "") for name in reader.fieldnames or []}
+    rows = [
+        {names[k]: (v or "").strip() for k, v in row.items() if k in names}
+        for row in reader
+        if any((v or "").strip() for v in row.values() if isinstance(v, str))
+    ]
+    return list(names.values()), rows
+
+
+_CLAIM_COLUMNS = {
+    "patientid": "patientId",
+    "patientidentifier": "patientId",
+    "claimid": "claimId",
+    "servicedate": "serviceDate",
+    "diagnosiscodes": "diagnosisCodes",
+    "procedurecodes": "procedureCodes",
+    "placeofservice": "placeOfService",
+    "provider": "provider",
+    "description": "description",
+}
+
+
+def _claim_lines_from_csv(raw: bytes) -> list[dict[str, Any]]:
+    try:
+        header, rows = _csv_rows(raw)
+    except (ValueError, csv.Error) as exc:
+        raise ClaimsNotParseable("the file is not a claims file") from exc
+    if "patientid" not in header and "patientidentifier" not in header:
+        raise ClaimsNotParseable("the file has no patient identifier column")
+    return [{_CLAIM_COLUMNS[k]: v for k, v in row.items() if k in _CLAIM_COLUMNS} for row in rows]
+
+
+def load_claims(session: Session, *, raw: bytes, source_file: str) -> ClaimsOutcome:
+    """Store each claim line against the loaded patient its identifier names.
+
+    A line whose patient identifier matches no loaded Patient is reported and stored
+    nowhere (AC-005). Reloading a file replaces its earlier lines for the same patient.
+    """
+    started = time.monotonic()
+    try:
+        document = json.loads(raw)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        lines: Any = _claim_lines_from_csv(raw)
+    else:
+        lines = document.get("claims") if isinstance(document, dict) else document
+    if not isinstance(lines, list):
+        raise ClaimsNotParseable("the file has no list of claim lines")
+
+    by_patient: dict[str, list[dict[str, Any]]] = {}
+    for line in lines:
+        if not isinstance(line, dict):
+            continue
+        identifier = str(line.get("patientId") or "<missing patient identifier>")
+        by_patient.setdefault(identifier, []).append(line)
+
+    now = datetime.now(UTC)
+    patient_ids: list[str] = []
+    unmatched: list[UnmatchedClaims] = []
+    stored = 0
+    for identifier, group in by_patient.items():
+        patient = session.scalars(
+            select(Patient).where(Patient.dataset_patient_id == identifier)
+        ).first()
+        if patient is None:
+            unmatched.append(
+                UnmatchedClaims(
+                    patient_identifier=identifier,
+                    line_count=len(group),
+                    reason="no loaded FHIR Patient matches this patient identifier",
+                )
+            )
+            continue
+        for old in session.scalars(
+            select(ClaimLine).where(
+                ClaimLine.patient_id == patient.id, ClaimLine.source_file == source_file
+            )
+        ).all():
+            session.delete(old)
+        for line in group:
+            session.add(
+                ClaimLine(
+                    id=str(uuid4()),
+                    patient_id=patient.id,
+                    claim_id=_text_or_none(line.get("claimId")),
+                    service_date=_as_date(line.get("serviceDate")),
+                    diagnosis_codes=_codes(line.get("diagnosisCodes")),
+                    procedure_codes=_codes(line.get("procedureCodes")),
+                    place_of_service=_text_or_none(line.get("placeOfService")),
+                    provider=_text_or_none(line.get("provider")),
+                    source_file=source_file,
+                    loaded_at=now,
+                )
+            )
+            stored += 1
+        patient_ids.append(patient.dataset_patient_id)
+
+    session.flush()
+    return ClaimsOutcome(
+        patient_ids=patient_ids,
+        lines_stored=stored,
+        unmatched=unmatched,
+        elapsed_ms=int((time.monotonic() - started) * 1000),
+    )
+
+
+class ModelScoresNotParseable(Exception):
+    """The file is not a model score file, or names no model name and version."""
+
+
+@dataclass
+class ModelScoresOutcome:
+    model_name: str
+    model_version: str
+    patient_ids: list[str]
+    scores_stored: int
+    patients_without_score: list[str]
+    unmatched: list[str]
+    elapsed_ms: int
+
+
+def _score_entries_from_csv(raw: bytes) -> tuple[list[tuple[str, Any]], dict[str, Any]]:
+    """The (patient identifier, score) rows of a CSV score file and its model header, if any."""
+    try:
+        header, rows = _csv_rows(raw)
+    except (ValueError, csv.Error) as exc:
+        raise ModelScoresNotParseable("the file is not a score file") from exc
+    if "patientid" not in header or "score" not in header:
+        raise ModelScoresNotParseable("the file holds no pre-computed scores")
+    entries: list[tuple[str, Any]] = []
+    for row in rows:
+        try:
+            value: Any = float(row.get("score", ""))
+        except ValueError:
+            value = None
+        entries.append((row.get("patientid", ""), value))
+    first = rows[0] if rows else {}
+    return entries, {"modelName": first.get("modelname"), "modelVersion": first.get("modelversion")}
+
+
+def _score_entries(document: Any) -> list[tuple[str, Any]]:
+    entries = document.get("scores") if isinstance(document, dict) else document
+    if isinstance(entries, dict):
+        return [(str(k), v) for k, v in entries.items()]
+    if not isinstance(entries, list):
+        raise ModelScoresNotParseable("the file has no scores")
+    return [(str(e.get("patientId") or ""), e.get("score")) for e in entries if isinstance(e, dict)]
+
+
+def import_model_scores(
+    session: Session,
+    *,
+    raw: bytes,
+    source_file: str,
+    model_name: str | None = None,
+    model_version: str | None = None,
+) -> ModelScoresOutcome:
+    """Store each supplied score against its patient. Import only: nothing is trained.
+
+    A score is a number from 0 to 1. Identifiers matching no patient, and invalid scores,
+    are reported as unmatched. Patients the file gave no score are listed (AC-036).
+    """
+    started = time.monotonic()
+    try:
+        document = json.loads(raw)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        entries, header = _score_entries_from_csv(raw)
+    else:
+        entries = _score_entries(document)
+        header = document if isinstance(document, dict) else {}
+    name = model_name or _text_or_none(header.get("modelName"))
+    version = model_version or _text_or_none(header.get("modelVersion"))
+    if not name or not version:
+        raise ModelScoresNotParseable("the model name and version are not given")
+
+    now = datetime.now(UTC)
+    patient_ids: list[str] = []
+    scored: set[str] = set()
+    unmatched: list[str] = []
+    for identifier, value in entries:
+        patient = session.scalars(
+            select(Patient).where(Patient.dataset_patient_id == identifier)
+        ).first()
+        valid = isinstance(value, int | float) and not isinstance(value, bool)
+        if patient is None or not valid or not 0 <= value <= 1:
+            unmatched.append(identifier or "<missing patient identifier>")
+            continue
+        if patient.id in scored:
+            continue
+        for old in session.scalars(select(ModelScore).where(ModelScore.patient_id == patient.id)):
+            session.delete(old)
+        session.add(
+            ModelScore(
+                id=str(uuid4()),
+                patient_id=patient.id,
+                model_name=name,
+                model_version=version,
+                score=float(value),
+                source_file=source_file,
+                loaded_at=now,
+            )
+        )
+        scored.add(patient.id)
+        patient_ids.append(patient.dataset_patient_id)
+    session.flush()
+    without = [
+        p.dataset_patient_id
+        for p in session.scalars(select(Patient).order_by(Patient.dataset_patient_id))
+        if p.id not in scored
+    ]
+    return ModelScoresOutcome(
+        model_name=name,
+        model_version=version,
+        patient_ids=patient_ids,
+        scores_stored=len(patient_ids),
+        patients_without_score=without,
+        unmatched=unmatched,
+        elapsed_ms=int((time.monotonic() - started) * 1000),
+    )
+
+
 def load_bundle(
     session: Session,
     *,
@@ -207,9 +472,13 @@ def load_bundle(
     existing_patient = session.scalars(
         select(Patient).where(Patient.dataset_patient_id == dataset_patient_id)
     ).first()
+    # Records the demonstration seed put there do not count as an earlier load of a file.
     replaced = existing_patient is not None and (
         session.scalars(
-            select(FhirResource.id).where(FhirResource.patient_id == existing_patient.id)
+            select(FhirResource.id).where(
+                FhirResource.patient_id == existing_patient.id,
+                FhirResource.source_file.notin_((SEED_SOURCE, DEMO_SOURCE)),
+            )
         ).first()
         is not None
     )

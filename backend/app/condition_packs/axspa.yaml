@@ -1,0 +1,75 @@
+# axSpA condition pack: the only place the axSpA clinical logic is defined.
+# Edit a code, weight, threshold or text here and reload (POST /api/condition-pack/reload).
+name: axspa
+version: "1.0.0"
+
+# Named lists of codes. Signals and rules point at a set by its name.
+code_sets:
+  inflammatory_back_pain: [M45, M46.1, M54.5, M54.50]
+  sacroiliitis_imaging: [M46.1, "72202"]
+  uveitis: [H20, H20.0, H20.9]
+  psoriasis: [L40, L40.5]
+  inflammatory_bowel_disease: [K50, K51]
+  hla_b27: ["HLA-B27"]
+  nsaid_response: ["5640", "7258"]
+  fibromyalgia: [M79.7]
+  mechanical_back_pain: [M51, M47, M54.4]
+
+# Each signal adds its weight once when any code of its set is found for the patient.
+signals:
+  - id: back_pain
+    label: Chronic inflammatory back pain
+    code_set: inflammatory_back_pain
+    weight: 25
+  - id: sacroiliitis
+    label: Sacroiliitis on imaging
+    code_set: sacroiliitis_imaging
+    weight: 30
+  - id: uveitis
+    label: Anterior uveitis
+    code_set: uveitis
+    weight: 15
+  - id: psoriasis
+    label: Psoriasis
+    code_set: psoriasis
+    weight: 10
+  - id: ibd
+    label: Inflammatory bowel disease
+    code_set: inflammatory_bowel_disease
+    weight: 10
+  - id: hla_b27
+    label: HLA-B27 positive
+    code_set: hla_b27
+    weight: 20
+  - id: nsaid
+    label: NSAID prescribed
+    code_set: nsaid_response
+    weight: 5
+
+# Tier thresholds on the total score: at or above high is high, at or above medium is medium.
+tiers:
+  high: 60
+  medium: 30
+
+# Counter-evidence subtracts its penalty once when any code of its set is found.
+counter_evidence:
+  - id: fibromyalgia
+    label: Fibromyalgia diagnosis
+    code_set: fibromyalgia
+    penalty: 15
+
+# Look-alikes are flagged, not scored.
+look_alikes:
+  - id: mechanical_back_pain
+    label: Mechanical back pain or spinal degeneration
+    code_set: mechanical_back_pain
+
+# Combination rule for an imported model score (0 to 1): the final score is the rules score
+# weighted (100 - model_weight)% plus the model score times 100 weighted model_weight%.
+combination:
+  model_weight: 40
+
+workup_text:
+  - Order HLA-B27 testing if not already done.
+  - Request sacroiliac joint MRI.
+  - Refer to rheumatology.

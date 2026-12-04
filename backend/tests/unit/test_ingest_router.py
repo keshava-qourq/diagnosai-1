@@ -134,3 +134,33 @@ def test_ac002_run_log_lists_failures_with_identifier_and_reason(
 def test_without_a_token_the_endpoints_are_refused(client: TestClient) -> None:
     assert client.post("/api/ingest/bundles", json={"s3Keys": []}).status_code == 401
     assert client.get("/api/ingest/runs").status_code == 401
+
+
+def test_ac004_claims_load_links_lines_and_ac005_reports_unmatched(
+    auth_client: TestClient, stored_bundle_key: str, tmp_path
+) -> None:
+    auth_client.post("/api/ingest/bundles", json={"s3Keys": [stored_bundle_key]})
+    lines = [
+        {"patientId": "pt-1", "serviceDate": "2022-01-02", "procedureCodes": ["99213"]},
+        {"patientId": "ghost", "serviceDate": "2022-01-03"},
+    ]
+    (tmp_path / "claims.json").write_text(json.dumps({"claims": lines}))
+
+    response = auth_client.post("/api/ingest/claims", json={"s3Key": "claims.json"})
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["linesStored"] == 1
+    assert len(body["patientIds"]) == 1
+    assert body["errors"][0]["patientIdentifier"] == "ghost"
+    runs = auth_client.get("/api/ingest/runs").json()
+    assert any(r["sourceFile"] == "claims.json" for r in runs)
+
+
+def test_ac004_claims_file_missing_or_unparseable(
+    auth_client: TestClient, tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(ingest_service, "BUNDLE_STORAGE_DIR", str(tmp_path))
+    assert auth_client.post("/api/ingest/claims", json={"s3Key": "x.json"}).status_code == 404
+    (tmp_path / "bad.json").write_bytes(b"nope")
+    assert auth_client.post("/api/ingest/claims", json={"s3Key": "bad.json"}).status_code == 422

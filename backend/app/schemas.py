@@ -117,6 +117,70 @@ class BundleLoadReport(ApiModel):
     elapsed_ms: int
 
 
+class ClaimsLoadRequest(ApiModel):
+    """Which supplied synthetic claims file to load, read from object storage by its key."""
+
+    s3_key: str
+    dataset_version: str | None = None
+
+
+class UnmatchedClaimIdentifier(ApiModel):
+    """A patient identifier in the claims file that matches no loaded FHIR Patient.
+
+    Its claim lines are attached to no patient (AC-005).
+    """
+
+    patient_identifier: str
+    line_count: int
+    reason: str
+
+
+class ClaimsLoadReport(ApiModel):
+    """The outcome of a claims load.
+
+    `lines_stored` counts the claim lines linked to a matched patient; `patient_ids` are
+    the patients they were linked to; `errors` lists each unmatched patient identifier.
+    """
+
+    ingest_run_id: str
+    patient_ids: list[str]
+    lines_stored: int
+    errors: list[UnmatchedClaimIdentifier]
+    elapsed_ms: int
+
+
+class ModelScoresLoadRequest(ApiModel):
+    """Which supplied file of pre-computed boosted-tree scores to import, read by its key.
+
+    The file holds one score per patient identifier. `model_name` and `model_version` are
+    recorded against every score; when omitted they are read from the file. Import only:
+    nothing is trained (AC-036, AC-039).
+    """
+
+    s3_key: str
+    model_name: str | None = None
+    model_version: str | None = None
+    dataset_version: str | None = None
+
+
+class ModelScoresLoadReport(ApiModel):
+    """The outcome of a model score import.
+
+    `scores_stored` counts the scores stored against a patient; `patient_ids` are those
+    patients; `patients_without_score` lists the loaded patients the file gave no score
+    (AC-036); `unmatched_identifiers` lists file identifiers that match no patient.
+    """
+
+    ingest_run_id: str
+    model_name: str
+    model_version: str
+    scores_stored: int
+    patient_ids: list[str]
+    patients_without_score: list[str]
+    unmatched_identifiers: list[str]
+    elapsed_ms: int
+
+
 class LinkIssueRequest(ApiModel):
     """Which kind of link to issue ("invite" or "share") and how long it stays valid."""
 
@@ -153,3 +217,114 @@ class IngestRunRead(ApiModel):
     elapsed_ms: int
     ingest_to_summary_ms: int | None = None
     started_at: str
+
+
+class TimelineHeader(ApiModel):
+    """The reachability header: how far back the loaded history reaches and from which sources."""
+
+    earliest_reachable_date: str | None = None
+    span: str
+    sources_present: list[str]
+
+
+class SourceLink(ApiModel):
+    """A link from a timeline item to one underlying source.
+
+    `tag` is the label shown: "Record", "Insurance claim" or "You told us".
+    `source_type` is "record", "claim" or "intake"; with `source_ref_id` it is what
+    GET /api/sources/{source_type}/{source_ref_id} resolves (AC-009 to AC-011).
+    """
+
+    tag: str
+    source_type: str
+    source_ref_id: str
+
+
+class TimelineItem(ApiModel):
+    """One dated timeline item.
+
+    `sources` holds every contributing source tag ("record", "claim", "intake"); a record
+    and a claim line for the same service, date and provider are one item with both (AC-007).
+    `source_links` has one tagged link per contributing source, so a merged item shows both
+    tags (AC-012).
+    """
+
+    id: str
+    date: str
+    description: str
+    category: str
+    sources: list[str]
+    source_links: list[SourceLink] = []
+
+
+class QuoteOffset(ApiModel):
+    """The start and end character offsets of a quoted sentence in `text`, for highlighting."""
+
+    start: int
+    end: int
+
+
+class SourceDetail(ApiModel):
+    """The underlying source an evidence item, criterion or finding resolves to.
+
+    `source_type` is "record", "claim" or "intake"; `source_tag` is the label shown. `raw_values`
+    holds the FHIR resource, claim line or intake answer as stored. For an intake source,
+    `question` and `answer` carry the question asked and the answer given. `text` is the report
+    text when there is one, and `quote_offsets` mark the quoted sentences in it.
+    """
+
+    source_type: str
+    source_ref_id: str
+    date: str | None = None
+    source_tag: str
+    raw_values: dict[str, object]
+    question: str | None = None
+    answer: str | None = None
+    text: str | None = None
+    quote_offsets: list[QuoteOffset] = []
+
+
+class ConditionPackRead(ApiModel):
+    """The active condition pack: its name, version and checksum.
+
+    Shown on the case summary and stamped on every result (AC-019, AC-021).
+    """
+
+    name: str
+    version: str
+    checksum: str
+
+
+class ConditionPackReloadResponse(ApiModel):
+    """The outcome of a successful reload: the pack now in force.
+
+    `changed` says whether it differs from the pack that was in force before.
+    """
+
+    name: str
+    version: str
+    checksum: str
+    changed: bool
+
+
+class TimelineGap(ApiModel):
+    """A band with no reachable history: `unreachable_history` or a `gap` of 12 months or more."""
+
+    kind: str
+    start_date: str
+    end_date: str
+    months: int
+
+
+class TimelineResponse(ApiModel):
+    """The merged chronological timeline, after the category filter.
+
+    `hidden_count` is the number of items the filter hid (AC-008).
+    """
+
+    label: str
+    patient_id: str
+    header: TimelineHeader
+    items: list[TimelineItem]
+    gaps: list[TimelineGap]
+    hidden_count: int

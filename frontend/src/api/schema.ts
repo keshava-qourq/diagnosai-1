@@ -138,6 +138,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ingest/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load Claims
+         * @description Load the synthetic claims file, linking each claim line to the same patient.
+         *
+         *     Unmatched patient identifiers are reported as errors and attached to no patient.
+         */
+        post: operations["load_claims_api_ingest_claims_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingest/model-scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load Model Scores
+         * @description Import pre-computed boosted-tree scores keyed by patient identifier. Import only.
+         */
+        post: operations["load_model_scores_api_ingest_model_scores_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ingest/runs": {
         parameters: {
             query?: never;
@@ -193,6 +235,344 @@ export interface paths {
          * @description Revoke a link so opening it returns no patient data and says it is no longer valid.
          */
         delete: operations["revoke_link_api_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patient_id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Timeline */
+        get: operations["timeline_api_patients__patient_id__timeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/worklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Worklist
+         * @description The patients awaiting review.
+         */
+        get: operations["worklist_api_worklist_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patient_id}/case-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Case Summary */
+        get: operations["case_summary_api_patients__patient_id__case_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patient_id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Replay */
+        get: operations["replay_api_patients__patient_id__replay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patient_id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Decision */
+        post: operations["record_decision_api_patients__patient_id__decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patient_id}/outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Outcome */
+        post: operations["record_outcome_api_patients__patient_id__outcomes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patient_id}/referral-packet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Referral Packet */
+        post: operations["create_referral_packet_api_patients__patient_id__referral_packet_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/referral-packets/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open Referral Packet
+         * @description The packet behind a time-limited link; an unknown or expired token reveals nothing.
+         */
+        get: operations["open_referral_packet_api_referral_packets__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/decisions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Decisions */
+        get: operations["export_decisions_api_decisions_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/evaluation/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Evaluation */
+        post: operations["start_evaluation_api_evaluation_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/evaluation/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Evaluation */
+        get: operations["read_evaluation_api_evaluation_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portal/{token}/health-story": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Health Story */
+        get: operations["health_story_api_portal__token__health_story_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portal/{token}/intake/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Next Question */
+        get: operations["next_question_api_portal__token__intake_next_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portal/{token}/intake/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Answer */
+        post: operations["save_answer_api_portal__token__intake_answers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portal/{token}/visit-prep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visit Prep */
+        get: operations["visit_prep_api_portal__token__visit_prep_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/portal/{token}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Share */
+        post: operations["share_api_portal__token__share_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sources/{source_type}/{source_ref_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Source
+         * @description Resolve a source reference to its FHIR resource, claim line or intake answer.
+         */
+        get: operations["get_source_api_sources__source_type___source_ref_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/condition-pack/reload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reload Pack
+         * @description Load or reload the pack file; a rejected pack leaves the previous one in force.
+         */
+        post: operations["reload_pack_api_condition_pack_reload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/condition-pack/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Active Pack
+         * @description The active pack's name, version and checksum.
+         */
+        get: operations["active_pack_api_condition_pack_active_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -273,6 +653,65 @@ export interface components {
             /** Datasetversion */
             datasetVersion?: string | null;
         };
+        /**
+         * ClaimsLoadReport
+         * @description The outcome of a claims load.
+         *
+         *     `lines_stored` counts the claim lines linked to a matched patient; `patient_ids` are
+         *     the patients they were linked to; `errors` lists each unmatched patient identifier.
+         */
+        ClaimsLoadReport: {
+            /** Ingestrunid */
+            ingestRunId: string;
+            /** Patientids */
+            patientIds: string[];
+            /** Linesstored */
+            linesStored: number;
+            /** Errors */
+            errors: components["schemas"]["UnmatchedClaimIdentifier"][];
+            /** Elapsedms */
+            elapsedMs: number;
+        };
+        /**
+         * ClaimsLoadRequest
+         * @description Which supplied synthetic claims file to load, read from object storage by its key.
+         */
+        ClaimsLoadRequest: {
+            /** S3Key */
+            s3Key: string;
+            /** Datasetversion */
+            datasetVersion?: string | null;
+        };
+        /**
+         * ConditionPackRead
+         * @description The active condition pack: its name, version and checksum.
+         *
+         *     Shown on the case summary and stamped on every result (AC-019, AC-021).
+         */
+        ConditionPackRead: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
+            /** Checksum */
+            checksum: string;
+        };
+        /**
+         * ConditionPackReloadResponse
+         * @description The outcome of a successful reload: the pack now in force.
+         *
+         *     `changed` says whether it differs from the pack that was in force before.
+         */
+        ConditionPackReloadResponse: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
+            /** Checksum */
+            checksum: string;
+            /** Changed */
+            changed: boolean;
+        };
         /** CurrentUser */
         CurrentUser: {
             /** Id */
@@ -281,6 +720,16 @@ export interface components {
             email: string;
             /** Role */
             role: string;
+        };
+        /** DecisionRequest */
+        DecisionRequest: {
+            /** Decision */
+            decision: string;
+        };
+        /** EvaluationStartRequest */
+        EvaluationStartRequest: {
+            /** Threshold */
+            threshold: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -312,6 +761,13 @@ export interface components {
             ingestToSummaryMs?: number | null;
             /** Startedat */
             startedAt: string;
+        };
+        /** IntakeAnswerRequest */
+        IntakeAnswerRequest: {
+            /** Questionid */
+            questionId: string;
+            /** Answer */
+            answer: string;
         };
         /**
          * LinkIssueRequest
@@ -360,6 +816,65 @@ export interface components {
         LoginResponse: {
             /** Token */
             token: string;
+        };
+        /**
+         * ModelScoresLoadReport
+         * @description The outcome of a model score import.
+         *
+         *     `scores_stored` counts the scores stored against a patient; `patient_ids` are those
+         *     patients; `patients_without_score` lists the loaded patients the file gave no score
+         *     (AC-036); `unmatched_identifiers` lists file identifiers that match no patient.
+         */
+        ModelScoresLoadReport: {
+            /** Ingestrunid */
+            ingestRunId: string;
+            /** Modelname */
+            modelName: string;
+            /** Modelversion */
+            modelVersion: string;
+            /** Scoresstored */
+            scoresStored: number;
+            /** Patientids */
+            patientIds: string[];
+            /** Patientswithoutscore */
+            patientsWithoutScore: string[];
+            /** Unmatchedidentifiers */
+            unmatchedIdentifiers: string[];
+            /** Elapsedms */
+            elapsedMs: number;
+        };
+        /**
+         * ModelScoresLoadRequest
+         * @description Which supplied file of pre-computed boosted-tree scores to import, read by its key.
+         *
+         *     The file holds one score per patient identifier. `model_name` and `model_version` are
+         *     recorded against every score; when omitted they are read from the file. Import only:
+         *     nothing is trained (AC-036, AC-039).
+         */
+        ModelScoresLoadRequest: {
+            /** S3Key */
+            s3Key: string;
+            /** Modelname */
+            modelName?: string | null;
+            /** Modelversion */
+            modelVersion?: string | null;
+            /** Datasetversion */
+            datasetVersion?: string | null;
+        };
+        /** OutcomeRequest */
+        OutcomeRequest: {
+            /** Outcome */
+            outcome: string;
+        };
+        /**
+         * QuoteOffset
+         * @description The start and end character offsets of a quoted sentence in `text`, for highlighting.
+         */
+        QuoteOffset: {
+            /** Start */
+            start: number;
+            /** End */
+            end: number;
         };
         /**
          * SetPasswordRequest
@@ -423,6 +938,139 @@ export interface components {
             resourceType: string;
             /** Identifier */
             identifier: string;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * SourceDetail
+         * @description The underlying source an evidence item, criterion or finding resolves to.
+         *
+         *     `source_type` is "record", "claim" or "intake"; `source_tag` is the label shown. `raw_values`
+         *     holds the FHIR resource, claim line or intake answer as stored. For an intake source,
+         *     `question` and `answer` carry the question asked and the answer given. `text` is the report
+         *     text when there is one, and `quote_offsets` mark the quoted sentences in it.
+         */
+        SourceDetail: {
+            /** Sourcetype */
+            sourceType: string;
+            /** Sourcerefid */
+            sourceRefId: string;
+            /** Date */
+            date?: string | null;
+            /** Sourcetag */
+            sourceTag: string;
+            /** Rawvalues */
+            rawValues: Record<string, never>;
+            /** Question */
+            question?: string | null;
+            /** Answer */
+            answer?: string | null;
+            /** Text */
+            text?: string | null;
+            /**
+             * Quoteoffsets
+             * @default []
+             */
+            quoteOffsets: components["schemas"]["QuoteOffset"][];
+        };
+        /**
+         * SourceLink
+         * @description A link from a timeline item to one underlying source.
+         *
+         *     `tag` is the label shown: "Record", "Insurance claim" or "You told us".
+         *     `source_type` is "record", "claim" or "intake"; with `source_ref_id` it is what
+         *     GET /api/sources/{source_type}/{source_ref_id} resolves (AC-009 to AC-011).
+         */
+        SourceLink: {
+            /** Tag */
+            tag: string;
+            /** Sourcetype */
+            sourceType: string;
+            /** Sourcerefid */
+            sourceRefId: string;
+        };
+        /**
+         * TimelineGap
+         * @description A band with no reachable history: `unreachable_history` or a `gap` of 12 months or more.
+         */
+        TimelineGap: {
+            /** Kind */
+            kind: string;
+            /** Startdate */
+            startDate: string;
+            /** Enddate */
+            endDate: string;
+            /** Months */
+            months: number;
+        };
+        /**
+         * TimelineHeader
+         * @description The reachability header: how far back the loaded history reaches and from which sources.
+         */
+        TimelineHeader: {
+            /** Earliestreachabledate */
+            earliestReachableDate?: string | null;
+            /** Span */
+            span: string;
+            /** Sourcespresent */
+            sourcesPresent: string[];
+        };
+        /**
+         * TimelineItem
+         * @description One dated timeline item.
+         *
+         *     `sources` holds every contributing source tag ("record", "claim", "intake"); a record
+         *     and a claim line for the same service, date and provider are one item with both (AC-007).
+         *     `source_links` has one tagged link per contributing source, so a merged item shows both
+         *     tags (AC-012).
+         */
+        TimelineItem: {
+            /** Id */
+            id: string;
+            /** Date */
+            date: string;
+            /** Description */
+            description: string;
+            /** Category */
+            category: string;
+            /** Sources */
+            sources: string[];
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+        };
+        /**
+         * TimelineResponse
+         * @description The merged chronological timeline, after the category filter.
+         *
+         *     `hidden_count` is the number of items the filter hid (AC-008).
+         */
+        TimelineResponse: {
+            /** Label */
+            label: string;
+            /** Patientid */
+            patientId: string;
+            header: components["schemas"]["TimelineHeader"];
+            /** Items */
+            items: components["schemas"]["TimelineItem"][];
+            /** Gaps */
+            gaps: components["schemas"]["TimelineGap"][];
+            /** Hiddencount */
+            hiddenCount: number;
+        };
+        /**
+         * UnmatchedClaimIdentifier
+         * @description A patient identifier in the claims file that matches no loaded FHIR Patient.
+         *
+         *     Its claim lines are attached to no patient (AC-005).
+         */
+        UnmatchedClaimIdentifier: {
+            /** Patientidentifier */
+            patientIdentifier: string;
+            /** Linecount */
+            lineCount: number;
             /** Reason */
             reason: string;
         };
@@ -674,6 +1322,82 @@ export interface operations {
             };
         };
     };
+    load_claims_api_ingest_claims_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimsLoadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimsLoadReport"];
+                };
+            };
+            /** @description No claims file was found for the supplied key. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The claims file is not a parseable synthetic claims file. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    load_model_scores_api_ingest_model_scores_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelScoresLoadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelScoresLoadReport"];
+                };
+            };
+            /** @description No model scores file was found for the supplied key. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The model scores file is not parseable or lacks a model name and version. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_ingest_runs_api_ingest_runs_get: {
         parameters: {
             query?: never;
@@ -785,6 +1509,614 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    timeline_api_patients__patient_id__timeline_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    worklist_api_worklist_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    case_summary_api_patients__patient_id__case_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replay_api_patients__patient_id__replay_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_decision_api_patients__patient_id__decisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_outcome_api_patients__patient_id__outcomes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutcomeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_referral_packet_api_patients__patient_id__referral_packet_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_referral_packet_api_referral_packets__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_decisions_api_decisions_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    start_evaluation_api_evaluation_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluationStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_evaluation_api_evaluation_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    health_story_api_portal__token__health_story_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    next_question_api_portal__token__intake_next_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_answer_api_portal__token__intake_answers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntakeAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    visit_prep_api_portal__token__visit_prep_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    share_api_portal__token__share_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_source_api_sources__source_type___source_ref_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_type: string;
+                source_ref_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceDetail"];
+                };
+            };
+            /** @description Sign in first. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Your role does not allow this view. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No source was found for this reference. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The source type must be record, claim or intake. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reload_pack_api_condition_pack_reload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConditionPackReloadResponse"];
+                };
+            };
+            /** @description The condition pack file was not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The condition pack was rejected; the previous pack stays in force. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    active_pack_api_condition_pack_active_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConditionPackRead"];
+                };
+            };
+            /** @description No condition pack is loaded. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
