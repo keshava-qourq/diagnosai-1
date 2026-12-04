@@ -118,10 +118,11 @@ DEMO: dict[str, _Demo] = {
         "Sam Rivera",
         date(1979, 8, 2),
         records=[
-            _condition(date(2019, 2, 1), "Inflammatory back pain"),
+            _condition(date(2019, 2, 1), "Inflammatory back pain", "M54.5"),
             _encounter(date(2019, 3, 14), "Back pain consultation", "Dr Hall"),
         ],
         claims=[_Claim(date(2019, 3, 14), ["99213"], "Dr Hall", "office", ["M45.9", "M45.0"])],
+        answers=[_Answer(date(2023, 6, 2), "night-pain", "Yes")],
     ),
     "P-1003": _Demo(
         "Lee Morgan",

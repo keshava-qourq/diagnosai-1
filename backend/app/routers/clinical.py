@@ -69,10 +69,10 @@ def _active_pack(session: Session) -> Pack | None:
 
 
 def _patient_or_404(session: Session, patient_id: str) -> Patient:
+    # A demonstration patient's history is put in place once, also when a loaded bundle
+    # created the patient first; other patients are left alone.
+    ensure_demo_patient(session, patient_id)
     patient = find_patient(session, patient_id)
-    if patient is None:
-        ensure_demo_patient(session, patient_id)
-        patient = find_patient(session, patient_id)
     if patient is None:
         raise HTTPException(errors.PATIENT_NOT_FOUND.status, errors.PATIENT_NOT_FOUND.message)
     return patient
