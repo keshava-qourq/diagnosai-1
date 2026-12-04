@@ -726,11 +726,19 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "title": "Response Replay Api Patients  Patient Id  Replay Get"
+                  "$ref": "#/components/schemas/ReplayResponse"
                 }
               }
             }
+          },
+          "401": {
+            "description": "Sign in first."
+          },
+          "403": {
+            "description": "Your role does not allow this view."
+          },
+          "404": {
+            "description": "No patient was found for this identifier."
           },
           "422": {
             "description": "Validation Error",
@@ -2360,6 +2368,130 @@
         "title": "QuoteOffset",
         "description": "The start and end character offsets of a quoted sentence in `text`, for highlighting."
       },
+      "ReplayResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "steps": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "earliestTiers": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayTier"
+            },
+            "type": "array",
+            "title": "Earliesttiers"
+          },
+          "earliestQualifyingDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliestqualifyingdate"
+          },
+          "simulatedDiagnosisDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Simulateddiagnosisdate"
+          },
+          "leadTimeDays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leadtimedays"
+          },
+          "leadTimeStatement": {
+            "type": "string",
+            "title": "Leadtimestatement"
+          },
+          "unconnectedFacts": {
+            "items": {
+              "$ref": "#/components/schemas/UnconnectedFact"
+            },
+            "type": "array",
+            "title": "Unconnectedfacts",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "patientId",
+          "steps",
+          "earliestTiers",
+          "leadTimeStatement"
+        ],
+        "title": "ReplayResponse",
+        "description": "The replay: the actual timeline against the earliest date each tier would have fired.\n\n`steps` is the actual timeline. `earliest_tiers` has one entry for Moderate and one for\nHigh. `lead_time_days` is the earliest qualifying tier date to `simulated_diagnosis_date`,\nand is None, with `lead_time_statement` saying why, when there is no simulated diagnosis\ndate or no tier was reached (AC-046)."
+      },
+      "ReplayTier": {
+        "properties": {
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "reached": {
+            "type": "boolean",
+            "title": "Reached"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/DetectedSignal"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "default": []
+          },
+          "statement": {
+            "type": "string",
+            "title": "Statement"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tier",
+          "reached",
+          "statement"
+        ],
+        "title": "ReplayTier",
+        "description": "The earliest date one tier (\"Moderate\" or \"High\") would first have been reached.\n\n`reached` is false when the history never reaches the tier; `date` is then None and no\ndate is invented. `evidence` is what was present on `date` and nothing dated later."
+      },
       "ScoreRequest": {
         "properties": {
           "asOf": {
@@ -2902,6 +3034,39 @@
         ],
         "title": "SpartanResult",
         "description": "The SPARTAN points: per-item points, the total and the configured threshold result (AC-030).\n\n`threshold_reached` is None when the patient is over 45 or no threshold is configured."
+      },
+      "UnconnectedFact": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "description"
+        ],
+        "title": "UnconnectedFact",
+        "description": "A fact in the history that nobody connected, linked to its source."
       },
       "UnmatchedClaimIdentifier": {
         "properties": {

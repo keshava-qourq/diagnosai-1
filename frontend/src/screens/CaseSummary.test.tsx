@@ -78,6 +78,23 @@ describe("CaseSummary detected signals", () => {
   });
 });
 
+describe("CaseSummary as-of date", () => {
+  it("[AC-044] [AC-047] sends the as-of date and states the one the result returns", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
+    const post = vi.spyOn(api, "POST").mockResolvedValue({
+      data: { detectedSignals: [], asOfDate: "2022-02-03" },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect((await screen.findAllByText(/Scored as of 3 Feb 2022/)).length).toBeGreaterThan(0);
+    const body = (post.mock.calls[0][1] as { body: { asOfDate: string } }).body;
+    expect(body.asOfDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
 describe("CaseSummary referral criteria", () => {
   it("[AC-029] [AC-030] [AC-031] shows ASAS statuses, SPARTAN points and unknown", async () => {
     vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);

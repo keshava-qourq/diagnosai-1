@@ -33,7 +33,8 @@ from app.evidence_service import (
 )
 from app.imaging_extraction import patient_findings
 from app.models import Decision, EvaluationRun, Outcome, Patient, ReferralPacket, User
-from app.schemas import ScoreResponse
+from app.replay_service import replay_patient
+from app.schemas import ReplayResponse, ScoreResponse
 from app.services import (
     INSUFFICIENT_TIER,
     SYNTHETIC_LABEL,
@@ -218,18 +219,22 @@ def timeline(
     }
 
 
-@router.get("/patients/{patient_id}/replay")
+@router.get(
+    "/patients/{patient_id}/replay",
+    response_model=ReplayResponse,
+    responses={
+        401: {"description": errors.NOT_SIGNED_IN.message},
+        403: {"description": errors.ROLE_NOT_ALLOWED.message},
+        404: {"description": errors.PATIENT_NOT_FOUND.message},
+    },
+)
 def replay(
     patient_id: str,
     _user: Annotated[User, Depends(replay_user)],
     session: Annotated[Session, Depends(get_db)],
-) -> dict[str, object]:
+) -> ReplayResponse:
     patient = _patient_or_404(session, patient_id)
-    return {
-        "label": SYNTHETIC_LABEL,
-        "patientId": patient.dataset_patient_id,
-        "steps": patient_items(session, patient),
-    }
+    return replay_patient(session, patient, _active_pack(session))
 
 
 @router.post("/patients/{patient_id}/decisions", status_code=201)

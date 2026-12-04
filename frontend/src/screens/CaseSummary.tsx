@@ -1686,6 +1686,7 @@ export default function Screen() {
   const [apiTl, setApiTl] = React.useState(null);
   const [activePack, setActivePack] = React.useState(null);
   const [signals, setSignals] = React.useState([]);
+  const [scoredAsOf, setScoredAsOf] = React.useState("");
   const [criteria, setCriteria] = React.useState(null);
   const [order, setOrder] = React.useState("asc");
   const [panel, setPanel] = React.useState(null);
@@ -1746,11 +1747,12 @@ export default function Screen() {
       .then(() =>
         api.POST("/api/patients/{patient_id}/score", {
           params: { path: { patient_id: pid } },
-          body: {},
+          body: { asOfDate: asOf },
         }),
       )
       .then((res) => {
         const d = res && res.data;
+        if (live) setScoredAsOf((d && (d.asOfDate || d.as_of_date)) || "");
         if (live) setSignals(d && Array.isArray(d.detectedSignals) ? d.detectedSignals : []);
         if (live) setCriteria((d && (d.criteriaResults || d.criteria_results)) || null);
       })
@@ -1761,7 +1763,7 @@ export default function Screen() {
     return () => {
       live = false;
     };
-  }, [pid]);
+  }, [pid, asOf]);
   React.useEffect(() => {
     if (rescoring) return undefined;
     let live = true;
@@ -2239,7 +2241,8 @@ export default function Screen() {
               style={{ background: brand.primaryColor, padding: 40 }}
             >
               <p className="dx-lab dx-num">
-                Scored as of {fmt(asOf)} · {PACK.name} v{PACK.version} · scored on {fmt(TODAY)}
+                Scored as of {fmt(scoredAsOf || asOf)} · {PACK.name} v{PACK.version} · scored on{" "}
+                {fmt(TODAY)}
               </p>
               <h2 id="h-tier" className="dx-h2" style={{ marginTop: 8 }}>
                 Where this case stands

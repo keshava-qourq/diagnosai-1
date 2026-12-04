@@ -1005,6 +1005,60 @@ export interface components {
             /** End */
             end: number;
         };
+        /**
+         * ReplayResponse
+         * @description The replay: the actual timeline against the earliest date each tier would have fired.
+         *
+         *     `steps` is the actual timeline. `earliest_tiers` has one entry for Moderate and one for
+         *     High. `lead_time_days` is the earliest qualifying tier date to `simulated_diagnosis_date`,
+         *     and is None, with `lead_time_statement` saying why, when there is no simulated diagnosis
+         *     date or no tier was reached (AC-046).
+         */
+        ReplayResponse: {
+            /** Label */
+            label: string;
+            /** Patientid */
+            patientId: string;
+            /** Steps */
+            steps: Record<string, never>[];
+            /** Earliesttiers */
+            earliestTiers: components["schemas"]["ReplayTier"][];
+            /** Earliestqualifyingdate */
+            earliestQualifyingDate?: string | null;
+            /** Simulateddiagnosisdate */
+            simulatedDiagnosisDate?: string | null;
+            /** Leadtimedays */
+            leadTimeDays?: number | null;
+            /** Leadtimestatement */
+            leadTimeStatement: string;
+            /**
+             * Unconnectedfacts
+             * @default []
+             */
+            unconnectedFacts: components["schemas"]["UnconnectedFact"][];
+        };
+        /**
+         * ReplayTier
+         * @description The earliest date one tier ("Moderate" or "High") would first have been reached.
+         *
+         *     `reached` is false when the history never reaches the tier; `date` is then None and no
+         *     date is invented. `evidence` is what was present on `date` and nothing dated later.
+         */
+        ReplayTier: {
+            /** Tier */
+            tier: string;
+            /** Reached */
+            reached: boolean;
+            /** Date */
+            date?: string | null;
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence: components["schemas"]["DetectedSignal"][];
+            /** Statement */
+            statement: string;
+        };
         /** ScoreRequest */
         ScoreRequest: {
             /** Asof */
@@ -1235,6 +1289,21 @@ export interface components {
             thresholdReached?: boolean | null;
             /** Statement */
             statement: string;
+        };
+        /**
+         * UnconnectedFact
+         * @description A fact in the history that nobody connected, linked to its source.
+         */
+        UnconnectedFact: {
+            /** Description */
+            description: string;
+            /** Date */
+            date?: string | null;
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
         };
         /**
          * UnmatchedClaimIdentifier
@@ -1841,8 +1910,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["ReplayResponse"];
                 };
+            };
+            /** @description Sign in first. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Your role does not allow this view. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient was found for this identifier. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

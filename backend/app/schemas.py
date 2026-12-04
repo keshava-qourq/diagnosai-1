@@ -472,3 +472,45 @@ class ScoreResponse(ApiModel):
     pack: dict[str, str]
     pack_name: str
     pack_version: str
+
+
+class ReplayTier(ApiModel):
+    """The earliest date one tier ("Moderate" or "High") would first have been reached.
+
+    `reached` is false when the history never reaches the tier; `date` is then None and no
+    date is invented. `evidence` is what was present on `date` and nothing dated later.
+    """
+
+    tier: str
+    reached: bool
+    date: str | None = None
+    evidence: list[DetectedSignal] = []
+    statement: str
+
+
+class UnconnectedFact(ApiModel):
+    """A fact in the history that nobody connected, linked to its source."""
+
+    description: str
+    date: str | None = None
+    source_links: list[SourceLink] = []
+
+
+class ReplayResponse(ApiModel):
+    """The replay: the actual timeline against the earliest date each tier would have fired.
+
+    `steps` is the actual timeline. `earliest_tiers` has one entry for Moderate and one for
+    High. `lead_time_days` is the earliest qualifying tier date to `simulated_diagnosis_date`,
+    and is None, with `lead_time_statement` saying why, when there is no simulated diagnosis
+    date or no tier was reached (AC-046).
+    """
+
+    label: str
+    patient_id: str
+    steps: list[dict[str, object]]
+    earliest_tiers: list[ReplayTier]
+    earliest_qualifying_date: str | None = None
+    simulated_diagnosis_date: str | None = None
+    lead_time_days: int | None = None
+    lead_time_statement: str
+    unconnected_facts: list[UnconnectedFact] = []
