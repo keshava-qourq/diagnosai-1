@@ -3,6 +3,17 @@
 > Maintained by QuorQ AI SDLC. Text between `sdlc:auto` markers is regenerated; anything outside them is yours and is kept.
 
 <!-- sdlc:auto:start releases -->
+## aee9917d8939 — 2026-12-04
+
+**Commit:** `aee9917`
+
+**Delivered:**
+- US-002: Load synthetic claims for a patient
+- US-003: See all records, claims and intake answers in one merged timeline
+- US-004: See where each timeline item came from
+- US-007: Define the axSpA logic in an editable condition pack file
+- US-011: Combine imported boosted-tree scores with the rules result
+
 ## bcba50cf7268 — 2026-12-03
 
 **Commit:** `bcba50c`
