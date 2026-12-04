@@ -1,12 +1,19 @@
 """Resolve a source reference to its FHIR resource, claim line or intake answer."""
 
 import re
+from collections.abc import Iterable
 
 from sqlalchemy.orm import Session
 
 from app.imaging_extraction import report_text
 from app.models import ClaimLine, FhirResource, ImagingFinding, IntakeAnswer
-from app.schemas import QuoteOffset, SourceDetail
+from app.schemas import (
+    DetectedSignal,
+    EvidenceLinkCompleteness,
+    FailedEvidenceLink,
+    QuoteOffset,
+    SourceDetail,
+)
 from app.services import INTAKE_QUESTIONS
 from app.timeline_service import SOURCE_TAGS
 
@@ -21,6 +28,46 @@ def _offsets(text: str) -> list[QuoteOffset]:
             start = m.start() + len(m.group()) - len(m.group().lstrip())
             out.append(QuoteOffset(start=start, end=m.end()))
     return out
+
+
+def evidence_link_completeness(
+    session: Session, signals: Iterable[DetectedSignal]
+) -> EvidenceLinkCompleteness:
+    """Percentage of evidence items whose source link resolves, listing each failure."""
+    total = 0
+    failures: list[FailedEvidenceLink] = []
+    for signal in signals:
+        if not signal.items:
+            total += 1
+            failures.append(FailedEvidenceLink(signal_key=signal.key, reason="no evidence item"))
+        for item in signal.items:
+            total += 1
+            reason = None
+            if item.source_type not in SOURCE_TYPES or not item.source_ref_id:
+                reason = "no source reference"
+            elif item.date is None:
+                reason = "no date"
+            elif resolve_source(session, item.source_type, item.source_ref_id) is None:
+                reason = "source not found"
+            if reason:
+                failures.append(
+                    FailedEvidenceLink(
+                        signal_key=signal.key,
+                        source_type=item.source_type,
+                        source_ref_id=item.source_ref_id,
+                        reason=reason,
+                    )
+                )
+    bad = len(failures)
+    good = total - min(bad, total)
+    pct = round(100.0 * good / total, 2) if total else 100.0
+    return EvidenceLinkCompleteness(
+        total=total,
+        resolvable=good,
+        percentage=pct,
+        meets_target=not failures,
+        failures=failures,
+    )
 
 
 def resolve_source(session: Session, source_type: str, ref_id: str) -> SourceDetail | None:

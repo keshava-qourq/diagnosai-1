@@ -78,6 +78,41 @@ describe("CaseSummary detected signals", () => {
   });
 });
 
+describe("CaseSummary evidence links", () => {
+  it("[AC-048] links each evidence item to its source with its date", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: {
+        detectedSignals: [
+          {
+            key: "crp",
+            name: "zzCRP signal",
+            category: "Laboratory",
+            tag: "Record",
+            items: [
+              {
+                sourceType: "claim",
+                sourceRefId: "c7",
+                date: "2022-02-03",
+                description: "zzClaim line",
+              },
+            ],
+            sourceLinks: [],
+          },
+        ],
+      },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    const link = await screen.findByText("zzClaim line");
+    expect(link.closest("a")?.getAttribute("href")).toBe("/api/sources/claim/c7");
+    expect(link.closest("div")?.textContent).toContain("2022-02-03");
+  });
+});
+
 describe("CaseSummary imaging findings", () => {
   it("[AC-032] [AC-033] [AC-034] lists findings, and opens the report with the sentence highlighted", async () => {
     vi.spyOn(api, "GET").mockImplementation(((path: string) =>

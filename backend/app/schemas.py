@@ -286,6 +286,26 @@ class SourceDetail(ApiModel):
     quote_offsets: list[QuoteOffset] = []
 
 
+class FailedEvidenceLink(ApiModel):
+    """An evidence item without a resolvable source link, and why."""
+
+    signal_key: str
+    source_type: str | None = None
+    source_ref_id: str | None = None
+    reason: str
+
+
+class EvidenceLinkCompleteness(ApiModel):
+    """The share of evidence items with a resolvable source link (AC-049); target 100%."""
+
+    total: int
+    resolvable: int
+    percentage: float
+    target: float = 100.0
+    meets_target: bool
+    failures: list[FailedEvidenceLink] = []
+
+
 class ConditionPackRead(ApiModel):
     """The active condition pack: its name, version and checksum.
 

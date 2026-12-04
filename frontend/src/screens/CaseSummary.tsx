@@ -2826,7 +2826,9 @@ export default function Screen() {
                         {s.items.map((it) => (
                           <div key={it.sourceType + it.sourceRefId} className="dx-lab">
                             {it.date ? it.date + " · " : ""}
-                            {it.description}
+                            <a href={`/api/sources/${it.sourceType}/${it.sourceRefId}`}>
+                              {it.description}
+                            </a>
                           </div>
                         ))}
                         {s.sourceLinks.map((l) => (
