@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.condition_pack.schema import Pack
-from app.models import AccessLink, ClaimLine, FhirResource, Patient
+from app.models import AccessLink, ClaimLine, FhirResource, ModelScore, Patient
 
 LINK_KINDS = ("invite", "share")
 MAX_LINK_HOURS = 24 * 90
@@ -163,6 +163,24 @@ def patient_codes(session: Session, patient: Patient) -> list[tuple[str, str]]:
     return pairs
 
 
+def combine_scores(
+    pack: Pack, rules_score: int, imported: ModelScore | None
+) -> tuple[int, dict[str, object]]:
+    """The final score and the combination note, using the pack's combination rule."""
+    if imported is None:
+        return rules_score, {
+            "rule": None,
+            "note": "No model score was available: the tier is produced from the rules alone.",
+        }
+    weight = pack.model_weight
+    final = round(rules_score * (100 - weight) / 100 + imported.score * 100 * weight / 100)
+    rule = (
+        f"Final score = rules score x {100 - weight}% + imported model score x 100 x {weight}% "
+        f"(condition pack {pack.name} {pack.version})"
+    )
+    return final, {"rule": rule, "modelWeight": weight, "note": rule}
+
+
 def score_patient(session: Session, patient: Patient, pack: Pack) -> dict[str, object]:
     """Score the patient with the pack's code sets, weights, thresholds and rules only."""
     pairs = patient_codes(session, patient)
@@ -194,6 +212,13 @@ def score_patient(session: Session, patient: Patient, pack: Pack) -> dict[str, o
         if (ev := matches(r.code_set))
     ]
     score = max(score, 0)
+    rules_score = score
+    imported = session.scalars(
+        select(ModelScore)
+        .where(ModelScore.patient_id == patient.id)
+        .order_by(ModelScore.loaded_at.desc())
+    ).first()
+    score, combination = combine_scores(pack, rules_score, imported)
     if score >= pack.high_threshold:
         tier = "high"
     elif score >= pack.medium_threshold:
@@ -202,6 +227,17 @@ def score_patient(session: Session, patient: Patient, pack: Pack) -> dict[str, o
         tier = "low"
     return {
         "score": score,
+        "rulesScore": rules_score,
+        "modelScore": (
+            {
+                "score": imported.score,
+                "modelName": imported.model_name,
+                "modelVersion": imported.model_version,
+            }
+            if imported
+            else None
+        ),
+        "combination": combination,
         "tier": tier,
         "signals": signals,
         "counterEvidence": counter,

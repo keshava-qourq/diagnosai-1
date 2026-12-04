@@ -15,6 +15,8 @@ from app.ingest_service import (
     BundleNotFound,
     BundleNotParseable,
     ClaimsNotParseable,
+    ModelScoresNotParseable,
+    import_model_scores,
     load_bundle,
     read_bundle_file,
 )
@@ -26,6 +28,8 @@ from app.schemas import (
     ClaimsLoadReport,
     ClaimsLoadRequest,
     IngestRunRead,
+    ModelScoresLoadReport,
+    ModelScoresLoadRequest,
     SkippedResource,
     UnmatchedClaimIdentifier,
 )
@@ -164,6 +168,76 @@ def load_claims(
             )
             for u in outcome.unmatched
         ],
+        elapsed_ms=outcome.elapsed_ms,
+    )
+
+
+@router.post(
+    "/model-scores",
+    response_model=ModelScoresLoadReport,
+    responses={
+        errors.MODEL_SCORES_FILE_NOT_FOUND.status: {
+            "description": errors.MODEL_SCORES_FILE_NOT_FOUND.message
+        },
+        errors.MODEL_SCORES_NOT_PARSEABLE.status: {
+            "description": errors.MODEL_SCORES_NOT_PARSEABLE.message
+        },
+    },
+)
+def load_model_scores(
+    body: ModelScoresLoadRequest,
+    user: Annotated[User, Depends(current_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> ModelScoresLoadReport:
+    """Import pre-computed boosted-tree scores keyed by patient identifier. Import only."""
+    started_at = datetime.now(UTC)
+    try:
+        raw = read_bundle_file(body.s3_key)
+    except BundleNotFound:
+        raise HTTPException(
+            errors.MODEL_SCORES_FILE_NOT_FOUND.status, errors.MODEL_SCORES_FILE_NOT_FOUND.message
+        ) from None
+    try:
+        outcome = import_model_scores(
+            session,
+            raw=raw,
+            source_file=body.s3_key,
+            model_name=body.model_name,
+            model_version=body.model_version,
+        )
+    except ModelScoresNotParseable:
+        raise HTTPException(
+            errors.MODEL_SCORES_NOT_PARSEABLE.status, errors.MODEL_SCORES_NOT_PARSEABLE.message
+        ) from None
+    failures = [
+        {
+            "resourceType": "ModelScore",
+            "identifier": identifier,
+            "reason": "no loaded patient matches this identifier, or the score is not 0 to 1",
+        }
+        for identifier in outcome.unmatched
+    ]
+    run = IngestRun(
+        id=str(uuid4()),
+        kind="model_scores",
+        source_file=body.s3_key,
+        status="failed" if failures and not outcome.scores_stored else "succeeded",
+        counts_by_type={"ModelScore": outcome.scores_stored},
+        failures=failures,
+        elapsed_ms=outcome.elapsed_ms,
+        ingest_to_summary_ms=None,
+        started_at=started_at,
+    )
+    session.add(run)
+    session.commit()
+    return ModelScoresLoadReport(
+        ingest_run_id=run.id,
+        model_name=outcome.model_name,
+        model_version=outcome.model_version,
+        scores_stored=outcome.scores_stored,
+        patient_ids=outcome.patient_ids,
+        patients_without_score=outcome.patients_without_score,
+        unmatched_identifiers=outcome.unmatched,
         elapsed_ms=outcome.elapsed_ms,
     )
 

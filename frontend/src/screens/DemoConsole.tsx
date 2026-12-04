@@ -1329,8 +1329,71 @@ export default function Screen() {
     setBusy(null);
   };
 
+  const loadScores = async () => {
+    setBusy("scores");
+    setLoadError("");
+    const f = MODELS.find((m) => m.file === pick.scores);
+    const { data, response } = await api.POST("/api/ingest/model-scores", {
+      body: { s3Key: pick.scores },
+    });
+    if (!data) {
+      const msg =
+        response && response.status === 404
+          ? "No model scores file was found for the supplied key."
+          : response && response.status === 422
+            ? "The model scores file is not a parseable scores file."
+            : "The load could not be completed. Try again.";
+      setLoadError(msg);
+      setAnnounce("Model scores load failed. " + msg);
+      setBusy(null);
+      return;
+    }
+    const missing = data.patientsWithoutScore;
+    const run = {
+      id: data.ingestRunId,
+      kind: "Model scores",
+      file: pick.scores,
+      status: "Completed",
+      message:
+        "Stored " +
+        fmtNum(data.scoresStored) +
+        " scores against " +
+        data.modelName +
+        " " +
+        data.modelVersion +
+        ". Scores are imported as data; nothing is trained here." +
+        (missing.length
+          ? " " + missing.length + " patients have no supplied score and are listed below."
+          : ""),
+      action: null,
+      counts: [
+        ["Scores stored", fmtNum(data.scoresStored)],
+        ["Model", data.modelName + " " + data.modelVersion],
+      ],
+      failures: [
+        ...missing.map((id) => ({ id, reason: "No score supplied" })),
+        ...data.unmatchedIdentifiers.map((id) => ({
+          id,
+          reason: "Matches no loaded patient",
+        })),
+      ],
+      elapsedMs: data.elapsedMs,
+      summaryMs: null,
+      started: nowLabel(),
+    };
+    setRuns((r) => [run, ...r]);
+    setSelRun(run.id);
+    setAnnounce("Model scores load: " + run.status + ". " + run.message);
+    if (f) setLoaded((l) => ({ ...l, ["scores:" + f.file]: 1 }));
+    setBusy(null);
+  };
+
   const startLoad = (kind) => {
     if (busy) return;
+    if (kind === "scores") {
+      loadScores();
+      return;
+    }
     if (kind === "bundle") {
       loadBundles();
       return;

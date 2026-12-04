@@ -21,7 +21,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import ClaimLine, FhirResource, Patient
+from app.models import ClaimLine, FhirResource, ModelScore, Patient
 
 # The eight resource types the application stores (AC-001). Anything else in a bundle
 # is skipped, not rejected: the file still loads (AC-002).
@@ -236,6 +236,101 @@ def load_claims(session: Session, *, raw: bytes, source_file: str) -> ClaimsOutc
     return ClaimsOutcome(
         patient_ids=patient_ids,
         lines_stored=stored,
+        unmatched=unmatched,
+        elapsed_ms=int((time.monotonic() - started) * 1000),
+    )
+
+
+class ModelScoresNotParseable(Exception):
+    """The file is not a model score file, or names no model name and version."""
+
+
+@dataclass
+class ModelScoresOutcome:
+    model_name: str
+    model_version: str
+    patient_ids: list[str]
+    scores_stored: int
+    patients_without_score: list[str]
+    unmatched: list[str]
+    elapsed_ms: int
+
+
+def _score_entries(document: Any) -> list[tuple[str, Any]]:
+    entries = document.get("scores") if isinstance(document, dict) else document
+    if isinstance(entries, dict):
+        return [(str(k), v) for k, v in entries.items()]
+    if not isinstance(entries, list):
+        raise ModelScoresNotParseable("the file has no scores")
+    return [(str(e.get("patientId") or ""), e.get("score")) for e in entries if isinstance(e, dict)]
+
+
+def import_model_scores(
+    session: Session,
+    *,
+    raw: bytes,
+    source_file: str,
+    model_name: str | None = None,
+    model_version: str | None = None,
+) -> ModelScoresOutcome:
+    """Store each supplied score against its patient. Import only: nothing is trained.
+
+    A score is a number from 0 to 1. Identifiers matching no patient, and invalid scores,
+    are reported as unmatched. Patients the file gave no score are listed (AC-036).
+    """
+    started = time.monotonic()
+    try:
+        document = json.loads(raw)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise ModelScoresNotParseable("the file is not valid JSON") from exc
+    entries = _score_entries(document)
+    header = document if isinstance(document, dict) else {}
+    name = model_name or _text_or_none(header.get("modelName"))
+    version = model_version or _text_or_none(header.get("modelVersion"))
+    if not name or not version:
+        raise ModelScoresNotParseable("the model name and version are not given")
+
+    now = datetime.now(UTC)
+    patient_ids: list[str] = []
+    scored: set[str] = set()
+    unmatched: list[str] = []
+    for identifier, value in entries:
+        patient = session.scalars(
+            select(Patient).where(Patient.dataset_patient_id == identifier)
+        ).first()
+        valid = isinstance(value, int | float) and not isinstance(value, bool)
+        if patient is None or not valid or not 0 <= value <= 1:
+            unmatched.append(identifier or "<missing patient identifier>")
+            continue
+        if patient.id in scored:
+            continue
+        for old in session.scalars(select(ModelScore).where(ModelScore.patient_id == patient.id)):
+            session.delete(old)
+        session.add(
+            ModelScore(
+                id=str(uuid4()),
+                patient_id=patient.id,
+                model_name=name,
+                model_version=version,
+                score=float(value),
+                source_file=source_file,
+                loaded_at=now,
+            )
+        )
+        scored.add(patient.id)
+        patient_ids.append(patient.id)
+    session.flush()
+    without = [
+        p.dataset_patient_id
+        for p in session.scalars(select(Patient).order_by(Patient.dataset_patient_id))
+        if p.id not in scored
+    ]
+    return ModelScoresOutcome(
+        model_name=name,
+        model_version=version,
+        patient_ids=patient_ids,
+        scores_stored=len(patient_ids),
+        patients_without_score=without,
         unmatched=unmatched,
         elapsed_ms=int((time.monotonic() - started) * 1000),
     )

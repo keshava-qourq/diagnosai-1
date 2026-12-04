@@ -124,6 +124,18 @@ CLAIMS_NOT_PARSEABLE = ApiError(
     message="The claims file is not a parseable synthetic claims file.",
 )
 
+# POST /api/ingest/model-scores
+MODEL_SCORES_FILE_NOT_FOUND = ApiError(
+    status=404,
+    code="model_scores_file_not_found",
+    message="No model scores file was found for the supplied key.",
+)
+MODEL_SCORES_NOT_PARSEABLE = ApiError(
+    status=422,
+    code="model_scores_not_parseable",
+    message="The model scores file is not parseable or lacks a model name and version.",
+)
+
 # POST /api/ingest/bundles
 BUNDLE_FILE_NOT_FOUND = ApiError(
     status=404,

@@ -279,3 +279,46 @@ def test_ac004_rejects_an_unparseable_claims_file(db_session: Session) -> None:
 
     with pytest.raises(ClaimsNotParseable):
         load_claims(db_session, raw=b"nope", source_file="c.json")
+
+
+def test_ac036_stores_scores_with_model_and_lists_patients_without_one(
+    db_session: Session,
+) -> None:
+    from app.ingest_service import import_model_scores
+    from app.models import ModelScore
+
+    entries = [_entry(_patient("pt-1")), _entry(_patient("pt-2"))]
+    load_bundle(db_session, raw=_bundle(entries[:1]), source_file="a.json")
+    load_bundle(db_session, raw=_bundle(entries[1:]), source_file="b.json")
+    raw = json.dumps(
+        {
+            "modelName": "gbt",
+            "modelVersion": "2",
+            "scores": {"pt-1": 0.8, "ghost": 0.5},
+        }
+    ).encode()
+    out = import_model_scores(db_session, raw=raw, source_file="s.json")
+
+    assert out.scores_stored == 1
+    assert "pt-2" in out.patients_without_score
+    assert "pt-1" not in out.patients_without_score
+    assert out.unmatched == ["ghost"]
+    row = db_session.query(ModelScore).one()
+    assert (row.model_name, row.model_version, row.score) == ("gbt", "2", 0.8)
+
+
+def test_ac036_rejects_a_file_without_model_name_and_version(db_session: Session) -> None:
+    import pytest
+
+    from app.ingest_service import ModelScoresNotParseable, import_model_scores
+
+    with pytest.raises(ModelScoresNotParseable):
+        import_model_scores(db_session, raw=b'{"scores": {}}', source_file="s.json")
+
+
+def test_ac039_the_application_has_no_training_function() -> None:
+    import app.ingest_service as svc
+    import app.services as services
+
+    names = [n for mod in (svc, services) for n in dir(mod)]
+    assert not [n for n in names if n.startswith(("fit", "train", "retrain", "update_model"))]

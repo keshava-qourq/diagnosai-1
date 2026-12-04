@@ -149,6 +149,38 @@ class ClaimsLoadReport(ApiModel):
     elapsed_ms: int
 
 
+class ModelScoresLoadRequest(ApiModel):
+    """Which supplied file of pre-computed boosted-tree scores to import, read by its key.
+
+    The file holds one score per patient identifier. `model_name` and `model_version` are
+    recorded against every score; when omitted they are read from the file. Import only:
+    nothing is trained (AC-036, AC-039).
+    """
+
+    s3_key: str
+    model_name: str | None = None
+    model_version: str | None = None
+    dataset_version: str | None = None
+
+
+class ModelScoresLoadReport(ApiModel):
+    """The outcome of a model score import.
+
+    `scores_stored` counts the scores stored against a patient; `patient_ids` are those
+    patients; `patients_without_score` lists the loaded patients the file gave no score
+    (AC-036); `unmatched_identifiers` lists file identifiers that match no patient.
+    """
+
+    ingest_run_id: str
+    model_name: str
+    model_version: str
+    scores_stored: int
+    patient_ids: list[str]
+    patients_without_score: list[str]
+    unmatched_identifiers: list[str]
+    elapsed_ms: int
+
+
 class LinkIssueRequest(ApiModel):
     """Which kind of link to issue ("invite" or "share") and how long it stays valid."""
 

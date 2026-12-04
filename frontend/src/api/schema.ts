@@ -160,6 +160,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ingest/model-scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load Model Scores
+         * @description Import pre-computed boosted-tree scores keyed by patient identifier. Import only.
+         */
+        post: operations["load_model_scores_api_ingest_model_scores_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ingest/runs": {
         parameters: {
             query?: never;
@@ -797,6 +817,50 @@ export interface components {
             /** Token */
             token: string;
         };
+        /**
+         * ModelScoresLoadReport
+         * @description The outcome of a model score import.
+         *
+         *     `scores_stored` counts the scores stored against a patient; `patient_ids` are those
+         *     patients; `patients_without_score` lists the loaded patients the file gave no score
+         *     (AC-036); `unmatched_identifiers` lists file identifiers that match no patient.
+         */
+        ModelScoresLoadReport: {
+            /** Ingestrunid */
+            ingestRunId: string;
+            /** Modelname */
+            modelName: string;
+            /** Modelversion */
+            modelVersion: string;
+            /** Scoresstored */
+            scoresStored: number;
+            /** Patientids */
+            patientIds: string[];
+            /** Patientswithoutscore */
+            patientsWithoutScore: string[];
+            /** Unmatchedidentifiers */
+            unmatchedIdentifiers: string[];
+            /** Elapsedms */
+            elapsedMs: number;
+        };
+        /**
+         * ModelScoresLoadRequest
+         * @description Which supplied file of pre-computed boosted-tree scores to import, read by its key.
+         *
+         *     The file holds one score per patient identifier. `model_name` and `model_version` are
+         *     recorded against every score; when omitted they are read from the file. Import only:
+         *     nothing is trained (AC-036, AC-039).
+         */
+        ModelScoresLoadRequest: {
+            /** S3Key */
+            s3Key: string;
+            /** Modelname */
+            modelName?: string | null;
+            /** Modelversion */
+            modelVersion?: string | null;
+            /** Datasetversion */
+            datasetVersion?: string | null;
+        };
         /** OutcomeRequest */
         OutcomeRequest: {
             /** Outcome */
@@ -1288,6 +1352,44 @@ export interface operations {
                 content?: never;
             };
             /** @description The claims file is not a parseable synthetic claims file. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    load_model_scores_api_ingest_model_scores_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelScoresLoadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelScoresLoadReport"];
+                };
+            };
+            /** @description No model scores file was found for the supplied key. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The model scores file is not parseable or lacks a model name and version. */
             422: {
                 headers: {
                     [name: string]: unknown;

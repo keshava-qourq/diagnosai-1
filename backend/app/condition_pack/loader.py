@@ -115,7 +115,12 @@ def parse_pack(text: str) -> Pack:
             "look_alikes",
             "workup_text",
         ),
+        ("combination",),
     )
+    model_weight = 40
+    if "combination" in data:
+        combo = _object(data["combination"], ("combination",), lines, ("model_weight",))
+        model_weight = _number(combo, "model_weight", ("combination",), lines)
     name = _text(data, "name", (), lines)
     version = _text(data, "version", (), lines)
 
@@ -150,6 +155,7 @@ def parse_pack(text: str) -> Pack:
         counter_evidence=counter,
         look_alikes=look_alikes,
         workup_text=tuple(workup),
+        model_weight=model_weight,
     )
 
 

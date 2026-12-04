@@ -64,6 +64,11 @@ look_alikes:
     label: Mechanical back pain or spinal degeneration
     code_set: mechanical_back_pain
 
+# Combination rule for an imported model score (0 to 1): the final score is the rules score
+# weighted (100 - model_weight)% plus the model score times 100 weighted model_weight%.
+combination:
+  model_weight: 40
+
 workup_text:
   - Order HLA-B27 testing if not already done.
   - Request sacroiliac joint MRI.

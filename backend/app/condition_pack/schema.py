@@ -38,3 +38,5 @@ class Pack:
     counter_evidence: tuple[Rule, ...]
     look_alikes: tuple[Rule, ...]
     workup_text: tuple[str, ...]
+    # Share, in percent, the imported model score takes in the combined score.
+    model_weight: int = 40

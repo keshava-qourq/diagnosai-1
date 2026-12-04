@@ -314,6 +314,49 @@
         ]
       }
     },
+    "/api/ingest/model-scores": {
+      "post": {
+        "tags": [
+          "Ingest"
+        ],
+        "summary": "Load Model Scores",
+        "description": "Import pre-computed boosted-tree scores keyed by patient identifier. Import only.",
+        "operationId": "load_model_scores_api_ingest_model_scores_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelScoresLoadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelScoresLoadReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No model scores file was found for the supplied key."
+          },
+          "422": {
+            "description": "The model scores file is not parseable or lacks a model name and version."
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/ingest/runs": {
       "get": {
         "tags": [
@@ -1812,6 +1855,111 @@
           "token"
         ],
         "title": "LoginResponse"
+      },
+      "ModelScoresLoadReport": {
+        "properties": {
+          "ingestRunId": {
+            "type": "string",
+            "title": "Ingestrunid"
+          },
+          "modelName": {
+            "type": "string",
+            "title": "Modelname"
+          },
+          "modelVersion": {
+            "type": "string",
+            "title": "Modelversion"
+          },
+          "scoresStored": {
+            "type": "integer",
+            "title": "Scoresstored"
+          },
+          "patientIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Patientids"
+          },
+          "patientsWithoutScore": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Patientswithoutscore"
+          },
+          "unmatchedIdentifiers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unmatchedidentifiers"
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "title": "Elapsedms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ingestRunId",
+          "modelName",
+          "modelVersion",
+          "scoresStored",
+          "patientIds",
+          "patientsWithoutScore",
+          "unmatchedIdentifiers",
+          "elapsedMs"
+        ],
+        "title": "ModelScoresLoadReport",
+        "description": "The outcome of a model score import.\n\n`scores_stored` counts the scores stored against a patient; `patient_ids` are those\npatients; `patients_without_score` lists the loaded patients the file gave no score\n(AC-036); `unmatched_identifiers` lists file identifiers that match no patient."
+      },
+      "ModelScoresLoadRequest": {
+        "properties": {
+          "s3Key": {
+            "type": "string",
+            "title": "S3Key"
+          },
+          "modelName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelname"
+          },
+          "modelVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelversion"
+          },
+          "datasetVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasetversion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "s3Key"
+        ],
+        "title": "ModelScoresLoadRequest",
+        "description": "Which supplied file of pre-computed boosted-tree scores to import, read by its key.\n\nThe file holds one score per patient identifier. `model_name` and `model_version` are\nrecorded against every score; when omitted they are read from the file. Import only:\nnothing is trained (AC-036, AC-039)."
       },
       "OutcomeRequest": {
         "properties": {

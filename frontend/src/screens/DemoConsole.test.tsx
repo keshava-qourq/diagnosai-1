@@ -129,6 +129,39 @@ describe("DemoConsole claims load", () => {
   });
 });
 
+describe("DemoConsole model scores import", () => {
+  it("[AC-036] stores scores with model name and version and lists unscored patients", async () => {
+    post.mockResolvedValue({
+      data: {
+        ingestRunId: "run-s1",
+        modelName: "axspa-gbt",
+        modelVersion: "0.3.1",
+        scoresStored: 10,
+        patientIds: ["synth-hero-01"],
+        patientsWithoutScore: ["synth-hero-05"],
+        unmatchedIdentifiers: [],
+        elapsedMs: 200,
+      },
+    });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: /Load scores/ }));
+    expect((await screen.findAllByText(/against axspa-gbt 0.3.1/)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("synth-hero-05").length).toBeGreaterThan(0);
+    expect(post).toHaveBeenCalledWith("/api/ingest/model-scores", {
+      body: { s3Key: "boosted-tree-scores.v0.3.csv" },
+    });
+  });
+
+  it("[AC-036] shows an error when the scores import fails", async () => {
+    post.mockResolvedValue({ error: {}, response: { status: 422 } });
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: /Load scores/ }));
+    expect(await screen.findByTestId("load-error")).toHaveTextContent(
+      "The model scores file is not a parseable scores file.",
+    );
+  });
+});
+
 describe("DemoConsole dataset load", () => {
   it("[AC-001] shows the stored count per resource type", async () => {
     post.mockResolvedValue({ data: [report()] });
