@@ -1,0 +1,9 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "synth-thin-02", "name": [{"given": ["Hannah"], "family": "Brooks"}], "birthDate": "1991-06-01"}},
+    {"resource": {"resourceType": "Condition", "id": "thin2-cond-1", "code": {"text": "Seasonal allergies"}, "subject": {"reference": "Patient/synth-thin-02"}, "recordedDate": "2024-08-05"}},
+    {"resource": {"resourceType": "Observation", "id": "thin2-obs-1", "status": "final", "code": {"text": "Pain score"}, "subject": {"reference": "Patient/synth-thin-02"}, "effectiveDateTime": "2025-01-14", "valueString": "4"}}
+  ]
+}

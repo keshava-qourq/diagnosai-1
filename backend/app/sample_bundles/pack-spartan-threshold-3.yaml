@@ -1,0 +1,120 @@
+# axSpA condition pack, same as the shipped pack but with the SPARTAN referral threshold at 3.
+name: axspa
+version: "1.0.0"
+
+code_sets:
+  inflammatory_back_pain: [M45, M46.1, M54.5, M54.50]
+  sacroiliitis_imaging: [M46.1, "72202"]
+  uveitis: [H20, H20.0, H20.9]
+  psoriasis: [L40, L40.5]
+  inflammatory_bowel_disease: [K50, K51]
+  hla_b27: ["HLA-B27"]
+  nsaid_response: ["5640", "7258"]
+  fibromyalgia: [M79.7]
+  mechanical_back_pain: [M51, M47, M54.4]
+
+signals:
+  - id: back_pain
+    label: Chronic inflammatory back pain
+    code_set: inflammatory_back_pain
+    weight: 25
+  - id: sacroiliitis
+    label: Sacroiliitis on imaging
+    code_set: sacroiliitis_imaging
+    weight: 30
+  - id: uveitis
+    label: Anterior uveitis
+    code_set: uveitis
+    weight: 15
+  - id: psoriasis
+    label: Psoriasis
+    code_set: psoriasis
+    weight: 10
+  - id: ibd
+    label: Inflammatory bowel disease
+    code_set: inflammatory_bowel_disease
+    weight: 10
+  - id: hla_b27
+    label: HLA-B27 positive
+    code_set: hla_b27
+    weight: 20
+  - id: nsaid
+    label: NSAID prescribed
+    code_set: nsaid_response
+    weight: 5
+
+tiers:
+  high: 60
+  medium: 30
+
+counter_evidence:
+  - id: fibromyalgia
+    label: Fibromyalgia diagnosis
+    code_set: fibromyalgia
+    penalty: 15
+  - id: postpartum_onset
+    label: Postpartum onset
+    phrases: [postpartum onset]
+    penalty: 5
+  - id: iliac_side_only_sclerosis
+    label: Iliac-side-only sclerosis
+    phrases: [iliac-side-only sclerosis]
+    penalty: 5
+  - id: no_erosions
+    label: No erosions on imaging
+    phrases: [no erosions]
+    penalty: 5
+  - id: normal_crp
+    label: Normal CRP
+    phrases: [normal crp]
+    penalty: 5
+  - id: pain_worse_standing
+    label: Pain worse with standing
+    phrases: [pain worse with standing]
+    penalty: 5
+  - id: normal_labs
+    label: Normal labs
+    phrases: [normal labs]
+    penalty: 10
+  - id: poor_nsaid_response
+    label: Poor NSAID response
+    phrases: [poor nsaid response]
+    penalty: 10
+  - id: widespread_pain
+    label: Widespread non-axial pain
+    phrases: [widespread pain]
+    penalty: 10
+    tier_cap: moderate
+
+look_alikes:
+  - id: osteitis_condensans_ilii
+    label: Osteitis condensans ilii pattern
+    phrases: [iliac-side-only sclerosis]
+    tier_cap: moderate
+    alternative: pattern consistent with osteitis condensans ilii
+  - id: mechanical_back_pain
+    label: Mechanical back pain or spinal degeneration
+    code_set: mechanical_back_pain
+
+combination:
+  model_weight: 40
+
+criteria:
+  asas_entry:
+    min_months: 3
+    max_onset_age: 45
+  spartan:
+    threshold: 3
+    points:
+      back_pain: 3
+      hla_b27: 2
+      raised_crp: 1
+      uveitis: 2
+
+sufficiency:
+  min_months: 12
+
+workup_text:
+  - Order HLA-B27 testing if not already done.
+  - Request sacroiliac joint MRI.
+  - Refer to rheumatology.

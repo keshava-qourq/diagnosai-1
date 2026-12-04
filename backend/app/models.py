@@ -243,6 +243,19 @@ class ConditionPack(Base):
     loaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class CriteriaResultRow(Base):
+    """The ASAS and SPARTAN criteria results stored when a patient was last scored."""
+
+    __tablename__ = "criteria_results"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    patient_id: Mapped[str] = mapped_column(String(36), ForeignKey("patients.id"), nullable=False)
+    as_of: Mapped[date | None] = mapped_column(Date, nullable=True)
+    results: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    pack_checksum: Mapped[str] = mapped_column(String(64), nullable=False)
+    scored_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class IngestRun(Base):
     """One entry of the ingest run log: counts, failures and elapsed time for one load."""
 

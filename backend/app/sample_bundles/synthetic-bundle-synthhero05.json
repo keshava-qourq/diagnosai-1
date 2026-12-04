@@ -1,0 +1,10 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "synth-hero-05", "name": [{"given": ["Luis"], "family": "Ortega"}], "birthDate": "1990-03-15"}},
+    {"resource": {"resourceType": "Condition", "id": "luis-cond-1", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "M54.5"}], "text": "Back pain"}, "subject": {"reference": "Patient/synth-hero-05"}, "recordedDate": "2024-05-02"}},
+    {"resource": {"resourceType": "Observation", "id": "luis-obs-1", "status": "final", "code": {"text": "Pain score"}, "subject": {"reference": "Patient/synth-hero-05"}, "effectiveDateTime": "2024-09-10", "valueString": "5"}},
+    {"resource": {"resourceType": "Condition", "id": "luis-cond-2", "code": {"text": "Seasonal allergies"}, "subject": {"reference": "Patient/synth-hero-05"}, "recordedDate": "2025-02-10"}}
+  ]
+}

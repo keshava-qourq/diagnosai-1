@@ -393,10 +393,124 @@ class DetectedSignal(ApiModel):
     answer: str | None = None
 
 
+class CriterionResult(ApiModel):
+    """One referral criterion and whether it is met.
+
+    `status` is "met", "not_met" or "unknown"; "unknown" is used when the underlying data is
+    absent and is never reported as "not_met" (AC-031). `reason` explains the status, for
+    example "unknown — data not available". `dates` and `items` are those that satisfy a met
+    criterion (AC-029).
+    """
+
+    key: str
+    name: str
+    status: str
+    reason: str | None = None
+    dates: list[str] = []
+    items: list[SignalItem] = []
+    source_links: list[SourceLink] = []
+
+
+class SpartanItemPoints(ApiModel):
+    """The points one SPARTAN item contributes, with the points it can give when present."""
+
+    key: str
+    name: str
+    points: int
+    configured_points: int
+    status: str
+    reason: str | None = None
+
+
+class SpartanResult(ApiModel):
+    """The SPARTAN points: per-item points, the total and the configured threshold result (AC-030).
+
+    `threshold_reached` is None when the patient is over 45 or no threshold is configured.
+    """
+
+    items: list[SpartanItemPoints]
+    total: int
+    threshold: int
+    threshold_reached: bool | None = None
+    statement: str
+
+
+class CriteriaResults(ApiModel):
+    """The ASAS entry criterion, each additional ASAS flag and the SPARTAN points."""
+
+    asas_entry: CriterionResult
+    asas_flags: list[CriterionResult]
+    spartan: SpartanResult
+
+
+class EvidenceMatch(ApiModel):
+    """One record, claim line or intake answer that triggered a rule.
+
+    `source` is the raw "record:Type/id" or "claim:id" reference; `source_type` and
+    `source_ref_id` are what GET /api/sources/{source_type}/{source_ref_id} resolves.
+    """
+
+    code: str | None = None
+    description: str | None = None
+    source: str | None = None
+    date: str | None = None
+    source_type: str | None = None
+    source_ref_id: str | None = None
+
+
+class CounterEvidenceRule(ApiModel):
+    """A counter-evidence rule from the condition pack that fired for this patient.
+
+    `name` is the rule as the pack names it, `evidence` lists the items that triggered it
+    and `tier_adjustment` states in words the adjustment it caused (AC-052). `points` is
+    the score the rule subtracts and `tier_cap` the highest tier it still allows, when it
+    caps one (AC-051). `statement` is worded as a consideration, never a diagnosis.
+    """
+
+    id: str
+    name: str
+    points: int = 0
+    tier_cap: str | None = None
+    tier_adjustment: str
+    statement: str | None = None
+    evidence: list[EvidenceMatch] = []
+    source_links: list[SourceLink] = []
+
+
+class LookAlike(ApiModel):
+    """A look-alike pattern the patient's data fits, naming the alternative (AC-050).
+
+    `alternative` is the named alternative, for example "pattern consistent with osteitis
+    condensans ilii". `statement` words it as a consideration, not a diagnosis.
+    `tier_cap` is the highest tier the pattern still allows, when it caps one.
+    """
+
+    id: str
+    name: str
+    alternative: str
+    statement: str | None = None
+    points: int = 0
+    tier_cap: str | None = None
+    tier_adjustment: str | None = None
+    evidence: list[EvidenceMatch] = []
+    source_links: list[SourceLink] = []
+
+
 class ScoreResponse(ApiModel):
     """The patient's score as of the chosen date, with the detected signals.
 
     Uses only data on or before `as_of_date`; the same patient and date give the same result.
+    `tier` is "Insufficient history" when reachable history is below the pack's sufficiency
+    threshold, and then never Low, Moderate or High. `what_we_need` names the specific
+    missing inputs at that tier (AC-041) and is empty otherwise. `low_tier_notice` is set at
+    the Low tier and says the absence of a flag is not a negative finding (AC-043).
+
+    `tier_before_counter_evidence` is the tier the ASAS-style rules alone reached, so the
+    pull-down the counter-evidence and look-alike rules caused can be read against the final
+    `tier` (AC-050, AC-052). `counter_evidence` lists each fired counter-evidence rule with
+    its triggering evidence and its tier adjustment; `look_alikes` lists each look-alike
+    pattern with the alternative it names; `named_alternatives` collects those alternatives
+    as sentences worded as a consideration, not a diagnosis.
     """
 
     patient_id: str
@@ -406,12 +520,59 @@ class ScoreResponse(ApiModel):
     model_score: dict[str, object] | None = None
     combination: dict[str, object]
     tier: str
+    tier_before_counter_evidence: str | None = None
+    what_we_need: list[str] = []
+    low_tier_notice: str | None = None
     signals: list[dict[str, object]]
     detected_signals: list[DetectedSignal] = []
+    criteria_results: CriteriaResults | None = None
     top_evidence: list[dict[str, object]]
-    counter_evidence: list[dict[str, object]]
-    look_alikes: list[dict[str, object]]
+    counter_evidence: list[CounterEvidenceRule] = []
+    look_alikes: list[LookAlike] = []
+    named_alternatives: list[str] = []
     workup: list[str]
     pack: dict[str, str]
     pack_name: str
     pack_version: str
+
+
+class ReplayTier(ApiModel):
+    """The earliest date one tier ("Moderate" or "High") would first have been reached.
+
+    `reached` is false when the history never reaches the tier; `date` is then None and no
+    date is invented. `evidence` is what was present on `date` and nothing dated later.
+    """
+
+    tier: str
+    reached: bool
+    date: str | None = None
+    evidence: list[DetectedSignal] = []
+    statement: str
+
+
+class UnconnectedFact(ApiModel):
+    """A fact in the history that nobody connected, linked to its source."""
+
+    description: str
+    date: str | None = None
+    source_links: list[SourceLink] = []
+
+
+class ReplayResponse(ApiModel):
+    """The replay: the actual timeline against the earliest date each tier would have fired.
+
+    `steps` is the actual timeline. `earliest_tiers` has one entry for Moderate and one for
+    High. `lead_time_days` is the earliest qualifying tier date to `simulated_diagnosis_date`,
+    and is None, with `lead_time_statement` saying why, when there is no simulated diagnosis
+    date or no tier was reached (AC-046).
+    """
+
+    label: str
+    patient_id: str
+    steps: list[dict[str, object]]
+    earliest_tiers: list[ReplayTier]
+    earliest_qualifying_date: str | None = None
+    simulated_diagnosis_date: str | None = None
+    lead_time_days: int | None = None
+    lead_time_statement: str
+    unconnected_facts: list[UnconnectedFact] = []

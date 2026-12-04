@@ -1,6 +1,6 @@
 """The shape of a loaded condition pack."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 class PackError(Exception):
@@ -28,6 +28,13 @@ class Rule:
     per_match: bool = False
     # For a signal tied to no code set: the phrase looked for in the text of the records.
     phrase: str = ""
+    # Counter-evidence and look-alikes: phrases looked for in the text of the records,
+    # the highest tier the rule still allows ("" for none) and the alternative it names.
+    phrases: tuple[str, ...] = ()
+    tier_cap: str = ""
+    alternative: str = ""
+    # The adjustment a counter-evidence rule states in words, when the pack gives one.
+    tier_adjustment: str = ""
 
 
 @dataclass(frozen=True)
@@ -46,3 +53,13 @@ class Pack:
     model_weight: int = 40
     # What the pack calls the tier between low and high ("medium" or "moderate").
     medium_label: str = "medium"
+    # Months of reachable history below which the patient is "Insufficient history" (0: never).
+    sufficiency_months: int = 0
+    # ASAS entry criterion: back pain of at least this many months, starting before this age.
+    asas_min_months: int = 3
+    asas_max_onset_age: int = 45
+    # SPARTAN: points each item gives when present, and the total that triggers a referral.
+    spartan_threshold: int = 6
+    spartan_points: dict[str, int] = field(
+        default_factory=lambda: {"back_pain": 3, "hla_b27": 2, "raised_crp": 1, "uveitis": 2}
+    )

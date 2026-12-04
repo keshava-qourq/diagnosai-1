@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.condition_pack.schema import Pack
+from app.counter_evidence_service import apply_caps, fired_rules
 from app.models import AccessLink, ClaimLine, FhirResource, ModelScore, Patient
 
 LINK_KINDS = ("invite", "share")
@@ -252,6 +253,56 @@ def combine_scores(
     return final, {"rule": rule, "modelWeight": weight, "note": rule}
 
 
+INSUFFICIENT_TIER = "Insufficient history"
+LOW_TIER_NOTICE = "The absence of a flag is not a negative finding."
+
+
+def missing_inputs(
+    session: Session,
+    patient: Patient,
+    pack: Pack,
+    as_of: date | None,
+    triples: list[tuple[str, str, str | None]],
+    texts: list[tuple[str, str, str | None]],
+) -> list[str]:
+    """What is missing when reachable history is below the pack's sufficiency threshold.
+
+    Empty when the history is sufficient (or the pack sets no threshold).
+    """
+    # local: the timeline service imports this module
+    from app.timeline_service import build_items, find_gaps, months_between
+
+    if pack.sufficiency_months <= 0:
+        return []
+    items = build_items(session, patient)
+    if as_of is not None:
+        items = [i for i in items if i.date <= as_of.isoformat()]
+    if not items and triples:
+        # Only undated data exists: the length of the history cannot be measured, so it is
+        # not judged insufficient on that account.
+        return []
+    if items:
+        # Without a chosen date the history reaches as far as its latest item.
+        end = as_of or date.fromisoformat(items[-1].date)
+        reachable = months_between(date.fromisoformat(items[0].date), end)
+        if reachable >= pack.sufficiency_months:
+            return []
+    needed: list[str] = []
+    if not any("intake" in i.sources for i in items):
+        needed.append("Completed symptom intake")
+    gaps = find_gaps(items, patient.birth_date)
+    if not items or any(g.kind == "unreachable_history" for g in gaps) or not gaps:
+        needed.append("Records before the insurer change (before the earliest reachable date)")
+    hla = set(pack.code_sets.get("hla_b27", ()))
+    has_hla = any(c in hla for c, _, _ in triples)
+    has_crp = any("crp" in t.lower() or "c-reactive" in t.lower() for t, _, _ in texts)
+    if not (has_hla or has_crp):
+        needed.append("A CRP or HLA-B27 result")
+    if not needed:
+        needed.append("Longer reachable history")
+    return needed
+
+
 def score_patient(
     session: Session, patient: Patient, pack: Pack, as_of: date | None = None
 ) -> dict[str, object]:
@@ -259,7 +310,10 @@ def score_patient(
 
     With `as_of`, only data dated on or before it is used.
     """
-    from app.signals.engine import detect_signals  # local: the signals import this module
+    # local: the signals import this module
+    from app.criteria_service import evaluate_criteria
+    from app.signals.base import load_evidence
+    from app.signals.engine import detect_signals
 
     def in_time(day: str | None) -> bool:
         return as_of is None or (day is not None and day <= as_of.isoformat())
@@ -294,19 +348,9 @@ def score_patient(
                     "evidence": evidence,
                 }
             )
-    counter = []
-    for rule in pack.counter_evidence:
-        evidence = matches(rule.code_set)
-        if evidence:
-            score -= rule.points
-            counter.append(
-                {"id": rule.id, "label": rule.label, "penalty": rule.points, "evidence": evidence}
-            )
-    look_alikes = [
-        {"id": r.id, "label": r.label, "evidence": ev}
-        for r in pack.look_alikes
-        if (ev := matches(r.code_set))
-    ]
+    fired_counter, fired_look = fired_rules(pack, triples, texts)
+    for rule, _ in fired_counter:
+        score -= rule.points
     score = max(score, 0)
     rules_score = score
     imported = session.scalars(
@@ -315,13 +359,46 @@ def score_patient(
         .order_by(ModelScore.loaded_at.desc())
     ).first()
     score, combination = combine_scores(pack, rules_score, imported)
-    if score >= pack.high_threshold:
+    needed = missing_inputs(session, patient, pack, as_of, triples, texts)
+    if needed:
+        tier = INSUFFICIENT_TIER
+    elif score >= pack.high_threshold:
         tier = "high"
     elif score >= pack.medium_threshold:
         tier = pack.medium_label
     else:
         tier = "low"
+    tier_before = tier
+    counter: list = []
+    look_alikes: list = []
+    if tier != INSUFFICIENT_TIER:
+        tier, counter, look_alikes = apply_caps(pack, tier, fired_counter, fired_look)
+    else:
+        _, counter, look_alikes = apply_caps(pack, "low", fired_counter, fired_look)
+    named = [
+        str(entry["statement"]) for entry in look_alikes if entry["alternative"] != entry["name"]
+    ]
+    detected = detect_signals(session, patient, as_of)
+    detected_evidence = [
+        {
+            "signal": s.key,
+            "code": i.code,
+            "date": i.date,
+            "description": i.description,
+            "sourceType": i.source_type,
+            "sourceRefId": i.source_ref_id,
+        }
+        for s in detected
+        for i in s.items
+    ]
     return {
+        "rulesFired": [
+            {"id": s["id"], "label": s["label"], "weight": s["weight"]} for s in signals
+        ],
+        "tierBeforeCounterEvidence": tier_before,
+        "namedAlternatives": named,
+        "whatWeNeed": needed,
+        "lowTierNotice": LOW_TIER_NOTICE if tier == "low" else None,
         "score": score,
         "rulesScore": rules_score,
         "modelScore": (
@@ -337,8 +414,14 @@ def score_patient(
         "tier": tier,
         "signals": signals,
         "asOfDate": as_of.isoformat() if as_of else None,
-        "detectedSignals": detect_signals(session, patient, as_of),
-        "topEvidence": [{**e, "signal": s["id"]} for s in signals for e in s["evidence"]],
+        "detectedSignals": detected,
+        "criteriaResults": evaluate_criteria(
+            load_evidence(session, patient, as_of), pack
+        ).model_dump(by_alias=True),
+        "topEvidence": [
+            *[{**e, "signal": s["id"]} for s in signals for e in s["evidence"]],
+            *detected_evidence,
+        ],
         "counterEvidence": counter,
         "lookAlikes": look_alikes,
         "workup": list(pack.workup_text),

@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import React from "react";
 
+import { api } from "@/api/client";
 import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
@@ -1057,6 +1058,7 @@ export default function Screen() {
   );
   const [loading, setLoading] = React.useState(true);
   const [src, setSrc] = React.useState(null);
+  const [live, setLive] = React.useState(null);
   const [refusal, setRefusal] = React.useState(false);
   const [check, setCheck] = React.useState(null);
   const trigger = React.useRef(null);
@@ -1074,6 +1076,25 @@ export default function Screen() {
     const t = setTimeout(() => setLoading(false), 500);
     return () => clearTimeout(t);
   }, [loading, pKey]);
+
+  React.useEffect(() => {
+    let alive = true;
+    setLive(null);
+    Promise.resolve()
+      .then(() =>
+        api.GET("/api/patients/{patient_id}/replay", {
+          params: { path: { patient_id: pKey } },
+        }),
+      )
+      .then((res) => {
+        const d = res && res.data;
+        if (alive && d && Array.isArray(d.earliestTiers)) setLive(d);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [pKey]);
 
   React.useEffect(() => {
     if (src && closeRef.current) closeRef.current.focus();
@@ -1391,6 +1412,26 @@ export default function Screen() {
     <div className="oy-root" style={rootStyle}>
       <style>{CSS}</style>
       <div style={{ maxWidth: 1440, margin: "0 auto", padding: "24px 16px 40px" }}>
+        {live && (
+          <section aria-label="Earliest tiers from the engine" style={{ marginBottom: 24 }}>
+            {live.earliestTiers.map((t) => (
+              <div key={t.tier} data-tier={t.tier}>
+                <p>{t.statement}</p>
+                {t.reached && t.date && (
+                  <p>
+                    {t.tier}: {t.date}
+                  </p>
+                )}
+                <ul>
+                  {t.evidence.map((e, i) => (
+                    <li key={e.key || i}>{e.name}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <p data-lead-time>{live.leadTimeStatement}</p>
+          </section>
+        )}
         {/* Header */}
         <header
           style={{

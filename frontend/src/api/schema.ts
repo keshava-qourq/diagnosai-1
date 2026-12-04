@@ -428,7 +428,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start Evaluation */
+        /**
+         * Start Evaluation
+         * @description Accept an evaluation run and return its identifier; its result is read from the run.
+         */
         post: operations["start_evaluation_api_evaluation_runs_post"];
         delete?: never;
         options?: never;
@@ -734,6 +737,86 @@ export interface components {
             /** Changed */
             changed: boolean;
         };
+        /**
+         * CounterEvidenceRule
+         * @description A counter-evidence rule from the condition pack that fired for this patient.
+         *
+         *     `name` is the rule as the pack names it, `evidence` lists the items that triggered it
+         *     and `tier_adjustment` states in words the adjustment it caused (AC-052). `points` is
+         *     the score the rule subtracts and `tier_cap` the highest tier it still allows, when it
+         *     caps one (AC-051). `statement` is worded as a consideration, never a diagnosis.
+         */
+        CounterEvidenceRule: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Points
+             * @default 0
+             */
+            points: number;
+            /** Tiercap */
+            tierCap?: string | null;
+            /** Tieradjustment */
+            tierAdjustment: string;
+            /** Statement */
+            statement?: string | null;
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence: components["schemas"]["EvidenceMatch"][];
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+        };
+        /**
+         * CriteriaResults
+         * @description The ASAS entry criterion, each additional ASAS flag and the SPARTAN points.
+         */
+        CriteriaResults: {
+            asasEntry: components["schemas"]["CriterionResult"];
+            /** Asasflags */
+            asasFlags: components["schemas"]["CriterionResult"][];
+            spartan: components["schemas"]["SpartanResult"];
+        };
+        /**
+         * CriterionResult
+         * @description One referral criterion and whether it is met.
+         *
+         *     `status` is "met", "not_met" or "unknown"; "unknown" is used when the underlying data is
+         *     absent and is never reported as "not_met" (AC-031). `reason` explains the status, for
+         *     example "unknown — data not available". `dates` and `items` are those that satisfy a met
+         *     criterion (AC-029).
+         */
+        CriterionResult: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Dates
+             * @default []
+             */
+            dates: string[];
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["SignalItem"][];
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+        };
         /** CurrentUser */
         CurrentUser: {
             /** Id */
@@ -802,6 +885,27 @@ export interface components {
         EvaluationStartRequest: {
             /** Threshold */
             threshold: number;
+        };
+        /**
+         * EvidenceMatch
+         * @description One record, claim line or intake answer that triggered a rule.
+         *
+         *     `source` is the raw "record:Type/id" or "claim:id" reference; `source_type` and
+         *     `source_ref_id` are what GET /api/sources/{source_type}/{source_ref_id} resolves.
+         */
+        EvidenceMatch: {
+            /** Code */
+            code?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Date */
+            date?: string | null;
+            /** Sourcetype */
+            sourceType?: string | null;
+            /** Sourcerefid */
+            sourceRefId?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -890,6 +994,43 @@ export interface components {
             token: string;
         };
         /**
+         * LookAlike
+         * @description A look-alike pattern the patient's data fits, naming the alternative (AC-050).
+         *
+         *     `alternative` is the named alternative, for example "pattern consistent with osteitis
+         *     condensans ilii". `statement` words it as a consideration, not a diagnosis.
+         *     `tier_cap` is the highest tier the pattern still allows, when it caps one.
+         */
+        LookAlike: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Alternative */
+            alternative: string;
+            /** Statement */
+            statement?: string | null;
+            /**
+             * Points
+             * @default 0
+             */
+            points: number;
+            /** Tiercap */
+            tierCap?: string | null;
+            /** Tieradjustment */
+            tierAdjustment?: string | null;
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence: components["schemas"]["EvidenceMatch"][];
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+        };
+        /**
          * ModelScoresLoadReport
          * @description The outcome of a model score import.
          *
@@ -958,6 +1099,60 @@ export interface components {
             /** End */
             end: number;
         };
+        /**
+         * ReplayResponse
+         * @description The replay: the actual timeline against the earliest date each tier would have fired.
+         *
+         *     `steps` is the actual timeline. `earliest_tiers` has one entry for Moderate and one for
+         *     High. `lead_time_days` is the earliest qualifying tier date to `simulated_diagnosis_date`,
+         *     and is None, with `lead_time_statement` saying why, when there is no simulated diagnosis
+         *     date or no tier was reached (AC-046).
+         */
+        ReplayResponse: {
+            /** Label */
+            label: string;
+            /** Patientid */
+            patientId: string;
+            /** Steps */
+            steps: Record<string, never>[];
+            /** Earliesttiers */
+            earliestTiers: components["schemas"]["ReplayTier"][];
+            /** Earliestqualifyingdate */
+            earliestQualifyingDate?: string | null;
+            /** Simulateddiagnosisdate */
+            simulatedDiagnosisDate?: string | null;
+            /** Leadtimedays */
+            leadTimeDays?: number | null;
+            /** Leadtimestatement */
+            leadTimeStatement: string;
+            /**
+             * Unconnectedfacts
+             * @default []
+             */
+            unconnectedFacts: components["schemas"]["UnconnectedFact"][];
+        };
+        /**
+         * ReplayTier
+         * @description The earliest date one tier ("Moderate" or "High") would first have been reached.
+         *
+         *     `reached` is false when the history never reaches the tier; `date` is then None and no
+         *     date is invented. `evidence` is what was present on `date` and nothing dated later.
+         */
+        ReplayTier: {
+            /** Tier */
+            tier: string;
+            /** Reached */
+            reached: boolean;
+            /** Date */
+            date?: string | null;
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence: components["schemas"]["DetectedSignal"][];
+            /** Statement */
+            statement: string;
+        };
         /** ScoreRequest */
         ScoreRequest: {
             /** Asof */
@@ -970,6 +1165,17 @@ export interface components {
          * @description The patient's score as of the chosen date, with the detected signals.
          *
          *     Uses only data on or before `as_of_date`; the same patient and date give the same result.
+         *     `tier` is "Insufficient history" when reachable history is below the pack's sufficiency
+         *     threshold, and then never Low, Moderate or High. `what_we_need` names the specific
+         *     missing inputs at that tier (AC-041) and is empty otherwise. `low_tier_notice` is set at
+         *     the Low tier and says the absence of a flag is not a negative finding (AC-043).
+         *
+         *     `tier_before_counter_evidence` is the tier the ASAS-style rules alone reached, so the
+         *     pull-down the counter-evidence and look-alike rules caused can be read against the final
+         *     `tier` (AC-050, AC-052). `counter_evidence` lists each fired counter-evidence rule with
+         *     its triggering evidence and its tier adjustment; `look_alikes` lists each look-alike
+         *     pattern with the alternative it names; `named_alternatives` collects those alternatives
+         *     as sentences worded as a consideration, not a diagnosis.
          */
         ScoreResponse: {
             /** Patientid */
@@ -986,6 +1192,15 @@ export interface components {
             combination: Record<string, never>;
             /** Tier */
             tier: string;
+            /** Tierbeforecounterevidence */
+            tierBeforeCounterEvidence?: string | null;
+            /**
+             * Whatweneed
+             * @default []
+             */
+            whatWeNeed: string[];
+            /** Lowtiernotice */
+            lowTierNotice?: string | null;
             /** Signals */
             signals: Record<string, never>[];
             /**
@@ -993,12 +1208,24 @@ export interface components {
              * @default []
              */
             detectedSignals: components["schemas"]["DetectedSignal"][];
+            criteriaResults?: components["schemas"]["CriteriaResults"] | null;
             /** Topevidence */
             topEvidence: Record<string, never>[];
-            /** Counterevidence */
-            counterEvidence: Record<string, never>[];
-            /** Lookalikes */
-            lookAlikes: Record<string, never>[];
+            /**
+             * Counterevidence
+             * @default []
+             */
+            counterEvidence: components["schemas"]["CounterEvidenceRule"][];
+            /**
+             * Lookalikes
+             * @default []
+             */
+            lookAlikes: components["schemas"]["LookAlike"][];
+            /**
+             * Namedalternatives
+             * @default []
+             */
+            namedAlternatives: string[];
             /** Workup */
             workup: string[];
             /** Pack */
@@ -1140,6 +1367,57 @@ export interface components {
             sourceType: string;
             /** Sourcerefid */
             sourceRefId: string;
+        };
+        /**
+         * SpartanItemPoints
+         * @description The points one SPARTAN item contributes, with the points it can give when present.
+         */
+        SpartanItemPoints: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Points */
+            points: number;
+            /** Configuredpoints */
+            configuredPoints: number;
+            /** Status */
+            status: string;
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * SpartanResult
+         * @description The SPARTAN points: per-item points, the total and the configured threshold result (AC-030).
+         *
+         *     `threshold_reached` is None when the patient is over 45 or no threshold is configured.
+         */
+        SpartanResult: {
+            /** Items */
+            items: components["schemas"]["SpartanItemPoints"][];
+            /** Total */
+            total: number;
+            /** Threshold */
+            threshold: number;
+            /** Thresholdreached */
+            thresholdReached?: boolean | null;
+            /** Statement */
+            statement: string;
+        };
+        /**
+         * UnconnectedFact
+         * @description A fact in the history that nobody connected, linked to its source.
+         */
+        UnconnectedFact: {
+            /** Description */
+            description: string;
+            /** Date */
+            date?: string | null;
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
         };
         /**
          * UnmatchedClaimIdentifier
@@ -1746,8 +2024,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["ReplayResponse"];
                 };
+            };
+            /** @description Sign in first. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Your role does not allow this view. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No patient was found for this identifier. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -1968,7 +2267,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": Record<string, never>;
                 };
             };
             /** @description Validation Error */

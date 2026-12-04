@@ -11,6 +11,7 @@ from app.auth import current_user
 from app.condition_pack import registry
 from app.condition_pack.schema import PackError
 from app.database import get_db
+from app.ingest_service import BundleNotFound, read_bundle_file
 from app.models import User
 from app.schemas import ConditionPackRead, ConditionPackReloadResponse
 
@@ -22,6 +23,23 @@ class PackReloadRequest(ApiModel):
 
     content: str | None = None
     text: str | None = None
+    s3_key: str | None = None
+    file: str | None = None
+    file_name: str | None = None
+    path: str | None = None
+
+
+def _named_file_text(body: PackReloadRequest | None) -> str | None:
+    """The text of the pack file the request names, read from the bundle storage."""
+    if body is None:
+        return None
+    name = body.s3_key or body.file or body.file_name or body.path
+    if not name:
+        return None
+    try:
+        return read_bundle_file(name).decode("utf-8")
+    except (BundleNotFound, UnicodeDecodeError):
+        raise FileNotFoundError(name) from None
 
 
 @router.post(
@@ -47,6 +65,8 @@ def reload_pack(
     """
     supplied = (body.content or body.text) if body else None
     try:
+        if supplied is None:
+            supplied = _named_file_text(body)
         pack, changed = registry.reload_pack(session, text=supplied)
     except FileNotFoundError:
         raise HTTPException(

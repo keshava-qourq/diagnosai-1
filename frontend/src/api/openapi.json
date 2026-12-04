@@ -726,11 +726,19 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "title": "Response Replay Api Patients  Patient Id  Replay Get"
+                  "$ref": "#/components/schemas/ReplayResponse"
                 }
               }
             }
+          },
+          "401": {
+            "description": "Sign in first."
+          },
+          "403": {
+            "description": "Your role does not allow this view."
+          },
+          "404": {
+            "description": "No patient was found for this identifier."
           },
           "422": {
             "description": "Validation Error",
@@ -995,6 +1003,7 @@
           "Clinical"
         ],
         "summary": "Start Evaluation",
+        "description": "Accept an evaluation run and return its identifier; its result is read from the run.",
         "operationId": "start_evaluation_api_evaluation_runs_post",
         "requestBody": {
           "content": {
@@ -1064,7 +1073,10 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "type": "object",
+                  "title": "Response Read Evaluation Api Evaluation Runs  Run Id  Get"
+                }
               }
             }
           },
@@ -1691,6 +1703,157 @@
         "title": "ConditionPackReloadResponse",
         "description": "The outcome of a successful reload: the pack now in force.\n\n`changed` says whether it differs from the pack that was in force before."
       },
+      "CounterEvidenceRule": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points",
+            "default": 0
+          },
+          "tierCap": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiercap"
+          },
+          "tierAdjustment": {
+            "type": "string",
+            "title": "Tieradjustment"
+          },
+          "statement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceMatch"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "default": []
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "tierAdjustment"
+        ],
+        "title": "CounterEvidenceRule",
+        "description": "A counter-evidence rule from the condition pack that fired for this patient.\n\n`name` is the rule as the pack names it, `evidence` lists the items that triggered it\nand `tier_adjustment` states in words the adjustment it caused (AC-052). `points` is\nthe score the rule subtracts and `tier_cap` the highest tier it still allows, when it\ncaps one (AC-051). `statement` is worded as a consideration, never a diagnosis."
+      },
+      "CriteriaResults": {
+        "properties": {
+          "asasEntry": {
+            "$ref": "#/components/schemas/CriterionResult"
+          },
+          "asasFlags": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionResult"
+            },
+            "type": "array",
+            "title": "Asasflags"
+          },
+          "spartan": {
+            "$ref": "#/components/schemas/SpartanResult"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asasEntry",
+          "asasFlags",
+          "spartan"
+        ],
+        "title": "CriteriaResults",
+        "description": "The ASAS entry criterion, each additional ASAS flag and the SPARTAN points."
+      },
+      "CriterionResult": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "dates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dates",
+            "default": []
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SignalItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "status"
+        ],
+        "title": "CriterionResult",
+        "description": "One referral criterion and whether it is met.\n\n`status` is \"met\", \"not_met\" or \"unknown\"; \"unknown\" is used when the underlying data is\nabsent and is never reported as \"not_met\" (AC-031). `reason` explains the status, for\nexample \"unknown \u2014 data not available\". `dates` and `items` are those that satisfy a met\ncriterion (AC-029)."
+      },
       "CurrentUser": {
         "properties": {
           "id": {
@@ -1906,6 +2069,79 @@
         ],
         "title": "EvaluationStartRequest"
       },
+      "EvidenceMatch": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "sourceType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcetype"
+          },
+          "sourceRefId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcerefid"
+          }
+        },
+        "type": "object",
+        "title": "EvidenceMatch",
+        "description": "One record, claim line or intake answer that triggered a rule.\n\n`source` is the raw \"record:Type/id\" or \"claim:id\" reference; `source_type` and\n`source_ref_id` are what GET /api/sources/{source_type}/{source_ref_id} resolves."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2106,6 +2342,84 @@
         ],
         "title": "LoginResponse"
       },
+      "LookAlike": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "alternative": {
+            "type": "string",
+            "title": "Alternative"
+          },
+          "statement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points",
+            "default": 0
+          },
+          "tierCap": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiercap"
+          },
+          "tierAdjustment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tieradjustment"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceMatch"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "default": []
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "alternative"
+        ],
+        "title": "LookAlike",
+        "description": "A look-alike pattern the patient's data fits, naming the alternative (AC-050).\n\n`alternative` is the named alternative, for example \"pattern consistent with osteitis\ncondensans ilii\". `statement` words it as a consideration, not a diagnosis.\n`tier_cap` is the highest tier the pattern still allows, when it caps one."
+      },
       "ModelScoresLoadReport": {
         "properties": {
           "ingestRunId": {
@@ -2272,6 +2586,130 @@
         "title": "QuoteOffset",
         "description": "The start and end character offsets of a quoted sentence in `text`, for highlighting."
       },
+      "ReplayResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "steps": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "earliestTiers": {
+            "items": {
+              "$ref": "#/components/schemas/ReplayTier"
+            },
+            "type": "array",
+            "title": "Earliesttiers"
+          },
+          "earliestQualifyingDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliestqualifyingdate"
+          },
+          "simulatedDiagnosisDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Simulateddiagnosisdate"
+          },
+          "leadTimeDays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leadtimedays"
+          },
+          "leadTimeStatement": {
+            "type": "string",
+            "title": "Leadtimestatement"
+          },
+          "unconnectedFacts": {
+            "items": {
+              "$ref": "#/components/schemas/UnconnectedFact"
+            },
+            "type": "array",
+            "title": "Unconnectedfacts",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "patientId",
+          "steps",
+          "earliestTiers",
+          "leadTimeStatement"
+        ],
+        "title": "ReplayResponse",
+        "description": "The replay: the actual timeline against the earliest date each tier would have fired.\n\n`steps` is the actual timeline. `earliest_tiers` has one entry for Moderate and one for\nHigh. `lead_time_days` is the earliest qualifying tier date to `simulated_diagnosis_date`,\nand is None, with `lead_time_statement` saying why, when there is no simulated diagnosis\ndate or no tier was reached (AC-046)."
+      },
+      "ReplayTier": {
+        "properties": {
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "reached": {
+            "type": "boolean",
+            "title": "Reached"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/DetectedSignal"
+            },
+            "type": "array",
+            "title": "Evidence",
+            "default": []
+          },
+          "statement": {
+            "type": "string",
+            "title": "Statement"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tier",
+          "reached",
+          "statement"
+        ],
+        "title": "ReplayTier",
+        "description": "The earliest date one tier (\"Moderate\" or \"High\") would first have been reached.\n\n`reached` is false when the history never reaches the tier; `date` is then None and no\ndate is invented. `evidence` is what was present on `date` and nothing dated later."
+      },
       "ScoreRequest": {
         "properties": {
           "asOf": {
@@ -2344,6 +2782,36 @@
             "type": "string",
             "title": "Tier"
           },
+          "tierBeforeCounterEvidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tierbeforecounterevidence"
+          },
+          "whatWeNeed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Whatweneed",
+            "default": []
+          },
+          "lowTierNotice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowtiernotice"
+          },
           "signals": {
             "items": {
               "type": "object"
@@ -2359,6 +2827,16 @@
             "title": "Detectedsignals",
             "default": []
           },
+          "criteriaResults": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CriteriaResults"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "topEvidence": {
             "items": {
               "type": "object"
@@ -2368,17 +2846,27 @@
           },
           "counterEvidence": {
             "items": {
-              "type": "object"
+              "$ref": "#/components/schemas/CounterEvidenceRule"
             },
             "type": "array",
-            "title": "Counterevidence"
+            "title": "Counterevidence",
+            "default": []
           },
           "lookAlikes": {
             "items": {
-              "type": "object"
+              "$ref": "#/components/schemas/LookAlike"
             },
             "type": "array",
-            "title": "Lookalikes"
+            "title": "Lookalikes",
+            "default": []
+          },
+          "namedAlternatives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Namedalternatives",
+            "default": []
           },
           "workup": {
             "items": {
@@ -2412,15 +2900,13 @@
           "tier",
           "signals",
           "topEvidence",
-          "counterEvidence",
-          "lookAlikes",
           "workup",
           "pack",
           "packName",
           "packVersion"
         ],
         "title": "ScoreResponse",
-        "description": "The patient's score as of the chosen date, with the detected signals.\n\nUses only data on or before `as_of_date`; the same patient and date give the same result."
+        "description": "The patient's score as of the chosen date, with the detected signals.\n\nUses only data on or before `as_of_date`; the same patient and date give the same result.\n`tier` is \"Insufficient history\" when reachable history is below the pack's sufficiency\nthreshold, and then never Low, Moderate or High. `what_we_need` names the specific\nmissing inputs at that tier (AC-041) and is empty otherwise. `low_tier_notice` is set at\nthe Low tier and says the absence of a flag is not a negative finding (AC-043).\n\n`tier_before_counter_evidence` is the tier the ASAS-style rules alone reached, so the\npull-down the counter-evidence and look-alike rules caused can be read against the final\n`tier` (AC-050, AC-052). `counter_evidence` lists each fired counter-evidence rule with\nits triggering evidence and its tier adjustment; `look_alikes` lists each look-alike\npattern with the alternative it names; `named_alternatives` collects those alternatives\nas sentences worded as a consideration, not a diagnosis."
       },
       "SetPasswordRequest": {
         "properties": {
@@ -2697,6 +3183,127 @@
         ],
         "title": "SourceLink",
         "description": "A link from a timeline item to one underlying source.\n\n`tag` is the label shown: \"Record\", \"Insurance claim\" or \"You told us\".\n`source_type` is \"record\", \"claim\" or \"intake\"; with `source_ref_id` it is what\nGET /api/sources/{source_type}/{source_ref_id} resolves (AC-009 to AC-011)."
+      },
+      "SpartanItemPoints": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "configuredPoints": {
+            "type": "integer",
+            "title": "Configuredpoints"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "points",
+          "configuredPoints",
+          "status"
+        ],
+        "title": "SpartanItemPoints",
+        "description": "The points one SPARTAN item contributes, with the points it can give when present."
+      },
+      "SpartanResult": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SpartanItemPoints"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "threshold": {
+            "type": "integer",
+            "title": "Threshold"
+          },
+          "thresholdReached": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thresholdreached"
+          },
+          "statement": {
+            "type": "string",
+            "title": "Statement"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "threshold",
+          "statement"
+        ],
+        "title": "SpartanResult",
+        "description": "The SPARTAN points: per-item points, the total and the configured threshold result (AC-030).\n\n`threshold_reached` is None when the patient is over 45 or no threshold is configured."
+      },
+      "UnconnectedFact": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "description"
+        ],
+        "title": "UnconnectedFact",
+        "description": "A fact in the history that nobody connected, linked to its source."
       },
       "UnmatchedClaimIdentifier": {
         "properties": {

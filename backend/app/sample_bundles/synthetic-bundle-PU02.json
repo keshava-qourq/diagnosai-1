@@ -1,0 +1,10 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-U02", "name": [{"given": ["Elena"], "family": "Petrova"}], "birthDate": "1988-07-21"}},
+    {"resource": {"resourceType": "Condition", "id": "pu02-cond-1", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "M54.5"}], "text": "Back pain"}, "subject": {"reference": "Patient/P-U02"}, "recordedDate": "2023-02-17"}},
+    {"resource": {"resourceType": "Condition", "id": "pu02-cond-2", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "M54.5"}], "text": "Back pain"}, "subject": {"reference": "Patient/P-U02"}, "recordedDate": "2023-05-25"}},
+    {"resource": {"resourceType": "Observation", "id": "pu02-obs-1", "status": "final", "code": {"coding": [{"system": "http://loinc.org", "code": "53943-0"}], "text": "Human leukocyte antigen B27 test"}, "subject": {"reference": "Patient/P-U02"}, "effectiveDateTime": "2023-03-10", "valueString": "Negative"}}
+  ]
+}

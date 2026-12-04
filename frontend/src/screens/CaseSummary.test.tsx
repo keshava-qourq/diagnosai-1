@@ -78,6 +78,106 @@ describe("CaseSummary detected signals", () => {
   });
 });
 
+describe("CaseSummary as-of date", () => {
+  it("[AC-044] [AC-047] sends the as-of date and states the one the result returns", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
+    const post = vi.spyOn(api, "POST").mockResolvedValue({
+      data: { detectedSignals: [], asOfDate: "2022-02-03" },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect((await screen.findAllByText(/Scored as of 3 Feb 2022/)).length).toBeGreaterThan(0);
+    const body = (post.mock.calls[0][1] as { body: { asOfDate: string } }).body;
+    expect(body.asOfDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("CaseSummary referral criteria", () => {
+  it("[AC-029] [AC-030] [AC-031] shows ASAS statuses, SPARTAN points and unknown", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: {
+        detectedSignals: [],
+        criteriaResults: {
+          asasEntry: {
+            key: "entry",
+            name: "zzEntry criterion",
+            status: "met",
+            dates: ["2022-01-02"],
+            items: [{ sourceType: "record", sourceRefId: "r1", description: "zzBack pain" }],
+          },
+          asasFlags: [
+            { key: "hla", name: "zzHLA flag", status: "unknown", reason: "x" },
+            { key: "crp", name: "zzCRP flag", status: "not_met" },
+          ],
+          spartan: {
+            items: [{ key: "a", name: "zzItem", points: 2, configuredPoints: 2, status: "met" }],
+            total: 2,
+            threshold: 5,
+            thresholdReached: false,
+            statement: "zzThreshold not reached",
+          },
+        },
+      },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("zzEntry criterion")).toBeTruthy();
+    expect(screen.getByText(/Dates: 2022-01-02/)).toBeTruthy();
+    expect(screen.getByText(/zzBack pain/)).toBeTruthy();
+    expect(screen.getByText("unknown — data not available")).toBeTruthy();
+    expect(document.querySelector('[data-criterion="crp"]')?.textContent).toContain("Not met");
+    expect(screen.getByText("zzItem: 2 points")).toBeTruthy();
+    expect(screen.getByText("Total: 2 points")).toBeTruthy();
+    expect(screen.getByText("zzThreshold not reached")).toBeTruthy();
+  });
+});
+
+describe("CaseSummary counter-evidence", () => {
+  it("[AC-050] [AC-051] [AC-052] shows fired rule, evidence, adjustment and alternative", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: {
+        detectedSignals: [],
+        tierBeforeCounterEvidence: "High",
+        counterEvidence: [
+          {
+            id: "ce1",
+            name: "zzNormal labs",
+            tierAdjustment: "zzCapped at Moderate",
+            evidence: [{ description: "zzCRP 2 mg/L", date: "2022-01-02" }],
+          },
+        ],
+        lookAlikes: [
+          {
+            id: "la1",
+            name: "zzOCI",
+            alternative: "pattern consistent with osteitis condensans ilii",
+          },
+        ],
+        namedAlternatives: ["zzConsider osteitis condensans ilii"],
+      },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("zzNormal labs")).toBeTruthy();
+    expect(screen.getByText(/zzCapped at Moderate/)).toBeTruthy();
+    expect(screen.getByText(/zzCRP 2 mg\/L/)).toBeTruthy();
+    expect(screen.getByText(/Tier before counter-evidence: High/)).toBeTruthy();
+    expect(screen.getByText(/pattern consistent with osteitis condensans ilii/)).toBeTruthy();
+    expect(screen.getByText("zzConsider osteitis condensans ilii")).toBeTruthy();
+  });
+});
+
 describe("CaseSummary evidence links", () => {
   it("[AC-048] links each evidence item to its source with its date", async () => {
     vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
@@ -136,6 +236,28 @@ describe("CaseSummary imaging findings", () => {
     fireEvent.click(btns[0]);
     expect(await screen.findByText("Report text")).toBeTruthy();
     expect(document.querySelector("mark.dx-mark")).toBeTruthy();
+  });
+});
+
+describe("CaseSummary tiers", () => {
+  const open = async (id: string) => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: null } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    fireEvent.change(await screen.findByLabelText("Case"), { target: { value: id } });
+  };
+
+  it("[AC-040] [AC-041] shows Insufficient history with a what-we-need list and no Low", async () => {
+    await open("synth-hero-05");
+    expect((await screen.findAllByText("What we need")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Insufficient history").length).toBeGreaterThan(0);
+    expect(screen.getByText(/A CRP or HLA-B27 result/)).toBeTruthy();
+    expect(screen.queryByText("Low")).toBeNull();
+    expect(screen.queryByText(/not a negative finding/)).toBeNull();
   });
 });
 

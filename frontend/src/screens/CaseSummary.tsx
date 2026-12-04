@@ -1686,6 +1686,9 @@ export default function Screen() {
   const [apiTl, setApiTl] = React.useState(null);
   const [activePack, setActivePack] = React.useState(null);
   const [signals, setSignals] = React.useState([]);
+  const [scoredAsOf, setScoredAsOf] = React.useState("");
+  const [criteria, setCriteria] = React.useState(null);
+  const [adjust, setAdjust] = React.useState({ counter: [], alikes: [], before: "", alts: [] });
   const [order, setOrder] = React.useState("asc");
   const [panel, setPanel] = React.useState(null);
   const [decisions, setDecisions] = React.useState({
@@ -1745,20 +1748,31 @@ export default function Screen() {
       .then(() =>
         api.POST("/api/patients/{patient_id}/score", {
           params: { path: { patient_id: pid } },
-          body: {},
+          body: { asOfDate: asOf },
         }),
       )
       .then((res) => {
         const d = res && res.data;
+        if (live) setScoredAsOf((d && (d.asOfDate || d.as_of_date)) || "");
         if (live) setSignals(d && Array.isArray(d.detectedSignals) ? d.detectedSignals : []);
+        if (live) setCriteria((d && (d.criteriaResults || d.criteria_results)) || null);
+        if (live)
+          setAdjust({
+            counter: (d && (d.counterEvidence || d.counter_evidence)) || [],
+            alikes: (d && (d.lookAlikes || d.look_alikes)) || [],
+            before: (d && (d.tierBeforeCounterEvidence || d.tier_before_counter_evidence)) || "",
+            alts: (d && (d.namedAlternatives || d.named_alternatives)) || [],
+          });
       })
       .catch(() => {
+        if (live) setAdjust({ counter: [], alikes: [], before: "", alts: [] });
         if (live) setSignals([]);
+        if (live) setCriteria(null);
       });
     return () => {
       live = false;
     };
-  }, [pid]);
+  }, [pid, asOf]);
   React.useEffect(() => {
     if (rescoring) return undefined;
     let live = true;
@@ -2084,7 +2098,7 @@ export default function Screen() {
       "Consider axSpA. The evidence points both ways. Read the evidence against before deciding.",
     Low: "No flag raised. The absence of a flag is not a negative finding.",
     "Insufficient history":
-      "Too little reachable history to score. This is not a Low result. It means we cannot tell yet.",
+      "Too little reachable history to score. This is not reassurance. It means we cannot tell yet.",
   }[tier];
 
   const pItem = panel ? byId(p, panel.ids[panel.i]) : null;
@@ -2236,7 +2250,8 @@ export default function Screen() {
               style={{ background: brand.primaryColor, padding: 40 }}
             >
               <p className="dx-lab dx-num">
-                Scored as of {fmt(asOf)} · {PACK.name} v{PACK.version} · scored on {fmt(TODAY)}
+                Scored as of {fmt(scoredAsOf || asOf)} · {PACK.name} v{PACK.version} · scored on{" "}
+                {fmt(TODAY)}
               </p>
               <h2 id="h-tier" className="dx-h2" style={{ marginTop: 8 }}>
                 Where this case stands
@@ -2844,6 +2859,101 @@ export default function Screen() {
                     );
                   })}
                 </ul>
+              </Section>
+            </div>
+          )}
+
+          {criteria && (
+            <div className="dx-grid">
+              <Section id="h-crit" title="Referral criteria" span2>
+                <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+                  {[criteria.asasEntry || criteria.asas_entry]
+                    .concat(criteria.asasFlags || criteria.asas_flags || [])
+                    .filter(Boolean)
+                    .map((c) => (
+                      <li key={c.key} data-criterion={c.key} style={{ marginBottom: 12 }}>
+                        <strong>{c.name}</strong>{" "}
+                        <span>
+                          {c.status === "met"
+                            ? "Met"
+                            : c.status === "not_met"
+                              ? "Not met"
+                              : "unknown — data not available"}
+                        </span>
+                        {(c.dates || []).length > 0 && (
+                          <div className="dx-lab">Dates: {c.dates.join(", ")}</div>
+                        )}
+                        {(c.items || []).map((it) => (
+                          <div key={it.sourceType + it.sourceRefId} className="dx-lab">
+                            {it.date ? it.date + " · " : ""}
+                            {it.description}
+                          </div>
+                        ))}
+                      </li>
+                    ))}
+                </ul>
+                {criteria.spartan && (
+                  <div data-spartan="true">
+                    <p>
+                      <strong>SPARTAN points</strong>
+                    </p>
+                    <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+                      {criteria.spartan.items.map((i) => (
+                        <li key={i.key} className="dx-lab">
+                          {i.name}:{" "}
+                          {i.status === "unknown"
+                            ? "unknown — data not available"
+                            : `${i.points} points`}
+                        </li>
+                      ))}
+                    </ul>
+                    <p>Total: {criteria.spartan.total} points</p>
+                    <p>{criteria.spartan.statement}</p>
+                  </div>
+                )}
+              </Section>
+            </div>
+          )}
+
+          {(adjust.counter.length > 0 || adjust.alikes.length > 0) && (
+            <div className="dx-grid">
+              <Section id="h-counter" title="Counter-evidence and alternatives" span2>
+                {adjust.before && <p>Tier before counter-evidence: {adjust.before}</p>}
+                <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+                  {adjust.counter.map((c) => (
+                    <li key={c.id} data-counter-rule={c.id} style={{ marginBottom: 12 }}>
+                      <strong>{c.name}</strong> fired
+                      <div className="dx-lab">
+                        Tier adjustment: {c.tierAdjustment || c.tier_adjustment}
+                      </div>
+                      {(c.evidence || []).map((e, i) => (
+                        <div key={i} className="dx-lab">
+                          Evidence: {e.date ? e.date + " · " : ""}
+                          {e.description || e.code || e.source}
+                        </div>
+                      ))}
+                    </li>
+                  ))}
+                  {adjust.alikes.map((a) => (
+                    <li key={a.id} data-look-alike={a.id} style={{ marginBottom: 12 }}>
+                      <strong>{a.name}</strong>: {a.alternative}
+                      {(a.tierAdjustment || a.tier_adjustment) && (
+                        <div className="dx-lab">
+                          Tier adjustment: {a.tierAdjustment || a.tier_adjustment}
+                        </div>
+                      )}
+                      {(a.evidence || []).map((e, i) => (
+                        <div key={i} className="dx-lab">
+                          Evidence: {e.date ? e.date + " · " : ""}
+                          {e.description || e.code || e.source}
+                        </div>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+                {adjust.alts.map((s) => (
+                  <p key={s}>{s}</p>
+                ))}
               </Section>
             </div>
           )}

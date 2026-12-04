@@ -57,9 +57,49 @@ counter_evidence:
     label: Fibromyalgia diagnosis
     code_set: fibromyalgia
     penalty: 15
+  # A rule with `phrases` fires when a phrase is found in the text of a record. `tier_cap`
+  # keeps the tier from rising above it.
+  - id: postpartum_onset
+    label: Postpartum onset
+    phrases: [postpartum onset]
+    penalty: 5
+  - id: iliac_side_only_sclerosis
+    label: Iliac-side-only sclerosis
+    phrases: [iliac-side-only sclerosis]
+    penalty: 5
+  - id: no_erosions
+    label: No erosions on imaging
+    phrases: [no erosions]
+    penalty: 5
+  - id: normal_crp
+    label: Normal CRP
+    phrases: [normal crp]
+    penalty: 5
+  - id: pain_worse_standing
+    label: Pain worse with standing
+    phrases: [pain worse with standing]
+    penalty: 5
+  - id: normal_labs
+    label: Normal labs
+    phrases: [normal labs]
+    penalty: 10
+  - id: poor_nsaid_response
+    label: Poor NSAID response
+    phrases: [poor nsaid response]
+    penalty: 10
+  - id: widespread_pain
+    label: Widespread non-axial pain
+    phrases: [widespread pain]
+    penalty: 10
+    tier_cap: moderate
 
-# Look-alikes are flagged, not scored.
+# Look-alikes are flagged, not scored; `tier_cap` and `alternative` name the pattern.
 look_alikes:
+  - id: osteitis_condensans_ilii
+    label: Osteitis condensans ilii pattern
+    phrases: [iliac-side-only sclerosis]
+    tier_cap: moderate
+    alternative: pattern consistent with osteitis condensans ilii
   - id: mechanical_back_pain
     label: Mechanical back pain or spinal degeneration
     code_set: mechanical_back_pain
@@ -68,6 +108,24 @@ look_alikes:
 # weighted (100 - model_weight)% plus the model score times 100 weighted model_weight%.
 combination:
   model_weight: 40
+
+# Referral criteria shown next to the score. ASAS entry: back pain for at least min_months,
+# starting before max_onset_age. SPARTAN: points per item and the total that triggers a referral.
+criteria:
+  asas_entry:
+    min_months: 3
+    max_onset_age: 45
+  spartan:
+    threshold: 6
+    points:
+      back_pain: 3
+      hla_b27: 2
+      raised_crp: 1
+      uveitis: 2
+
+# Reachable history shorter than min_months is shown as "Insufficient history", never as Low.
+sufficiency:
+  min_months: 12
 
 workup_text:
   - Order HLA-B27 testing if not already done.

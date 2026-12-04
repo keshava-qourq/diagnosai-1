@@ -1,0 +1,12 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "P-S01", "name": [{"given": ["Tomas"], "family": "Weber"}], "birthDate": "1989-08-08"}},
+    {"resource": {"resourceType": "Condition", "id": "ps01-cond-1", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "M54.5"}], "text": "Back pain"}, "subject": {"reference": "Patient/P-S01"}, "recordedDate": "2023-02-14"}},
+    {"resource": {"resourceType": "Condition", "id": "ps01-cond-2", "code": {"coding": [{"system": "http://hl7.org/fhir/sid/icd-10", "code": "M54.5"}], "text": "Back pain"}, "subject": {"reference": "Patient/P-S01"}, "recordedDate": "2023-05-02"}},
+    {"resource": {"resourceType": "Observation", "id": "ps01-obs-1", "status": "final", "code": {"coding": [{"system": "http://loinc.org", "code": "53943-0"}], "text": "Human leukocyte antigen B27 test"}, "subject": {"reference": "Patient/P-S01"}, "effectiveDateTime": "2023-03-20", "valueString": "Positive"}},
+    {"resource": {"resourceType": "Observation", "id": "ps01-obs-2", "status": "final", "code": {"coding": [{"system": "http://loinc.org", "code": "1988-5"}], "text": "C-reactive protein"}, "subject": {"reference": "Patient/P-S01"}, "effectiveDateTime": "2023-03-20", "valueQuantity": {"value": 12, "unit": "mg/L"}, "referenceRange": [{"text": "below 5 mg/L"}]}},
+    {"resource": {"resourceType": "Procedure", "id": "ps01-proc-1", "status": "completed", "code": {"text": "Eye clinic visit"}, "subject": {"reference": "Patient/P-S01"}, "performedDateTime": "2022-09-09"}}
+  ]
+}

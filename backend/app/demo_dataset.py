@@ -49,6 +49,7 @@ class _Demo:
     records: list[_Record] = field(default_factory=list)
     claims: list[_Claim] = field(default_factory=list)
     answers: list[_Answer] = field(default_factory=list)
+    diagnosis_date: date | None = None
 
 
 def _observation(day: date, text: str, **extra: Any) -> _Record:
@@ -96,7 +97,99 @@ def _p1004() -> list[_Record]:
     return records
 
 
+def _hero_daniel() -> _Demo:
+    """Moderate is first reached on 14 Sep 2020 and High on 3 Mar 2021 (replay history)."""
+    mri = _Record(
+        "DiagnosticReport",
+        date(2021, 3, 3),
+        {
+            "status": "final",
+            "code": {"text": "MRI sacroiliac joints", "coding": [{"code": "72202"}]},
+            "conclusion": "MRI of the sacroiliac joints shows bone marrow edema.",
+        },
+    )
+    return _Demo(
+        "Daniel",
+        date(1985, 4, 12),
+        records=[
+            _condition(date(2019, 11, 20), "Back pain", "M54.5"),
+            # H20.00 is detected as uveitis but is not a code the pack scores.
+            _condition(date(2020, 8, 5), "Uveitis", "H20.00"),
+            _observation(
+                date(2020, 9, 14),
+                "HLA-B27 positive",
+                code={"text": "HLA-B27 positive", "coding": [{"code": "HLA-B27"}]},
+                valueString="Positive",
+            ),
+            mri,
+        ],
+        claims=[_Claim(date(2019, 2, 12), ["99213"], "Dr Hall", "office", ["M54.5"])],
+        answers=[_Answer(date(2022, 1, 14), "night-pain", "Yes")],
+        diagnosis_date=date(2023, 6, 10),
+    )
+
+
+def _hero_grace() -> _Demo:
+    """Moderate is first reached on 2 Oct 2021; High never; no simulated diagnosis date."""
+    return _Demo(
+        "Grace",
+        date(1990, 7, 3),
+        records=[_condition(date(2019, 3, 1), "Back pain", "M54.5")],
+        claims=[_Claim(date(2021, 10, 2), ["92004"], "Dr Moreno", "office", ["H20.0"])],
+    )
+
+
+def _hero_hannah() -> _Demo:
+    """HLA-B27 and SI changes, but a postpartum, iliac-side-only pattern: Moderate at most."""
+    return _Demo(
+        "Hannah",
+        date(1992, 2, 9),
+        records=[
+            _condition(date(2023, 9, 1), "Back pain, postpartum onset", "M54.5"),
+            _condition(date(2023, 9, 2), "Family history of psoriasis"),
+            _condition(date(2023, 10, 5), "Pain worse with standing"),
+            _observation(
+                date(2023, 11, 3),
+                "HLA-B27 positive",
+                code={"text": "HLA-B27 positive", "coding": [{"code": "HLA-B27"}]},
+                valueString="Positive",
+            ),
+            _observation(date(2023, 11, 3), "Normal CRP", valueQuantity={"value": 3}),
+            _Record(
+                "DiagnosticReport",
+                date(2024, 1, 10),
+                {
+                    "status": "final",
+                    "code": {"text": "MRI SI joints: SI changes", "coding": [{"code": "72202"}]},
+                },
+            ),
+            _report(date(2024, 1, 10), "Pelvis imaging: iliac-side-only sclerosis"),
+            _report(date(2024, 1, 10), "Pelvis imaging: no erosions"),
+        ],
+    )
+
+
+def _hero_dana() -> _Demo:
+    """Widespread pain, poor sleep, normal labs, poor NSAID response: Moderate at most."""
+    return _Demo(
+        "Dana",
+        date(1980, 6, 21),
+        records=[
+            _condition(date(2023, 6, 1), "Back pain", "M54.5"),
+            _condition(date(2023, 6, 2), "Widespread pain"),
+            _condition(date(2023, 7, 14), "Poor sleep"),
+            _medication(date(2023, 8, 1), "Naproxen"),
+            _condition(date(2023, 10, 2), "Poor NSAID response"),
+            _observation(date(2023, 11, 3), "Normal labs"),
+        ],
+    )
+
+
 DEMO: dict[str, _Demo] = {
+    "synth-hero-01": _hero_daniel(),
+    "synth-hero-02": _hero_grace(),
+    "synth-hero-03": _hero_hannah(),
+    "synth-hero-06": _hero_dana(),
     "P-1001": _Demo(
         "Jane Doe",
         date(1984, 2, 14),
@@ -189,6 +282,23 @@ def ensure_demo_patient(session: Session, reference: str) -> None:
     if placed is not None:
         return
     now = datetime.now(UTC)
+    if demo.diagnosis_date is not None:
+        session.add(
+            FhirResource(
+                id=str(uuid4()),
+                patient_id=patient.id,
+                resource_type="Patient",
+                resource_fhir_id=f"demo-patient-{reference}",
+                effective_date=None,
+                resource={
+                    "resourceType": "Patient",
+                    "id": f"demo-patient-{reference}",
+                    "simulatedDiagnosisDate": demo.diagnosis_date.isoformat(),
+                },
+                source_file=DEMO_SOURCE,
+                loaded_at=now,
+            )
+        )
     for index, record in enumerate(demo.records):
         fhir_id = f"demo-{record.resource_type.lower()}-{index}"
         raw = {"resourceType": record.resource_type, "id": fhir_id, **record.raw}
