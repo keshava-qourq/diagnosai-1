@@ -3,6 +3,16 @@
 > Maintained by QuorQ AI SDLC. Text between `sdlc:auto` markers is regenerated; anything outside them is yours and is kept.
 
 <!-- sdlc:auto:start releases -->
+## 8679ce7f908d — 2026-12-05
+
+**Commit:** `8679ce7`
+
+**Delivered:**
+- US-016: Open the patient side from an invite link
+- US-017: Read my health story as one organised timeline
+- US-018: Complete the symptom intake in about ten minutes
+- US-042: Configure the optional narrative fluency pass
+
 ## c63303f4060d — 2026-12-05
 
 **Commit:** `c63303f`
