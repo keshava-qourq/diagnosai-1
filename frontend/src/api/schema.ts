@@ -294,6 +294,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patient_id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Decision */
+        post: operations["record_decision_api_patients__patient_id__decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/decisions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Decisions */
+        get: operations["export_decisions_api_decisions_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patient_id}/score": {
         parameters: {
             query?: never;
@@ -325,23 +359,6 @@ export interface paths {
         get: operations["replay_api_patients__patient_id__replay_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/patients/{patient_id}/decisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Record Decision */
-        post: operations["record_decision_api_patients__patient_id__decisions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -394,23 +411,6 @@ export interface paths {
          * @description The packet behind a time-limited link; an unknown or expired token reveals nothing.
          */
         get: operations["open_referral_packet_api_referral_packets__token__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decisions/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Export Decisions */
-        get: operations["export_decisions_api_decisions_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -698,19 +698,31 @@ export interface components {
             elapsedMs: number;
         };
         /**
-         * CaseSummaryPageResponse
-         * @description The one-page case summary: every section a clinician needs for a decision (AC-085 to AC-088).
-         *
-         *     `tier`, `as_of_date`, `pack_name` and `pack_version` form the top card, with at most five
-         *     `top_evidence` items. `evidence_against` lists the counter-evidence rules that fired and
-         *     `evidence_against_statement` says explicitly when none was found. `conflicting_labels`
-         *     names labels that disagree. `criteria` holds ASAS and SPARTAN, each met, not met or
-         *     unknown. `named_alternatives` are worded as considerations. `workup` is suggested
-         *     reasoning, never an order, and `workup_reasoning` explains it; `what_we_need` lists the
-         *     missing inputs when the tier is Insufficient history. `statement` words the result as a
-         *     consideration, never a diagnosis. `label` is the synthetic-data label.
+         * CardEvidenceItem
+         * @description A top evidence item with the code(s) of the pack code set it matched, when it has any.
          */
-        CaseSummaryPageResponse: {
+        CardEvidenceItem: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Date */
+            date?: string | null;
+            /** Sourcetag */
+            sourceTag: string;
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+            /** Code */
+            code?: string | null;
+        };
+        /**
+         * CaseSummaryCard
+         * @description The summary page with the final score and the rules score the tier was read from.
+         */
+        CaseSummaryCard: {
             /** Label */
             label: string;
             /** Patientid */
@@ -731,7 +743,7 @@ export interface components {
              * Topevidence
              * @default []
              */
-            topEvidence: components["schemas"]["TopEvidenceItem"][];
+            topEvidence: components["schemas"]["CardEvidenceItem"][];
             /**
              * Evidenceagainst
              * @default []
@@ -744,12 +756,32 @@ export interface components {
              * @default []
              */
             conflictingLabels: string[];
+            /**
+             * Evidenceagainstitems
+             * @default []
+             */
+            evidenceAgainstItems: components["schemas"]["EvidenceAgainstItem"][];
+            /**
+             * Conflictinglabelitems
+             * @default []
+             */
+            conflictingLabelItems: components["schemas"]["ConflictingLabelItem"][];
+            /**
+             * Plainstatements
+             * @default []
+             */
+            plainStatements: string[];
             criteria?: components["schemas"]["CriteriaResults"] | null;
             /**
              * Namedalternatives
              * @default []
              */
             namedAlternatives: string[];
+            /**
+             * Alternatives
+             * @default []
+             */
+            alternatives: components["schemas"]["NamedAlternative"][];
             /**
              * Lookalikes
              * @default []
@@ -763,10 +795,29 @@ export interface components {
             /** Workupreasoning */
             workupReasoning?: string | null;
             /**
+             * Workupitems
+             * @default []
+             */
+            workupItems: components["schemas"]["WorkupItem"][];
+            /**
              * Whatweneed
              * @default []
              */
             whatWeNeed: string[];
+            /**
+             * Imagingfindings
+             * @default []
+             */
+            imagingFindings: components["schemas"]["ImagingFindingItem"][];
+            /** Score */
+            score?: number | null;
+            /** Rulesscore */
+            rulesScore?: number | null;
+            /**
+             * Priordecisions
+             * @default []
+             */
+            priorDecisions: components["schemas"]["DecisionRead"][];
         };
         /**
          * CaseSummaryResponse
@@ -872,6 +923,25 @@ export interface components {
             changed: boolean;
         };
         /**
+         * ConflictingLabelItem
+         * @description An existing label in the record that conflicts with the flag, with its date and source (AC-090).
+         */
+        ConflictingLabelItem: {
+            /** Label */
+            label: string;
+            /** Date */
+            date?: string | null;
+            /** Sourcetype */
+            sourceType?: string | null;
+            /** Sourcerefid */
+            sourceRefId?: string | null;
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+        };
+        /**
          * CounterEvidenceRule
          * @description A counter-evidence rule from the condition pack that fired for this patient.
          *
@@ -935,6 +1005,8 @@ export interface components {
             status: string;
             /** Reason */
             reason?: string | null;
+            /** Resolution */
+            resolution?: string | null;
             /**
              * Dates
              * @default []
@@ -960,10 +1032,91 @@ export interface components {
             /** Role */
             role: string;
         };
+        /**
+         * DecisionCreateRequest
+         * @description The clinician's decision and free-text reason.
+         *
+         *     A reason is required for `disagree` and `need_more_info`; a blank reason does not count.
+         */
+        DecisionCreateRequest: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "agree" | "disagree" | "need_more_info";
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * DecisionExportEntry
+         * @description One decision of the feedback export, with its patient, tier and pack version (AC-110).
+         */
+        DecisionExportEntry: {
+            /** Id */
+            id: string;
+            /** Patientid */
+            patientId: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "agree" | "disagree" | "need_more_info";
+            /** Reason */
+            reason?: string | null;
+            /** Authorid */
+            authorId: string;
+            /** Recordedat */
+            recordedAt: string;
+            /** Tiershown */
+            tierShown: string;
+            /** Packversion */
+            packVersion: string;
+        };
+        /**
+         * DecisionExportResponse
+         * @description Every recorded decision, oldest first, for engine tuning.
+         */
+        DecisionExportResponse: {
+            /** Exportedat */
+            exportedAt: string;
+            /** Count */
+            count: number;
+            /** Decisions */
+            decisions: components["schemas"]["DecisionExportEntry"][];
+        };
+        /**
+         * DecisionRead
+         * @description One recorded decision with its author, time, tier shown and pack version (AC-107, AC-109).
+         */
+        DecisionRead: {
+            /** Id */
+            id: string;
+            /** Patientid */
+            patientId: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "agree" | "disagree" | "need_more_info";
+            /** Reason */
+            reason?: string | null;
+            /** Authorid */
+            authorId: string;
+            /** Authoremail */
+            authorEmail: string;
+            /** Recordedat */
+            recordedAt: string;
+            /** Tiershown */
+            tierShown: string;
+            /** Packversion */
+            packVersion: string;
+        };
         /** DecisionRequest */
         DecisionRequest: {
             /** Decision */
             decision: string;
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * DetectedSignal
@@ -1021,6 +1174,34 @@ export interface components {
             threshold: number;
         };
         /**
+         * EvidenceAgainstItem
+         * @description One item of evidence against the flag, with its date and the source that opens it.
+         *
+         *     `source_type` and `source_ref_id` are what GET /api/sources/{source_type}/{source_ref_id}
+         *     resolves: a record, claim line, intake answer or quoted report sentence (AC-091, AC-092).
+         */
+        EvidenceAgainstItem: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Statement */
+            statement?: string | null;
+            /** Date */
+            date?: string | null;
+            /** Sourcetag */
+            sourceTag?: string | null;
+            /** Sourcetype */
+            sourceType?: string | null;
+            /** Sourcerefid */
+            sourceRefId?: string | null;
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+        };
+        /**
          * EvidenceMatch
          * @description One record, claim line or intake answer that triggered a rule.
          *
@@ -1055,6 +1236,29 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * ImagingFindingItem
+         * @description A configured phrase found in a radiology report: its verbatim sentence, date, modality.
+         */
+        ImagingFindingItem: {
+            /** Sentence */
+            sentence: string;
+            /** Date */
+            date?: string | null;
+            /** Modality */
+            modality: string;
+            /** Phrase */
+            phrase: string;
+            /** Sourcetype */
+            sourceType: string;
+            /** Sourcerefid */
+            sourceRefId: string;
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
         };
         /**
          * IngestRunRead
@@ -1229,6 +1433,35 @@ export interface components {
             modelVersion?: string | null;
             /** Datasetversion */
             datasetVersion?: string | null;
+        };
+        /**
+         * NamedAlternative
+         * @description A look-alike pattern to consider, from the pack's configured look-alikes only (AC-096 to AC-098).
+         *
+         *     `name` is the pattern as worded, for example "pattern consistent with osteitis condensans
+         *     ilii". `supporting_items` are the evidence behind it, `suggested_next_step` is the review
+         *     suggested (never an order or treatment change) and `statement` says it is a pattern to
+         *     consider and not a diagnosis.
+         */
+        NamedAlternative: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Supportingitems
+             * @default []
+             */
+            supportingItems: components["schemas"]["EvidenceMatch"][];
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+            /** Suggestednextstep */
+            suggestedNextStep?: string | null;
+            /** Statement */
+            statement: string;
         };
         /** OutcomeRequest */
         OutcomeRequest: {
@@ -1535,6 +1768,9 @@ export interface components {
         /**
          * SpartanItemPoints
          * @description The points one SPARTAN item contributes, with the points it can give when present.
+         *
+         *     `resolution` names what would resolve an unknown item, for example "HLA-B27 never ordered".
+         *     `items` and `source_links` are the evidence behind a met or not met item.
          */
         SpartanItemPoints: {
             /** Key */
@@ -1549,6 +1785,18 @@ export interface components {
             status: string;
             /** Reason */
             reason?: string | null;
+            /** Resolution */
+            resolution?: string | null;
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["SignalItem"][];
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
         };
         /**
          * SpartanResult
@@ -1567,28 +1815,6 @@ export interface components {
             thresholdReached?: boolean | null;
             /** Statement */
             statement: string;
-        };
-        /**
-         * TopEvidenceItem
-         * @description One top evidence item of the case summary card, with its date and source tag.
-         *
-         *     `source_tag` is "Record", "Insurance claim" or "You told us"; `source_links` resolve
-         *     to the underlying sources.
-         */
-        TopEvidenceItem: {
-            /** Key */
-            key: string;
-            /** Name */
-            name: string;
-            /** Date */
-            date?: string | null;
-            /** Sourcetag */
-            sourceTag: string;
-            /**
-             * Sourcelinks
-             * @default []
-             */
-            sourceLinks: components["schemas"]["SourceLink"][];
         };
         /**
          * UnconnectedFact
@@ -1672,6 +1898,32 @@ export interface components {
             intakeComplete: boolean;
             /** Lastscoreddate */
             lastScoredDate?: string | null;
+        };
+        /**
+         * WorkupItem
+         * @description One suggested test or referral with its one-line reason, or a test already done.
+         *
+         *     `status` is "suggested" or "done". `reason` ties the item to the patient's own evidence
+         *     or to the criterion it would resolve. A done item carries `done_date` and `done_result`
+         *     and is not suggested again. A suggestion only: nothing here orders, prescribes,
+         *     schedules or bills (AC-099 to AC-101).
+         */
+        WorkupItem: {
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Reason */
+            reason: string;
+            /** Donedate */
+            doneDate?: string | null;
+            /** Doneresult */
+            doneResult?: string | null;
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
         };
     };
     responses: never;
@@ -2217,6 +2469,63 @@ export interface operations {
             };
         };
     };
+    record_decision_api_patients__patient_id__decisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_decisions_api_decisions_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
     score_api_patients__patient_id__score_post: {
         parameters: {
             query?: never;
@@ -2311,43 +2620,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    record_decision_api_patients__patient_id__decisions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                patient_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DecisionRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
             };
             /** @description Validation Error */
             422: {
@@ -2457,26 +2729,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    export_decisions_api_decisions_export_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
                 };
             };
         };

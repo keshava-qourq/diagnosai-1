@@ -155,6 +155,51 @@ describe("CaseSummary referral criteria", () => {
   });
 });
 
+describe("CaseSummary unknown criteria", () => {
+  it("[AC-093] [AC-094] [AC-095] names what resolves unknown items and states the threshold", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: {
+        detectedSignals: [],
+        criteriaResults: {
+          asasEntry: { key: "entry", name: "zzEntry", status: "met" },
+          asasFlags: [
+            {
+              key: "hla",
+              name: "zzHLA",
+              status: "unknown",
+              resolution: "HLA-B27 never ordered",
+            },
+          ],
+          spartan: {
+            items: [
+              {
+                key: "m",
+                name: "zzMorning",
+                points: 0,
+                configuredPoints: 1,
+                status: "unknown",
+                resolution: "morning stiffness duration not asked",
+              },
+            ],
+            total: 0,
+            threshold: 4,
+            statement: "zzStatement",
+          },
+        },
+      },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("To resolve: HLA-B27 never ordered")).toBeTruthy();
+    expect(screen.getByText("To resolve: morning stiffness duration not asked")).toBeTruthy();
+    expect(screen.getByText("Configured referral threshold: 4 points.")).toBeTruthy();
+  });
+});
+
 describe("CaseSummary counter-evidence", () => {
   it("[AC-050] [AC-051] [AC-052] shows fired rule, evidence, adjustment and alternative", async () => {
     vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
@@ -252,6 +297,70 @@ describe("CaseSummary imaging findings", () => {
     fireEvent.click(btns[0]);
     expect(await screen.findByText("Report text")).toBeTruthy();
     expect(document.querySelector("mark.dx-mark")).toBeTruthy();
+  });
+});
+
+describe("CaseSummary drill-down panel", () => {
+  const openItem = async () => {
+    vi.spyOn(api, "GET").mockImplementation(((path: string) =>
+      Promise.resolve(
+        path.startsWith("/api/sources")
+          ? {
+              data: {
+                source_type: "record",
+                source_ref_id: "r9",
+                date: "2022-01-02",
+                source_tag: "zzTagRecord",
+                raw_values: { code: "zzCode" },
+                text: "Intro. Edema seen.",
+                quote_offsets: [{ start: 7, end: 18 }],
+              },
+            }
+          : { data: null },
+      )) as never);
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: {
+        detectedSignals: [
+          {
+            key: "crp",
+            name: "zzCRP signal",
+            category: "Laboratory",
+            tag: "Record",
+            items: [
+              {
+                sourceType: "record",
+                sourceRefId: "r9",
+                date: "2022-01-02",
+                description: "zzItem",
+              },
+            ],
+            sourceLinks: [],
+          },
+        ],
+      },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByText("zzItem"));
+  };
+
+  it("[AC-103] [AC-104] opens date, tag, raw values and highlighted quote in one click", async () => {
+    await openItem();
+    expect(await screen.findByText("zzTagRecord")).toBeTruthy();
+    expect(screen.getAllByText("2022-01-02").length).toBeGreaterThan(0);
+    expect(screen.getByText("zzCode")).toBeTruthy();
+    expect(document.querySelector("mark.dx-mark")?.textContent).toBe("Edema seen.");
+  });
+
+  it("[AC-105] closes the panel and keeps the scroll position", async () => {
+    const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    await openItem();
+    fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+    expect(screen.queryByText("zzTagRecord")).toBeNull();
+    expect(scroll).toHaveBeenCalledWith(0, window.scrollY);
   });
 });
 
@@ -427,5 +536,214 @@ describe("CaseSummary timeline", () => {
     );
     await screen.findByText("Intake answer zzintake");
     expect(screen.getByRole("status").textContent).toContain("3 hidden by");
+  });
+});
+
+describe("CaseSummary named alternatives from the API", () => {
+  it("[AC-096] [AC-097] [AC-098] shows the alternative as a pattern, with support and next step", async () => {
+    vi.spyOn(api, "GET").mockImplementation(((path: string) =>
+      Promise.resolve({
+        data:
+          path === "/api/patients/{patient_id}/case-summary"
+            ? {
+                label: "Synthetic data",
+                patient_id: "synth-hero-03",
+                alternatives: [
+                  {
+                    id: "oci",
+                    name: "pattern consistent with osteitis condensans ilii",
+                    statement: "zzA pattern to consider, not a diagnosis",
+                    supporting_items: [
+                      {
+                        description: "zzSclerosis on MRI",
+                        date: "2022-01-02",
+                        source_type: "finding",
+                        source_ref_id: "f1",
+                      },
+                    ],
+                    suggested_next_step: "zzRheumatology review of imaging, no treatment change",
+                  },
+                ],
+              }
+            : null,
+      })) as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByText("pattern consistent with osteitis condensans ilii"),
+    ).toBeTruthy();
+    expect(screen.getByText("zzA pattern to consider, not a diagnosis")).toBeTruthy();
+    expect(screen.getByText("zzSclerosis on MRI").closest("a")?.getAttribute("href")).toBe(
+      "/api/sources/finding/f1",
+    );
+    expect(screen.getByText(/zzRheumatology review of imaging/)).toBeTruthy();
+  });
+});
+
+describe("CaseSummary workup from the API", () => {
+  const open = (data: object) => {
+    vi.spyOn(api, "GET").mockImplementation(((path: string) =>
+      Promise.resolve({
+        data: path === "/api/patients/{patient_id}/case-summary" ? data : null,
+      })) as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+  };
+
+  it("[AC-099] [AC-100] [AC-101] shows reasons, done items with date and result, no order controls", async () => {
+    open({
+      label: "Synthetic data",
+      patient_id: "synth-hero-01",
+      workup_items: [
+        { name: "zzHLA-B27", status: "suggested", reason: "zzNever tested" },
+        {
+          name: "zzCRP",
+          status: "done",
+          reason: "zzr",
+          done_date: "2022-01-02",
+          done_result: "zz14 mg/L",
+        },
+      ],
+    });
+    expect(await screen.findByText("zzNever tested")).toBeTruthy();
+    expect(screen.getByText(/2022-01-02 · zz14 mg\/L/)).toBeTruthy();
+    expect(screen.getAllByText("Already done").length).toBeGreaterThan(0);
+    const names = screen.getAllByRole("button").map((b) => b.textContent || "");
+    expect(names.some((n) => /^(order|prescribe|schedule|bill)/i.test(n.trim()))).toBe(false);
+  });
+
+  it("[AC-102] shows the what-we-need list for Insufficient history", async () => {
+    open({ label: "Synthetic data", patient_id: "synth-hero-05", what_we_need: ["zzNeed a CRP"] });
+    fireEvent.change(await screen.findByLabelText("Case"), { target: { value: "synth-hero-05" } });
+    expect(await screen.findByText("zzNeed a CRP")).toBeTruthy();
+  });
+});
+
+describe("CaseSummary evidence against from the API", () => {
+  const summary = (extra: object) => ({
+    label: "Synthetic data",
+    patient_id: "synth-hero-01",
+    evidence_against_statement: "zzNo counter-evidence was found",
+    evidence_against_items: [],
+    conflicting_label_items: [],
+    plain_statements: [],
+    ...extra,
+  });
+  const open = (data: object) => {
+    vi.spyOn(api, "GET").mockImplementation(((path: string) =>
+      Promise.resolve({
+        data: path === "/api/patients/{patient_id}/case-summary" ? data : null,
+      })) as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+  };
+
+  it("[AC-089] states explicitly that no counter-evidence was found", async () => {
+    open(summary({}));
+    expect(await screen.findByText("zzNo counter-evidence was found")).toBeTruthy();
+    expect(screen.getByText("Evidence against")).toBeTruthy();
+  });
+
+  it("[AC-090] lists conflicting labels with dates and the plain statements", async () => {
+    open(
+      summary({
+        conflicting_label_items: [
+          {
+            label: "zzFibromyalgia",
+            date: "2021-04-05",
+            source_type: "record",
+            source_ref_id: "r1",
+          },
+        ],
+        plain_statements: ["zzA negative HLA-B27 does not rule out axSpA"],
+      }),
+    );
+    expect(await screen.findByText("zzFibromyalgia")).toBeTruthy();
+    expect(screen.getByText("2021-04-05")).toBeTruthy();
+    expect(screen.getByText("zzA negative HLA-B27 does not rule out axSpA")).toBeTruthy();
+  });
+
+  it("[AC-091] [AC-092] lists each evidence-against item linked to its source", async () => {
+    open(
+      summary({
+        evidence_against_items: [
+          {
+            key: "k",
+            name: "zzNormal CRP",
+            date: "2022-01-02",
+            source_type: "claim",
+            source_ref_id: "c5",
+          },
+          { key: "k2", name: "zzNo erosions", source_type: "finding", source_ref_id: "f2" },
+        ],
+      }),
+    );
+    const a = await screen.findByText("zzNormal CRP");
+    expect(a.closest("a")?.getAttribute("href")).toBe("/api/sources/claim/c5");
+    expect(screen.getByText("zzNo erosions").closest("a")?.getAttribute("href")).toBe(
+      "/api/sources/finding/f2",
+    );
+  });
+});
+
+describe("CaseSummary decision form", () => {
+  const openForm = () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: null } as never);
+    const post = vi.spyOn(api, "POST").mockImplementation(((path: string) =>
+      Promise.resolve(
+        path.endsWith("/decisions")
+          ? {
+              data: {
+                id: "d1",
+                decision: "disagree",
+                authorEmail: "zzdoc@example.test",
+                recordedAt: "2026-12-01T10:00:00Z",
+                tierShown: "High",
+                packVersion: "1.0.0",
+              },
+            }
+          : { data: { detectedSignals: [] } },
+      )) as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    return post;
+  };
+
+  it("[AC-108] blocks save without a reason and marks the reason as required", async () => {
+    const post = openForm();
+    fireEvent.click(await screen.findByLabelText("Disagree"));
+    fireEvent.click(screen.getByRole("button", { name: "Save decision" }));
+    expect(await screen.findByText(/A reason is required/)).toBeTruthy();
+    expect(screen.getByLabelText(/Reason/).getAttribute("aria-required")).toBe("true");
+    expect(post.mock.calls.some((c) => String(c[0]).endsWith("/decisions"))).toBe(false);
+  });
+
+  it("[AC-107] [AC-109] saves a decision with its reason and adds it to the history", async () => {
+    const post = openForm();
+    fireEvent.click(await screen.findByLabelText("Need more info"));
+    fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: "zzNeed an MRI" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save decision" }));
+    expect(await screen.findByText(/Decision saved: Need more info/)).toBeTruthy();
+    const call = post.mock.calls.find((c) => String(c[0]).endsWith("/decisions"));
+    expect((call?.[1] as { body: unknown }).body).toEqual({
+      decision: "need_more_info",
+      reason: "zzNeed an MRI",
+    });
+    expect(screen.getByText("zzNeed an MRI")).toBeTruthy();
   });
 });

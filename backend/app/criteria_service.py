@@ -82,8 +82,47 @@ def _result(
     )
 
 
+RESOLUTIONS = {
+    "asas-entry": "Back pain history with dates and the date of birth not on file",
+    "hla-b27": "HLA-B27 never ordered",
+    "raised-crp": "CRP never measured",
+    "sacroiliac-imaging": "Sacroiliac imaging never done",
+    "uveitis": "No eye care or uveitis history on file; ask about eye inflammation",
+    "morning-stiffness": "Morning stiffness duration not asked",
+    "back_pain": "Back pain history with dates and the date of birth not on file",
+    "hla_b27": "HLA-B27 never ordered",
+    "raised_crp": "CRP never measured",
+}
+_STIFFNESS_MINUTES = 30
+
+
+def _resolution(key: str) -> str:
+    return RESOLUTIONS.get(key, "Collect the missing data")
+
+
 def _unknown(key: str, name: str) -> CriterionResult:
-    return CriterionResult(key=key, name=name, status=UNKNOWN, reason=NO_DATA)
+    return CriterionResult(
+        key=key, name=name, status=UNKNOWN, reason=NO_DATA, resolution=_resolution(key)
+    )
+
+
+def stiffness_flag(evidence: Evidence) -> CriterionResult:
+    """Morning stiffness of 30 minutes or more, from the patient's own intake answer."""
+    key, name = "morning-stiffness", "Morning stiffness of 30+ minutes"
+    answers = [a for a in evidence.answers if a.question_id == "morning-stiffness"]
+    if not answers:
+        return _unknown(key, name)
+    latest = answers[-1]
+    text = (latest.answer or "").lower()
+    found = _NUMBER.findall(text)
+    if not found:
+        return _unknown(key, name)
+    minutes = float(found[0]) * (60 if "hour" in text or "hr" in text else 1)
+    if minutes >= _STIFFNESS_MINUTES:
+        reason = f"Patient reported morning stiffness of {latest.answer}"
+        return _result(key, name, MET, reason, [latest])
+    reason = f"Patient reported morning stiffness of only {latest.answer}"
+    return _result(key, name, NOT_MET, reason, [latest])
 
 
 def _all(evidence: Evidence) -> list[Item]:
@@ -253,6 +292,7 @@ def spartan(evidence: Evidence, pack: Pack, flags: dict[str, CriterionResult]) -
         "raised_crp": flags["raised-crp"].status,
         "uveitis": flags["uveitis"].status,
     }
+    flag_keys = {"hla_b27": "hla-b27", "raised_crp": "raised-crp", "uveitis": "uveitis"}
     ref = evidence.as_of
     patient_age = _age_on(evidence.birth_date, ref) if evidence.birth_date and ref else None
     if patient_age is None and evidence.birth_date:
@@ -266,7 +306,16 @@ def spartan(evidence: Evidence, pack: Pack, flags: dict[str, CriterionResult]) -
         status = statuses[key]
         earned = configured if applies and status == MET else 0
         total += earned
-        reason = NO_DATA if status == UNKNOWN else None
+        source = flags.get(flag_keys.get(key, ""))
+        if status == UNKNOWN:
+            reason: str | None = NO_DATA
+        elif source is not None:
+            reason = source.reason
+        else:
+            reason = f"Back pain began at age {age}" if age is not None else None
+        links = source.source_links if source is not None else []
+        if source is None and status != UNKNOWN:
+            links = _links(back_items)
         items.append(
             SpartanItemPoints(
                 key=key,
@@ -275,6 +324,8 @@ def spartan(evidence: Evidence, pack: Pack, flags: dict[str, CriterionResult]) -
                 configured_points=configured,
                 status=status,
                 reason=reason,
+                resolution=_resolution(key) if status == UNKNOWN else None,
+                source_links=links,
             )
         )
     if not applies:
@@ -349,8 +400,10 @@ def evaluate_criteria(evidence: Evidence, pack: Pack) -> CriteriaResults:
         "sacroiliac-imaging": imaging_flag(evidence, pack),
         "uveitis": uveitis_flag(evidence, pack),
     }
+    spartan_result = spartan(evidence, pack, flags)
+    flags["morning-stiffness"] = stiffness_flag(evidence)
     return CriteriaResults(
         asas_entry=entry,
         asas_flags=list(flags.values()),
-        spartan=spartan(evidence, pack, flags),
+        spartan=spartan_result,
     )

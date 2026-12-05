@@ -85,6 +85,48 @@ def test_ac011_intake_resolves_with_question_and_answer(db_session: Session) -> 
     assert d.question is not None and "night" in d.question
 
 
+def test_ac104_finding_returns_report_text_and_quote_offsets(db_session: Session) -> None:
+    from app.models import ImagingFinding
+
+    p = _patient(db_session)
+    sentence = "Sclerosis is seen on the iliac side only."
+    text = f"Intro. {sentence} End."
+    r = FhirResource(
+        id=str(uuid4()),
+        patient_id=p.id,
+        resource_type="DiagnosticReport",
+        resource_fhir_id="d2",
+        effective_date=date(2023, 6, 9),
+        resource={"conclusion": text},
+        source_file="f",
+        loaded_at=_NOW,
+    )
+    db_session.add(r)
+    db_session.flush()
+    start = text.index(sentence)
+    f = ImagingFinding(
+        id=str(uuid4()),
+        patient_id=p.id,
+        report_id=r.id,
+        phrase="iliac side only",
+        sentence=sentence,
+        start_offset=start,
+        end_offset=start + len(sentence),
+        report_date=date(2023, 6, 9),
+        modality="MRI",
+    )
+    db_session.add(f)
+    db_session.flush()
+
+    d = resolve_source(db_session, "finding", f.id)
+
+    assert d is not None
+    assert d.date == "2023-06-09"
+    assert d.text is not None
+    o = d.quote_offsets[0]
+    assert d.text[o.start : o.end] == sentence
+
+
 def test_ac009_unknown_reference_is_none(db_session: Session) -> None:
     assert resolve_source(db_session, "record", "nope") is None
 

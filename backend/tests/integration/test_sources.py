@@ -84,8 +84,10 @@ def _signed_in(client: TestClient, db_session: Session, role: str) -> dict[str, 
     return {"Authorization": f"Bearer {tok}"}
 
 
-def _run_to_finish(c: TestClient, headers: dict[str, str]) -> dict[str, Any]:
-    r = c.post("/api/evaluation/runs", headers=headers, json={"threshold": THRESHOLD})
+def _run_to_finish(
+    c: TestClient, headers: dict[str, str], threshold: float = THRESHOLD
+) -> dict[str, Any]:
+    r = c.post("/api/evaluation/runs", headers=headers, json={"threshold": threshold})
     assert r.status_code in (200, 201, 202), r.text
     started = r.json()
     run_id = started.get("runId") or started.get("id")
@@ -287,3 +289,164 @@ def test_tc123_unknown_evaluation_run_is_not_found(client: TestClient, db_sessio
     r = client.get("/api/evaluation/runs/RUN-NOT-REAL-777", headers=headers)
     assert r.status_code == 404, r.text
     assert "ompleteness" not in r.text
+
+
+MARCUS = "synth-hero-01"
+MAYA = "synth-hero-04"
+HANNAH = "synth-hero-03"
+MARCUS_AS_OF = "2022-06-14"
+
+
+def _score_at(c: TestClient, headers: dict[str, str], patient: str, as_of: str) -> None:
+    r = c.post(
+        f"/api/patients/{patient}/score",
+        headers=headers,
+        json={"asOf": as_of, "asOfDate": as_of},
+    )
+    assert r.status_code in (200, 201), r.text
+
+
+def _summary_h(c: TestClient, headers: dict[str, str], patient: str) -> Any:
+    r = c.get(f"/api/patients/{patient}/case-summary", headers=headers)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _item_ref(summary: Any, word: str) -> dict[str, Any]:
+    for item in _evidence(summary):
+        if word in str(item).lower():
+            refs = _refs(item)
+            assert refs, item
+            return refs[0]
+    raise AssertionError(f"no evidence item mentioning {word!r}")
+
+
+def _get(c: TestClient, headers: dict[str, str], ref: dict[str, Any]) -> Any:
+    r = c.get(f"/api/sources/{ref['sourceType']}/{ref['sourceRefId']}", headers=headers)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["date"]
+    assert body["sourceTag"]
+    return body
+
+
+def test_tc322_evidence_item_resolves_to_its_fhir_record(
+    client: TestClient, db_session: Session
+) -> None:
+    headers = _signed_in(client, db_session, "clinician")
+    _score_at(client, headers, MARCUS, MARCUS_AS_OF)
+    ref = _item_ref(_summary_h(client, headers, MARCUS), "hla-b27")
+    assert ref["sourceType"] == "record"
+    body = _get(client, headers, ref)
+    assert body["rawValues"]
+
+
+def test_tc323_claim_line_and_intake_evidence_resolve(
+    client: TestClient, db_session: Session
+) -> None:
+    headers = _signed_in(client, db_session, "clinician")
+    _score_at(client, headers, MARCUS, MARCUS_AS_OF)
+    ref = _item_ref(_summary_h(client, headers, MARCUS), "nsaid")
+    assert ref["sourceType"] == "claim"
+    body = _get(client, headers, ref)
+    assert body["rawValues"]
+
+    _score_at(client, headers, MAYA, "2025-03-01")
+    ref = _item_ref(_summary_h(client, headers, MAYA), "stiff")
+    assert ref["sourceType"] == "intake"
+    body = _get(client, headers, ref)
+    assert body["question"]
+    assert "60" in str(body["answer"])
+
+
+def test_tc324_lookup_refused_without_sign_in_and_unknown_reference_not_found(
+    client: TestClient, db_session: Session
+) -> None:
+    headers = _signed_in(client, db_session, "clinician")
+    _score_at(client, headers, MARCUS, MARCUS_AS_OF)
+    ref = _item_ref(_summary_h(client, headers, MARCUS), "hla-b27")
+    anon = client.get(f"/api/sources/{ref['sourceType']}/{ref['sourceRefId']}")
+    assert anon.status_code in REFUSED, anon.text
+    assert "rawValues" not in anon.text
+    assert "sourceTag" not in anon.text
+
+    r = client.get("/api/sources/record/does-not-exist-999", headers=headers)
+    assert r.status_code == 404, r.text
+    assert "rawValues" not in r.text
+    assert "sourceTag" not in r.text
+
+
+def test_tc327_imaging_finding_returns_report_text_and_quote_position(
+    client: TestClient, db_session: Session
+) -> None:
+    headers = _signed_in(client, db_session, "clinician")
+    _score_at(client, headers, HANNAH, "2025-06-30")
+    summary = _summary_h(client, headers, HANNAH)
+    sentence = "Sclerosis is seen on the iliac side only, with no erosions."
+    found = None
+    for node in _walk(summary):
+        if isinstance(node, dict) and "sourceType" in node and "sourceRefId" in node:
+            r = client.get(
+                f"/api/sources/{node['sourceType']}/{node['sourceRefId']}",
+                headers=headers,
+            )
+            if r.status_code == 200 and r.json().get("quoteOffsets"):
+                body = r.json()
+                off = body["quoteOffsets"][0]
+                if body["text"][off["start"] : off["end"]] == sentence:
+                    found = body
+                    break
+    assert found is not None, "no imaging finding resolves to the quoted sentence"
+    assert sentence in found["text"]
+    assert str(found["date"])[:10] == "2023-06-09"
+    assert found["sourceTag"]
+
+
+def test_tc329_opening_a_source_does_not_change_the_case_summary(
+    client: TestClient, db_session: Session
+) -> None:
+    headers = _signed_in(client, db_session, "clinician")
+    _score_at(client, headers, MARCUS, MARCUS_AS_OF)
+    first = _summary_h(client, headers, MARCUS)
+    _get(client, headers, _item_ref(first, "hla-b27"))
+    second = _summary_h(client, headers, MARCUS)
+    assert second == first
+
+
+def test_tc331_every_top_evidence_item_for_marcus_resolves(
+    client: TestClient, db_session: Session
+) -> None:
+    headers = _signed_in(client, db_session, "clinician")
+    _score_at(client, headers, MARCUS, MARCUS_AS_OF)
+    items = _evidence(_summary_h(client, headers, MARCUS))
+    assert len(items) == 5, items
+    expected = (
+        ("back pain", "claim"),
+        ("nsaid", "claim"),
+        ("hla-b27", "record"),
+        ("uveitis", "record"),
+        ("crp", "record"),
+    )
+    for item, (word, kind) in zip(items, expected, strict=True):
+        assert word in str(item).lower(), (word, item)
+        refs = _refs(item)
+        assert refs, item
+        assert refs[0]["sourceType"] == kind, refs[0]
+        body = _get(client, headers, refs[0])
+        assert body["rawValues"]
+
+
+def test_tc332_cohort_evidence_link_completeness_is_100_percent(
+    client: TestClient, db_session: Session
+) -> None:
+    headers = _signed_in(client, db_session, "clinician")
+    body = _run_to_finish(client, headers, 0.5)
+    completeness = _find_key(body, "completeness")
+    if isinstance(completeness, dict):
+        value = _find_key(completeness, "percent")
+        failing = _find_key(completeness, "fail")
+    else:
+        value = completeness
+        failing = _find_key(body, "fail")
+    assert _as_percent(value) == 100.0
+    assert failing == []

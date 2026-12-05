@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.demo_dataset import DEMO_SOURCE, ensure_demo_patient
-from app.models import CriteriaResultRow, FhirResource, IntakeAnswer, Patient
+from app.models import ClaimLine, CriteriaResultRow, FhirResource, IntakeAnswer, Patient
 
 # The demonstration patients of the demo dataset that the worklist lists.
 WORKLIST_DEMO_PATIENTS = ("synth-hero-01", "synth-hero-02", "synth-hero-03", "synth-hero-06")
@@ -250,8 +250,13 @@ def _build() -> dict[str, _Seed]:
             ),
             _mri(date(2024, 3, 20)),
         ),
-        _answers(date(2024, 4, 2), "Yes", *_INTAKE_IDS[:5]),
+        (
+            ("morning-stiffness", "60 minutes", date(2024, 3, 30)),
+            *_answers(date(2024, 4, 2), "Yes", *_INTAKE_IDS[1:5]),
+        ),
     )
+    # Omar was flagged Moderate; none of the pack's counter-evidence rules fires for him.
+    seeds["synth-test-01"] = _Seed("Omar Haddad", born, _profile("moderate"))
     seeds["synth-hero-05"] = _Seed(
         "Luis Ortega",
         date(1990, 3, 15),
@@ -378,6 +383,22 @@ def ensure_supplement(session: Session, reference: str) -> None:
                 resource_fhir_id=fhir_id,
                 effective_date=day,
                 resource={"resourceType": rec.kind, "id": fhir_id, **rec.raw},
+                source_file=DEMO_SOURCE,
+                loaded_at=now,
+            )
+        )
+    # The pharmacy claim lines for the same fills, a little before each record of them.
+    for index, day in enumerate((date(2019, 11, 26), date(2020, 1, 14), date(2020, 3, 24))):
+        session.add(
+            ClaimLine(
+                id=str(uuid4()),
+                patient_id=patient.id,
+                claim_id=f"{SUPPLEMENT_ID}-claim-{index}",
+                service_date=day,
+                diagnosis_codes=[],
+                procedure_codes=["naproxen 500 mg"],
+                place_of_service="pharmacy",
+                provider="Corner Pharmacy",
                 source_file=DEMO_SOURCE,
                 loaded_at=now,
             )

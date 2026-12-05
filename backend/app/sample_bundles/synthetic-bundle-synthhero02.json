@@ -1,0 +1,7 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "synth-hero-02", "name": [{"given": ["Priya"]}], "birthDate": "1990-07-03"}}
+  ]
+}

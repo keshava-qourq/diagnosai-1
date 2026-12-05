@@ -13,7 +13,9 @@ from app.case_summary_service import build_case_summary
 from app.cohort_dataset import ensure_patient
 from app.condition_pack import registry
 from app.database import get_db
+from app.decision_service import patient_decisions
 from app.models import User
+from app.seeded_scoring import ensure_seeded_scoring
 from app.services import find_patient
 
 router = APIRouter(prefix="/api", tags=["Case summary"])
@@ -37,6 +39,7 @@ def get_case_summary(
 ) -> CaseSummaryCard:
     """A consideration with its reasons; it offers no order, prescription, booking or billing."""
     ensure_patient(session, patient_id)
+    ensure_seeded_scoring(session, patient_id)
     patient = find_patient(session, patient_id)
     if patient is None:
         raise HTTPException(errors.PATIENT_NOT_FOUND.status, errors.PATIENT_NOT_FOUND.message)
@@ -53,4 +56,6 @@ def get_case_summary(
         raise HTTPException(
             errors.NO_ACTIVE_CONDITION_PACK.status, errors.NO_ACTIVE_CONDITION_PACK.message
         )
-    return build_case_summary(session, patient, pack, when)
+    card = build_case_summary(session, patient, pack, when)
+    card.prior_decisions = patient_decisions(session, patient)
+    return card

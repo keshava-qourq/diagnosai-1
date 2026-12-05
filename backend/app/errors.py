@@ -155,6 +155,13 @@ WORKLIST_STATUS_INVALID = ApiError(
     message="Status must be High, Moderate, Insufficient history or Low.",
 )
 
+# POST /api/patients/{patient_id}/decisions
+DECISION_REASON_REQUIRED = ApiError(
+    status=422,
+    code="decision_reason_required",
+    message="A reason is required for disagree and need more info.",
+)
+
 # POST /api/patients/{patient_id}/score
 AS_OF_DATE_INVALID = ApiError(
     status=422,

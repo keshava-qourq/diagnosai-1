@@ -98,16 +98,11 @@ def _p1004() -> list[_Record]:
 
 
 def _hero_daniel() -> _Demo:
-    """Moderate is first reached on 14 Sep 2020 and High on 3 Mar 2021 (replay history)."""
-    mri = _Record(
-        "DiagnosticReport",
-        date(2021, 3, 3),
-        {
-            "status": "final",
-            "code": {"text": "MRI sacroiliac joints", "coding": [{"code": "72202"}]},
-            "conclusion": "MRI of the sacroiliac joints shows bone marrow edema.",
-        },
-    )
+    """Moderate is first reached on 14 Sep 2020 and High on 3 Mar 2021 (replay history).
+
+    High is reached when a second uveitis episode (a code the pack scores) is recorded; no
+    sacroiliac MRI is on record, so the workup still suggests one.
+    """
     return _Demo(
         "Daniel",
         date(1985, 4, 12),
@@ -121,7 +116,22 @@ def _hero_daniel() -> _Demo:
                 code={"text": "HLA-B27 positive", "coding": [{"code": "HLA-B27"}]},
                 valueString="Positive",
             ),
-            mri,
+            _condition(date(2021, 3, 3), "Uveitis recurrence", "H20.0"),
+            _observation(
+                date(2021, 11, 9),
+                "C-reactive protein (LOINC 1988-5)",
+                code={
+                    "text": "C-reactive protein (LOINC 1988-5)",
+                    "coding": [{"code": "1988-5"}],
+                },
+                valueQuantity={"value": 18, "unit": "mg/L"},
+            ),
+            _observation(
+                date(2022, 3, 14),
+                "HLA-B27 positive",
+                code={"text": "HLA-B27 positive", "coding": [{"code": "HLA-B27"}]},
+                valueString="Positive",
+            ),
         ],
         claims=[_Claim(date(2019, 2, 12), ["99213"], "Dr Hall", "office", ["M54.5"])],
         answers=[_Answer(date(2022, 1, 14), "night-pain", "Yes")],
@@ -132,9 +142,18 @@ def _hero_daniel() -> _Demo:
 def _hero_grace() -> _Demo:
     """Moderate is first reached on 2 Oct 2021; High never; no simulated diagnosis date."""
     return _Demo(
-        "Grace",
+        "Priya",
         date(1990, 7, 3),
-        records=[_condition(date(2019, 3, 1), "Back pain", "M54.5")],
+        records=[
+            _condition(date(2019, 3, 1), "Back pain", "M54.5"),
+            # Labels and results that conflict with the flag; no pack code, so scoring is as before.
+            _condition(date(2019, 3, 14), "Fibromyalgia"),
+            _condition(date(2020, 2, 10), "Heel pain"),
+            _medication(date(2020, 3, 1), "Naproxen"),
+            _condition(date(2020, 9, 2), "Anxiety"),
+            _observation(date(2021, 5, 5), "HLA-B27 negative", valueString="Negative"),
+            _observation(date(2021, 5, 5), "CRP", valueQuantity={"value": 3, "unit": "mg/L"}),
+        ],
         claims=[_Claim(date(2021, 10, 2), ["92004"], "Dr Moreno", "office", ["H20.0"])],
     )
 
@@ -163,9 +182,18 @@ def _hero_hannah() -> _Demo:
                     "code": {"text": "MRI SI joints: SI changes", "coding": [{"code": "72202"}]},
                 },
             ),
-            _report(date(2024, 1, 10), "Pelvis imaging: iliac-side-only sclerosis"),
+            _Record(
+                "DiagnosticReport",
+                date(2023, 6, 9),
+                {
+                    "status": "final",
+                    "code": {"text": "Pelvis imaging: iliac-side-only sclerosis"},
+                    "conclusion": "Sclerosis is seen on the iliac side only, with no erosions.",
+                },
+            ),
             _report(date(2024, 1, 10), "Pelvis imaging: no erosions"),
         ],
+        answers=[_Answer(date(2023, 9, 1), "onset-after-delivery", "Five months after delivery")],
     )
 
 

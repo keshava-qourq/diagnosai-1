@@ -100,6 +100,11 @@ look_alikes:
     phrases: [iliac-side-only sclerosis]
     tier_cap: moderate
     alternative: pattern consistent with osteitis condensans ilii
+  - id: fibromyalgia_pattern
+    label: Fibromyalgia pattern
+    phrases: [widespread pain, poor sleep]
+    tier_cap: moderate
+    alternative: pattern consistent with fibromyalgia
   - id: mechanical_back_pain
     label: Mechanical back pain or spinal degeneration
     code_set: mechanical_back_pain

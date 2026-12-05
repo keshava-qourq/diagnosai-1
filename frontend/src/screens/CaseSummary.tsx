@@ -1664,6 +1664,40 @@ const EvList = ({ items, p, open, against, empty }) =>
     </ul>
   );
 
+const srcHref = (t, r) => `/api/sources/${t}/${r}`;
+
+const ApiItems = ({ items, testId, openApi }) => (
+  <ul data-api-list={testId}>
+    {items.map((it, i) => {
+      const text = it.name || it.label;
+      const ref =
+        it.source_type && it.source_ref_id
+          ? it
+          : it.source_links && it.source_links[0]
+            ? it.source_links[0]
+            : null;
+      const href = ref ? srcHref(ref.source_type, ref.source_ref_id) : null;
+      return (
+        <li key={`${text}-${i}`} className="dx-row">
+          <div style={{ flex: "1 1 200px" }}>
+            <div style={{ fontWeight: 600 }}>
+              {href ? (
+                <a href={href} onClick={openApi(ref.source_type, ref.source_ref_id)}>
+                  {text}
+                </a>
+              ) : (
+                text
+              )}
+            </div>
+            {it.statement && <div className="dx-lab">{it.statement}</div>}
+            {it.date && <div className="dx-lab dx-num">{it.date}</div>}
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+);
+
 const Note = ({ title, children }) => (
   <div style={{ border: `1px dashed ${STRONG}`, borderRadius: 40, padding: 20 }}>
     <p style={{ fontWeight: 600 }}>{title}</p>
@@ -1693,8 +1727,16 @@ export default function Screen() {
   const [scoredAsOf, setScoredAsOf] = React.useState("");
   const [criteria, setCriteria] = React.useState(null);
   const [adjust, setAdjust] = React.useState({ counter: [], alikes: [], before: "", alts: [] });
+  const [cs, setCs] = React.useState(null);
+  const apiAg = cs && Array.isArray(cs.evidence_against_items) ? cs.evidence_against_items : [];
+  const apiConf = cs && Array.isArray(cs.conflicting_label_items) ? cs.conflicting_label_items : [];
+  const apiAlt = cs && Array.isArray(cs.alternatives) ? cs.alternatives : [];
+  const apiWork = cs && Array.isArray(cs.workup_items) ? cs.workup_items : [];
+  const apiNeed = cs && Array.isArray(cs.what_we_need) ? cs.what_we_need : [];
+  const apiPlain = cs && Array.isArray(cs.plain_statements) ? cs.plain_statements : [];
   const [order, setOrder] = React.useState("asc");
   const [panel, setPanel] = React.useState(null);
+  const [apiSrc, setApiSrc] = React.useState(null);
   const [decisions, setDecisions] = React.useState({
     "synth-hero-02": [
       {
@@ -1746,6 +1788,24 @@ export default function Screen() {
       live = false;
     };
   }, [pid, cats]);
+  React.useEffect(() => {
+    let live = true;
+    Promise.resolve()
+      .then(() =>
+        api.GET("/api/patients/{patient_id}/case-summary", {
+          params: { path: { patient_id: pid }, query: { asOf } },
+        }),
+      )
+      .then((res) => {
+        if (live) setCs((res && res.data) || null);
+      })
+      .catch(() => {
+        if (live) setCs(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [pid, asOf]);
   React.useEffect(() => {
     let live = true;
     Promise.resolve()
@@ -1869,6 +1929,34 @@ export default function Screen() {
     }
   };
   const closePanel = () => setPanel(null);
+  const openApi = (type, ref) => (ev) => {
+    ev.preventDefault();
+    const trigger = ev.currentTarget;
+    setApiSrc({ type, ref, y: window.scrollY, trigger, state: "loading", data: null });
+    Promise.resolve()
+      .then(() =>
+        api.GET("/api/sources/{source_type}/{source_ref_id}", {
+          params: { path: { source_type: type, source_ref_id: ref } },
+        }),
+      )
+      .then((res) => {
+        const d = res && res.data;
+        setApiSrc((cur) =>
+          cur && cur.ref === ref ? { ...cur, state: d ? "ready" : "error", data: d || null } : cur,
+        );
+      })
+      .catch(() => {
+        setApiSrc((cur) => (cur && cur.ref === ref ? { ...cur, state: "error" } : cur));
+      });
+  };
+  const closeApi = () => {
+    const cur = apiSrc;
+    setApiSrc(null);
+    if (cur) {
+      window.scrollTo(0, cur.y);
+      if (cur.trigger && cur.trigger.focus) cur.trigger.focus({ preventScroll: true });
+    }
+  };
   const onPanelKey = (e) => {
     if (e.key === "Escape") {
       e.stopPropagation();
@@ -2042,19 +2130,38 @@ export default function Screen() {
       return;
     }
     setDErr("");
-    const entry = {
-      id: Date.now(),
-      decision: dChoice,
-      reason: dReason.trim(),
-      author: CLIN.name,
-      at: nowStamp(),
-      tier,
-      pack: PACK.version,
-    };
-    setDecisions({ ...decisions, [pid]: [entry, ...decs] });
-    setDOk(`Decision saved: ${dChoice}. Earlier decisions are kept below.`);
-    setDChoice("");
-    setDReason("");
+    const choice = dChoice;
+    const reason = dReason.trim();
+    Promise.resolve()
+      .then(() =>
+        api.POST("/api/patients/{patient_id}/decisions", {
+          params: { path: { patient_id: pid } },
+          body: { decision: choice.toLowerCase().replace(/ /g, "_"), reason: reason || null },
+        }),
+      )
+      .then((res) => {
+        const d = res && res.data;
+        if (res && res.error) {
+          setDErr("The decision could not be saved. Your choice is kept.");
+          return;
+        }
+        const entry = {
+          id: (d && d.id) || Date.now(),
+          decision: choice,
+          reason,
+          author: (d && (d.authorEmail || d.authorId)) || CLIN.name,
+          at: d && d.recordedAt ? new Date(d.recordedAt).toLocaleString() : nowStamp(),
+          tier: (d && d.tierShown) || tier,
+          pack: (d && d.packVersion) || PACK.version,
+        };
+        setDecisions((prev) => ({ ...prev, [pid]: [entry, ...(prev[pid] || [])] }));
+        setDOk(`Decision saved: ${choice}. Earlier decisions are kept below.`);
+        setDChoice("");
+        setDReason("");
+      })
+      .catch(() => {
+        setDErr("The decision could not be saved. Your choice is kept.");
+      });
   };
 
   const saveOutcome = (e) => {
@@ -2545,12 +2652,21 @@ export default function Screen() {
                 open={openSrc}
                 against
                 empty={
-                  <Note title="No counter-evidence was found">
-                    No counter-evidence rule fired on data available as of {fmt(asOf)}. This section
-                    stays visible so its absence is clear.
-                  </Note>
+                  apiAg.length > 0 ? null : (
+                    <Note title="No counter-evidence was found">
+                      {cs && typeof cs.evidence_against_statement === "string"
+                        ? cs.evidence_against_statement
+                        : `No counter-evidence rule fired on data available as of ${fmt(asOf)}. This section stays visible so its absence is clear.`}
+                    </Note>
+                  )
                 }
               />
+              {apiAg.length > 0 && <ApiItems items={apiAg} testId="against" openApi={openApi} />}
+              {apiPlain.map((s) => (
+                <p key={s} style={{ marginTop: 8 }}>
+                  {s}
+                </p>
+              ))}
               {res.agEv.length > 0 && (
                 <p className="dx-lab dx-num" style={{ marginTop: 8 }}>
                   Total adjustment: −{res.minus} rules points.
@@ -2563,7 +2679,10 @@ export default function Screen() {
               title="Conflicting labels"
               sub="Labels already in the record that point away from axSpA."
             >
-              {p.conf.filter((c) => c.d <= asOf).length === 0 ? (
+              {apiConf.length > 0 && (
+                <ApiItems items={apiConf} testId="conflicting" openApi={openApi} />
+              )}
+              {apiConf.length > 0 ? null : p.conf.filter((c) => c.d <= asOf).length === 0 ? (
                 <Note title="No conflicting labels in the record">
                   Nothing on the problem list or in the claims contradicts the flag as of{" "}
                   {fmt(asOf)}.
@@ -2597,7 +2716,44 @@ export default function Screen() {
               title="Named alternatives"
               sub="Patterns to consider. None is a diagnosis."
             >
-              {suppAlt.length === 0 ? (
+              {apiAlt.length > 0 ? (
+                apiAlt.map((a) => (
+                  <div key={a.id || a.name} data-api-alternative={a.id}>
+                    <h3 style={{ fontSize: 15, fontWeight: 600 }}>{a.name}</h3>
+                    <p className="dx-lab">{a.statement}</p>
+                    <ul style={{ marginTop: 8 }}>
+                      {(a.supporting_items || []).map((s, i) => (
+                        <li
+                          key={`${s.description}-${i}`}
+                          className="dx-row"
+                          style={{ padding: 12 }}
+                        >
+                          <div style={{ flex: "1 1 160px" }}>
+                            <div>
+                              {s.source_type && s.source_ref_id ? (
+                                <a
+                                  href={srcHref(s.source_type, s.source_ref_id)}
+                                  onClick={openApi(s.source_type, s.source_ref_id)}
+                                >
+                                  {s.description}
+                                </a>
+                              ) : (
+                                s.description
+                              )}
+                            </div>
+                            {s.date && <div className="dx-lab dx-num">{s.date}</div>}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                    {a.suggested_next_step && (
+                      <p style={{ marginTop: 12 }}>
+                        <strong>Suggested next step:</strong> {a.suggested_next_step}
+                      </p>
+                    )}
+                  </div>
+                ))
+              ) : suppAlt.length === 0 ? (
                 <Note title="No look-alike rule fired">
                   No configured look-alike pattern matches the data as of {fmt(asOf)}. DiagnosAI
                   names only axSpA and its configured look-alikes.
@@ -2772,7 +2928,7 @@ export default function Screen() {
             >
               {tier === "Insufficient history" ? (
                 <ol className="dx-num">
-                  {needs.map((n, i) => (
+                  {(apiNeed.length > 0 ? apiNeed : needs).map((n, i) => (
                     <li key={i} className="dx-row" style={{ flexWrap: "nowrap", gap: 12 }}>
                       <Pill v="dashed">{i + 1}</Pill>
                       <span>{n}</span>
@@ -2784,6 +2940,35 @@ export default function Screen() {
                   Low means no flag was raised from the data on hand. The absence of a flag is not a
                   negative finding. Complete any missing intake or labs to sharpen it.
                 </Note>
+              ) : apiWork.length > 0 ? (
+                <ul data-api-list="workup">
+                  {apiWork.map((w, i) => (
+                    <li
+                      key={`${w.name}-${i}`}
+                      className="dx-row"
+                      style={{ flexDirection: "column", gap: 8 }}
+                    >
+                      <div
+                        style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}
+                      >
+                        <span style={{ fontWeight: 600 }}>{w.name}</span>
+                        {w.status === "done" ? (
+                          <Pill v="solid" icon="CheckCircle">
+                            Already done
+                          </Pill>
+                        ) : (
+                          <Pill v="outline">Suggested</Pill>
+                        )}
+                      </div>
+                      <p>{w.reason}</p>
+                      {w.status === "done" && (
+                        <p className="dx-lab dx-num">
+                          {w.done_date} · {w.done_result}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               ) : (
                 <ul>
                   {wk.map((w) => (
@@ -2851,7 +3036,10 @@ export default function Screen() {
                         {s.items.map((it) => (
                           <div key={it.sourceType + it.sourceRefId} className="dx-lab">
                             {it.date ? it.date + " · " : ""}
-                            <a href={`/api/sources/${it.sourceType}/${it.sourceRefId}`}>
+                            <a
+                              href={`/api/sources/${it.sourceType}/${it.sourceRefId}`}
+                              onClick={openApi(it.sourceType, it.sourceRefId)}
+                            >
                               {it.description}
                             </a>
                           </div>
@@ -2860,6 +3048,7 @@ export default function Screen() {
                           <a
                             key={l.sourceType + l.sourceRefId}
                             href={`/api/sources/${l.sourceType}/${l.sourceRefId}`}
+                            onClick={openApi(l.sourceType, l.sourceRefId)}
                             style={{ marginRight: 8 }}
                           >
                             {l.tag}
@@ -2896,9 +3085,22 @@ export default function Screen() {
                         {(c.items || []).map((it) => (
                           <div key={it.sourceType + it.sourceRefId} className="dx-lab">
                             {it.date ? it.date + " · " : ""}
-                            {it.description}
+                            {it.sourceType && it.sourceRefId ? (
+                              <a
+                                href={srcHref(it.sourceType, it.sourceRefId)}
+                                onClick={openApi(it.sourceType, it.sourceRefId)}
+                              >
+                                {it.description}
+                              </a>
+                            ) : (
+                              it.description
+                            )}
                           </div>
                         ))}
+                        {c.reason && c.status !== "met" && <div className="dx-lab">{c.reason}</div>}
+                        {c.status === "unknown" && c.resolution && (
+                          <div className="dx-lab">To resolve: {c.resolution}</div>
+                        )}
                       </li>
                     ))}
                 </ul>
@@ -2914,10 +3116,30 @@ export default function Screen() {
                           {i.status === "unknown"
                             ? "unknown — data not available"
                             : `${i.points} points`}
+                          {i.reason && i.status !== "met" && <div>{i.reason}</div>}
+                          {i.status === "unknown" && i.resolution && (
+                            <div>To resolve: {i.resolution}</div>
+                          )}
+                          {(i.items || []).map((it) => (
+                            <div key={it.sourceType + it.sourceRefId}>
+                              {it.date ? it.date + " · " : ""}
+                              {it.sourceType && it.sourceRefId ? (
+                                <a
+                                  href={srcHref(it.sourceType, it.sourceRefId)}
+                                  onClick={openApi(it.sourceType, it.sourceRefId)}
+                                >
+                                  {it.description}
+                                </a>
+                              ) : (
+                                it.description
+                              )}
+                            </div>
+                          ))}
                         </li>
                       ))}
                     </ul>
                     <p>Total: {criteria.spartan.total} points</p>
+                    <p>Configured referral threshold: {criteria.spartan.threshold} points.</p>
                     <p>{criteria.spartan.statement}</p>
                   </div>
                 )}
@@ -3509,6 +3731,90 @@ export default function Screen() {
             </span>
           </footer>
         </main>
+      )}
+
+      {apiSrc && (
+        <div
+          className="dx-panel"
+          style={{ position: "fixed", inset: 0, zIndex: 60 }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") closeApi();
+          }}
+        >
+          <div
+            onClick={closeApi}
+            style={{ position: "absolute", inset: 0, background: "var(--brand-bg)", opacity: 0.7 }}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Source detail"
+            style={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              bottom: 0,
+              width: "min(560px,100%)",
+              overflowY: "auto",
+              background: brand.primaryColor,
+              borderLeft: `1px solid ${STRONG}`,
+              padding: 40,
+              color: "var(--brand-fg)",
+            }}
+          >
+            <button type="button" className="dx-btn2" onClick={closeApi} autoFocus>
+              Close
+            </button>
+            {apiSrc.state === "loading" && <p role="status">Loading source…</p>}
+            {apiSrc.state === "error" && <p role="alert">This source could not be opened.</p>}
+            {apiSrc.state === "ready" && apiSrc.data && (
+              <div style={{ marginTop: 16 }}>
+                <h2 className="dx-h2">{apiSrc.data.source_tag}</h2>
+                {apiSrc.data.date && <p className="dx-num">{apiSrc.data.date}</p>}
+                {apiSrc.data.question && <p>{apiSrc.data.question}</p>}
+                {apiSrc.data.answer && <p>{apiSrc.data.answer}</p>}
+                <h3 style={{ fontSize: 15, fontWeight: 600, margin: "16px 0 8px" }}>Raw values</h3>
+                <dl className="dx-num" style={{ fontSize: 13 }}>
+                  {Object.entries(apiSrc.data.raw_values || {}).map(([k, v]) => (
+                    <React.Fragment key={k}>
+                      <dt style={{ color: MUTED }}>{k}</dt>
+                      <dd style={{ margin: 0, wordBreak: "break-word" }}>
+                        {typeof v === "string" ? v : JSON.stringify(v)}
+                      </dd>
+                    </React.Fragment>
+                  ))}
+                </dl>
+                {typeof apiSrc.data.text === "string" && (
+                  <div style={{ marginTop: 24 }}>
+                    <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 8 }}>Report text</h3>
+                    <p style={{ lineHeight: 1.7 }}>
+                      {(() => {
+                        const text = apiSrc.data.text;
+                        const parts = [];
+                        let at = 0;
+                        [...(apiSrc.data.quote_offsets || [])]
+                          .sort((a, b) => a.start - b.start)
+                          .forEach((o, i) => {
+                            if (o.start < at) return;
+                            if (o.start > at) parts.push(text.slice(at, o.start));
+                            parts.push(
+                              <mark key={i} className="dx-mark">
+                                {text.slice(o.start, o.end)}
+                              </mark>,
+                            );
+                            at = o.end;
+                          });
+                        parts.push(text.slice(at));
+                        return parts;
+                      })()}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {panel && pItem && (

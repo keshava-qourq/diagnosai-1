@@ -687,6 +687,94 @@
         }
       }
     },
+    "/api/patients/{patient_id}/decisions": {
+      "post": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Record Decision",
+        "operationId": "record_decision_api_patients__patient_id__decisions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Record Decision Api Patients  Patient Id  Decisions Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/decisions/export": {
+      "get": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Export Decisions",
+        "operationId": "export_decisions_api_decisions_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Export Decisions Api Decisions Export Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/patients/{patient_id}/score": {
       "post": {
         "tags": [
@@ -796,67 +884,6 @@
           },
           "404": {
             "description": "No patient was found for this identifier."
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/patients/{patient_id}/decisions": {
-      "post": {
-        "tags": [
-          "Clinical"
-        ],
-        "summary": "Record Decision",
-        "operationId": "record_decision_api_patients__patient_id__decisions_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "patient_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Patient Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DecisionRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Record Decision Api Patients  Patient Id  Decisions Post"
-                }
-              }
-            }
           },
           "422": {
             "description": "Validation Error",
@@ -1025,33 +1052,6 @@
             }
           }
         }
-      }
-    },
-    "/api/decisions/export": {
-      "get": {
-        "tags": [
-          "Clinical"
-        ],
-        "summary": "Export Decisions",
-        "operationId": "export_decisions_api_decisions_export_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "title": "Response Export Decisions Api Decisions Export Get"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
       }
     },
     "/api/evaluation/runs": {
@@ -1682,7 +1682,61 @@
         "title": "BundleLoadResponse",
         "description": "The outcome of a bundle load of one or many files, with the totals (AC-018).\n\n`reports` has one entry per loaded file; `failed_files` lists each file that failed;\n`patients_loaded` and `failure_count` are the totals; `elapsed_ms` is the whole load."
       },
-      "CaseSummaryPageResponse": {
+      "CardEvidenceItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "sourceTag": {
+            "type": "string",
+            "title": "Sourcetag"
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "sourceTag"
+        ],
+        "title": "CardEvidenceItem",
+        "description": "A top evidence item with the code(s) of the pack code set it matched, when it has any."
+      },
+      "CaseSummaryCard": {
         "properties": {
           "label": {
             "type": "string",
@@ -1732,7 +1786,7 @@
           },
           "topEvidence": {
             "items": {
-              "$ref": "#/components/schemas/TopEvidenceItem"
+              "$ref": "#/components/schemas/CardEvidenceItem"
             },
             "type": "array",
             "title": "Topevidence",
@@ -1758,6 +1812,30 @@
             "title": "Conflictinglabels",
             "default": []
           },
+          "evidenceAgainstItems": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceAgainstItem"
+            },
+            "type": "array",
+            "title": "Evidenceagainstitems",
+            "default": []
+          },
+          "conflictingLabelItems": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictingLabelItem"
+            },
+            "type": "array",
+            "title": "Conflictinglabelitems",
+            "default": []
+          },
+          "plainStatements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Plainstatements",
+            "default": []
+          },
           "criteria": {
             "anyOf": [
               {
@@ -1774,6 +1852,14 @@
             },
             "type": "array",
             "title": "Namedalternatives",
+            "default": []
+          },
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/NamedAlternative"
+            },
+            "type": "array",
+            "title": "Alternatives",
             "default": []
           },
           "lookAlikes": {
@@ -1803,12 +1889,58 @@
             ],
             "title": "Workupreasoning"
           },
+          "workupItems": {
+            "items": {
+              "$ref": "#/components/schemas/WorkupItem"
+            },
+            "type": "array",
+            "title": "Workupitems",
+            "default": []
+          },
           "whatWeNeed": {
             "items": {
               "type": "string"
             },
             "type": "array",
             "title": "Whatweneed",
+            "default": []
+          },
+          "imagingFindings": {
+            "items": {
+              "$ref": "#/components/schemas/ImagingFindingItem"
+            },
+            "type": "array",
+            "title": "Imagingfindings",
+            "default": []
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "rulesScore": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rulesscore"
+          },
+          "priorDecisions": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionRead"
+            },
+            "type": "array",
+            "title": "Priordecisions",
             "default": []
           }
         },
@@ -1822,8 +1954,8 @@
           "statement",
           "evidenceAgainstStatement"
         ],
-        "title": "CaseSummaryPageResponse",
-        "description": "The one-page case summary: every section a clinician needs for a decision (AC-085 to AC-088).\n\n`tier`, `as_of_date`, `pack_name` and `pack_version` form the top card, with at most five\n`top_evidence` items. `evidence_against` lists the counter-evidence rules that fired and\n`evidence_against_statement` says explicitly when none was found. `conflicting_labels`\nnames labels that disagree. `criteria` holds ASAS and SPARTAN, each met, not met or\nunknown. `named_alternatives` are worded as considerations. `workup` is suggested\nreasoning, never an order, and `workup_reasoning` explains it; `what_we_need` lists the\nmissing inputs when the tier is Insufficient history. `statement` words the result as a\nconsideration, never a diagnosis. `label` is the synthetic-data label."
+        "title": "CaseSummaryCard",
+        "description": "The summary page with the final score and the rules score the tier was read from."
       },
       "CaseSummaryResponse": {
         "properties": {
@@ -2027,6 +2159,61 @@
         "title": "ConditionPackReloadResponse",
         "description": "The outcome of a successful reload: the pack now in force.\n\n`changed` says whether it differs from the pack that was in force before."
       },
+      "ConflictingLabelItem": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "sourceType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcetype"
+          },
+          "sourceRefId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcerefid"
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "title": "ConflictingLabelItem",
+        "description": "An existing label in the record that conflicts with the flag, with its date and source (AC-090)."
+      },
       "CounterEvidenceRule": {
         "properties": {
           "id": {
@@ -2144,6 +2331,17 @@
             ],
             "title": "Reason"
           },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
           "dates": {
             "items": {
               "type": "string"
@@ -2201,11 +2399,204 @@
         ],
         "title": "CurrentUser"
       },
+      "DecisionCreateRequest": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "agree",
+              "disagree",
+              "need_more_info"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "DecisionCreateRequest",
+        "description": "The clinician's decision and free-text reason.\n\nA reason is required for `disagree` and `need_more_info`; a blank reason does not count."
+      },
+      "DecisionExportEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "agree",
+              "disagree",
+              "need_more_info"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "authorId": {
+            "type": "string",
+            "title": "Authorid"
+          },
+          "recordedAt": {
+            "type": "string",
+            "title": "Recordedat"
+          },
+          "tierShown": {
+            "type": "string",
+            "title": "Tiershown"
+          },
+          "packVersion": {
+            "type": "string",
+            "title": "Packversion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "decision",
+          "authorId",
+          "recordedAt",
+          "tierShown",
+          "packVersion"
+        ],
+        "title": "DecisionExportEntry",
+        "description": "One decision of the feedback export, with its patient, tier and pack version (AC-110)."
+      },
+      "DecisionExportResponse": {
+        "properties": {
+          "exportedAt": {
+            "type": "string",
+            "title": "Exportedat"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionExportEntry"
+            },
+            "type": "array",
+            "title": "Decisions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exportedAt",
+          "count",
+          "decisions"
+        ],
+        "title": "DecisionExportResponse",
+        "description": "Every recorded decision, oldest first, for engine tuning."
+      },
+      "DecisionRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "agree",
+              "disagree",
+              "need_more_info"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "authorId": {
+            "type": "string",
+            "title": "Authorid"
+          },
+          "authorEmail": {
+            "type": "string",
+            "title": "Authoremail"
+          },
+          "recordedAt": {
+            "type": "string",
+            "title": "Recordedat"
+          },
+          "tierShown": {
+            "type": "string",
+            "title": "Tiershown"
+          },
+          "packVersion": {
+            "type": "string",
+            "title": "Packversion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "decision",
+          "authorId",
+          "authorEmail",
+          "recordedAt",
+          "tierShown",
+          "packVersion"
+        ],
+        "title": "DecisionRead",
+        "description": "One recorded decision with its author, time, tier shown and pack version (AC-107, AC-109)."
+      },
       "DecisionRequest": {
         "properties": {
           "decision": {
             "type": "string",
             "title": "Decision"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           }
         },
         "type": "object",
@@ -2393,6 +2784,88 @@
         ],
         "title": "EvaluationStartRequest"
       },
+      "EvidenceAgainstItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "statement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "sourceTag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcetag"
+          },
+          "sourceType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcetype"
+          },
+          "sourceRefId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourcerefid"
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "EvidenceAgainstItem",
+        "description": "One item of evidence against the flag, with its date and the source that opens it.\n\n`source_type` and `source_ref_id` are what GET /api/sources/{source_type}/{source_ref_id}\nresolves: a record, claim line, intake answer or quoted report sentence (AC-091, AC-092)."
+      },
       "EvidenceMatch": {
         "properties": {
           "code": {
@@ -2497,6 +2970,59 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ImagingFindingItem": {
+        "properties": {
+          "sentence": {
+            "type": "string",
+            "title": "Sentence"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "modality": {
+            "type": "string",
+            "title": "Modality"
+          },
+          "phrase": {
+            "type": "string",
+            "title": "Phrase"
+          },
+          "sourceType": {
+            "type": "string",
+            "title": "Sourcetype"
+          },
+          "sourceRefId": {
+            "type": "string",
+            "title": "Sourcerefid"
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "sentence",
+          "modality",
+          "phrase",
+          "sourceType",
+          "sourceRefId"
+        ],
+        "title": "ImagingFindingItem",
+        "description": "A configured phrase found in a radiology report: its verbatim sentence, date, modality."
       },
       "IngestRunRead": {
         "properties": {
@@ -2888,6 +3414,57 @@
         ],
         "title": "ModelScoresLoadRequest",
         "description": "Which supplied file of pre-computed boosted-tree scores to import, read by its key.\n\nThe file holds one score per patient identifier. `model_name` and `model_version` are\nrecorded against every score; when omitted they are read from the file. Import only:\nnothing is trained (AC-036, AC-039)."
+      },
+      "NamedAlternative": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "supportingItems": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceMatch"
+            },
+            "type": "array",
+            "title": "Supportingitems",
+            "default": []
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          },
+          "suggestedNextStep": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestednextstep"
+          },
+          "statement": {
+            "type": "string",
+            "title": "Statement"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "statement"
+        ],
+        "title": "NamedAlternative",
+        "description": "A look-alike pattern to consider, from the pack's configured look-alikes only (AC-096 to AC-098).\n\n`name` is the pattern as worded, for example \"pattern consistent with osteitis condensans\nilii\". `supporting_items` are the evidence behind it, `suggested_next_step` is the review\nsuggested (never an order or treatment change) and `statement` says it is a pattern to\nconsider and not a diagnosis."
       },
       "OutcomeRequest": {
         "properties": {
@@ -3624,6 +4201,33 @@
               }
             ],
             "title": "Reason"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SignalItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
           }
         },
         "type": "object",
@@ -3635,7 +4239,7 @@
           "status"
         ],
         "title": "SpartanItemPoints",
-        "description": "The points one SPARTAN item contributes, with the points it can give when present."
+        "description": "The points one SPARTAN item contributes, with the points it can give when present.\n\n`resolution` names what would resolve an unknown item, for example \"HLA-B27 never ordered\".\n`items` and `source_links` are the evidence behind a met or not met item."
       },
       "SpartanResult": {
         "properties": {
@@ -3679,49 +4283,6 @@
         ],
         "title": "SpartanResult",
         "description": "The SPARTAN points: per-item points, the total and the configured threshold result (AC-030).\n\n`threshold_reached` is None when the patient is over 45 or no threshold is configured."
-      },
-      "TopEvidenceItem": {
-        "properties": {
-          "key": {
-            "type": "string",
-            "title": "Key"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "date": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Date"
-          },
-          "sourceTag": {
-            "type": "string",
-            "title": "Sourcetag"
-          },
-          "sourceLinks": {
-            "items": {
-              "$ref": "#/components/schemas/SourceLink"
-            },
-            "type": "array",
-            "title": "Sourcelinks",
-            "default": []
-          }
-        },
-        "type": "object",
-        "required": [
-          "key",
-          "name",
-          "sourceTag"
-        ],
-        "title": "TopEvidenceItem",
-        "description": "One top evidence item of the case summary card, with its date and source tag.\n\n`source_tag` is \"Record\", \"Insurance claim\" or \"You told us\"; `source_links` resolve\nto the underlying sources."
       },
       "UnconnectedFact": {
         "properties": {
@@ -3911,6 +4472,60 @@
         ],
         "title": "WorklistRow",
         "description": "One patient row of the worklist, at the tier of the latest scoring (AC-075, AC-078).\n\n`tier` is the current tier and `last_scored_date` the date it was last scored, so a\nchanged tier shows with its new date. `reason` is the one-line reason for the tier,\n`history_span` the reachable history span and `intake_complete` whether the patient's\nintake is complete."
+      },
+      "WorkupItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "doneDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Donedate"
+          },
+          "doneResult": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doneresult"
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "status",
+          "reason"
+        ],
+        "title": "WorkupItem",
+        "description": "One suggested test or referral with its one-line reason, or a test already done.\n\n`status` is \"suggested\" or \"done\". `reason` ties the item to the patient's own evidence\nor to the criterion it would resolve. A done item carries `done_date` and `done_result`\nand is not suggested again. A suggestion only: nothing here orders, prescribes,\nschedules or bills (AC-099 to AC-101)."
       }
     },
     "securitySchemes": {

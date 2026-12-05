@@ -5,6 +5,8 @@ generated route returns until it has been implemented. Every model is an ApiMode
 so its JSON uses camelCase names (app/api_model.py).
 """
 
+from typing import Literal
+
 from app.api_model import ApiModel
 
 
@@ -430,13 +432,18 @@ class CriterionResult(ApiModel):
     name: str
     status: str
     reason: str | None = None
+    resolution: str | None = None
     dates: list[str] = []
     items: list[SignalItem] = []
     source_links: list[SourceLink] = []
 
 
 class SpartanItemPoints(ApiModel):
-    """The points one SPARTAN item contributes, with the points it can give when present."""
+    """The points one SPARTAN item contributes, with the points it can give when present.
+
+    `resolution` names what would resolve an unknown item, for example "HLA-B27 never ordered".
+    `items` and `source_links` are the evidence behind a met or not met item.
+    """
 
     key: str
     name: str
@@ -444,6 +451,9 @@ class SpartanItemPoints(ApiModel):
     configured_points: int
     status: str
     reason: str | None = None
+    resolution: str | None = None
+    items: list[SignalItem] = []
+    source_links: list[SourceLink] = []
 
 
 class SpartanResult(ApiModel):
@@ -637,6 +647,67 @@ class TopEvidenceItem(ApiModel):
     source_links: list[SourceLink] = []
 
 
+class EvidenceAgainstItem(ApiModel):
+    """One item of evidence against the flag, with its date and the source that opens it.
+
+    `source_type` and `source_ref_id` are what GET /api/sources/{source_type}/{source_ref_id}
+    resolves: a record, claim line, intake answer or quoted report sentence (AC-091, AC-092).
+    """
+
+    key: str
+    name: str
+    statement: str | None = None
+    date: str | None = None
+    source_tag: str | None = None
+    source_type: str | None = None
+    source_ref_id: str | None = None
+    source_links: list[SourceLink] = []
+
+
+class ConflictingLabelItem(ApiModel):
+    """An existing label in the record that conflicts with the flag, with its date and source (AC-090)."""
+
+    label: str
+    date: str | None = None
+    source_type: str | None = None
+    source_ref_id: str | None = None
+    source_links: list[SourceLink] = []
+
+
+class NamedAlternative(ApiModel):
+    """A look-alike pattern to consider, from the pack's configured look-alikes only (AC-096 to AC-098).
+
+    `name` is the pattern as worded, for example "pattern consistent with osteitis condensans
+    ilii". `supporting_items` are the evidence behind it, `suggested_next_step` is the review
+    suggested (never an order or treatment change) and `statement` says it is a pattern to
+    consider and not a diagnosis.
+    """
+
+    id: str
+    name: str
+    supporting_items: list[EvidenceMatch] = []
+    source_links: list[SourceLink] = []
+    suggested_next_step: str | None = None
+    statement: str
+
+
+class WorkupItem(ApiModel):
+    """One suggested test or referral with its one-line reason, or a test already done.
+
+    `status` is "suggested" or "done". `reason` ties the item to the patient's own evidence
+    or to the criterion it would resolve. A done item carries `done_date` and `done_result`
+    and is not suggested again. A suggestion only: nothing here orders, prescribes,
+    schedules or bills (AC-099 to AC-101).
+    """
+
+    name: str
+    status: str
+    reason: str
+    done_date: str | None = None
+    done_result: str | None = None
+    source_links: list[SourceLink] = []
+
+
 class CaseSummaryPageResponse(ApiModel):
     """The one-page case summary: every section a clinician needs for a decision (AC-085 to AC-088).
 
@@ -662,11 +733,16 @@ class CaseSummaryPageResponse(ApiModel):
     evidence_against: list[CounterEvidenceRule] = []
     evidence_against_statement: str
     conflicting_labels: list[str] = []
+    evidence_against_items: list[EvidenceAgainstItem] = []
+    conflicting_label_items: list[ConflictingLabelItem] = []
+    plain_statements: list[str] = []
     criteria: CriteriaResults | None = None
     named_alternatives: list[str] = []
+    alternatives: list[NamedAlternative] = []
     look_alikes: list[LookAlike] = []
     workup: list[str] = []
     workup_reasoning: str | None = None
+    workup_items: list[WorkupItem] = []
     what_we_need: list[str] = []
 
 
@@ -701,3 +777,51 @@ class WorklistResponse(ApiModel):
     ordering_rule: str
     items: list[WorklistRow]
     matching_count: int
+
+
+DecisionChoice = Literal["agree", "disagree", "need_more_info"]
+
+
+class DecisionCreateRequest(ApiModel):
+    """The clinician's decision and free-text reason.
+
+    A reason is required for `disagree` and `need_more_info`; a blank reason does not count.
+    """
+
+    decision: DecisionChoice
+    reason: str | None = None
+
+
+class DecisionRead(ApiModel):
+    """One recorded decision with its author, time, tier shown and pack version (AC-107, AC-109)."""
+
+    id: str
+    patient_id: str
+    decision: DecisionChoice
+    reason: str | None = None
+    author_id: str
+    author_email: str
+    recorded_at: str
+    tier_shown: str
+    pack_version: str
+
+
+class DecisionExportEntry(ApiModel):
+    """One decision of the feedback export, with its patient, tier and pack version (AC-110)."""
+
+    id: str
+    patient_id: str
+    decision: DecisionChoice
+    reason: str | None = None
+    author_id: str
+    recorded_at: str
+    tier_shown: str
+    pack_version: str
+
+
+class DecisionExportResponse(ApiModel):
+    """Every recorded decision, oldest first, for engine tuning."""
+
+    exported_at: str
+    count: int
+    decisions: list[DecisionExportEntry]

@@ -88,6 +88,21 @@ class Decision(Base):
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class ClinicianDecision(Base):
+    """One decision a clinician recorded on a case; rows are only ever added."""
+
+    __tablename__ = "clinician_decisions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    patient_id: Mapped[str] = mapped_column(String(36), ForeignKey("patients.id"), nullable=False)
+    decision: Mapped[str] = mapped_column(String(20), nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    author_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    tier_shown: Mapped[str] = mapped_column(String(50), nullable=False)
+    pack_version: Mapped[str] = mapped_column(String(100), nullable=False)
+
+
 class Outcome(Base):
     """The outcome a clinician records for one patient."""
 

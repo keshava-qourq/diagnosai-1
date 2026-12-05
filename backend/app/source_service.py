@@ -14,10 +14,11 @@ from app.schemas import (
     QuoteOffset,
     SourceDetail,
 )
-from app.services import INTAKE_QUESTIONS
+from app.services import INTAKE_QUESTIONS, describe_resource
 from app.timeline_service import SOURCE_TAGS
 
 SOURCE_TYPES = tuple(SOURCE_TAGS)
+_REPORT_TYPES = ("DiagnosticReport", "ImagingStudy")
 _SENTENCE = re.compile(r"[^.!?]+[.!?]?")
 
 
@@ -78,6 +79,9 @@ def resolve_source(session: Session, source_type: str, ref_id: str) -> SourceDet
         if r is None:
             return None
         text = report_text(r.resource)
+        if text is None and r.resource_type in _REPORT_TYPES:
+            # A report with no narrative opens as the line that describes it.
+            text = describe_resource(r.resource)
         return SourceDetail(
             source_type=source_type,
             source_ref_id=r.id,

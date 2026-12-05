@@ -155,6 +155,42 @@ def test_tc214_insufficient_history_summary_lists_what_we_need(
     assert "crp" in text or "hla-b27" in text
 
 
+def test_tc294_insufficient_history_has_what_we_need_and_no_scored_workup(
+    client: TestClient, db_session: Session
+) -> None:
+    headers = _sign_in(client, db_session, "clinician")
+    _load(client, headers, LUIS)
+    summary = _summary(client, headers, LUIS)
+
+    tiers = _tiers(summary)
+    assert tiers
+    assert all(t == INSUFFICIENT for t in tiers), tiers
+
+    need = None
+    for item in _walk(summary):
+        if isinstance(item, dict):
+            for key, value in item.items():
+                if "whatweneed" in key.lower().replace("_", "").replace(" ", ""):
+                    need = value
+    assert need, summary
+    need_text = _text(need)
+    assert "intake" in need_text
+    assert "insurer" in need_text
+    assert "crp" in need_text or "hla-b27" in need_text
+
+    for item in _walk(summary):
+        if isinstance(item, dict):
+            for key, value in item.items():
+                if key in ("suggestedWorkup", "workup"):
+                    assert not any(
+                        "reason" in str(k).lower()
+                        for sub in _walk(value)
+                        if isinstance(sub, dict)
+                        for k in sub
+                    ), value
+    assert not LOW_WORD.search(_text(summary))
+
+
 def test_tc216_patient_with_enough_history_has_no_what_we_need_list(
     client: TestClient, db_session: Session
 ) -> None:

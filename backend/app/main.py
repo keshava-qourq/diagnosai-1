@@ -21,8 +21,10 @@ from app.database import DATABASE_URL, SessionLocal, engine
 from app.routers import auth as auth_routes
 from app.routers import (
     case_summary,
+    case_summary_result,
     clinical,
     condition_pack,
+    decisions,
     ingest,
     links,
     portal,
@@ -109,7 +111,9 @@ app.include_router(ingest.router)
 app.include_router(links.router)
 app.include_router(timeline.router)
 app.include_router(worklist_routes.router)
+app.include_router(case_summary_result.router)
 app.include_router(case_summary.router)
+app.include_router(decisions.router)
 app.include_router(clinical.router)
 app.include_router(portal.router)
 app.include_router(sources.router)
