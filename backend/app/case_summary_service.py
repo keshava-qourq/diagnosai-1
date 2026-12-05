@@ -25,6 +25,7 @@ from app.schemas import (
     DetectedSignal,
     EvidenceAgainstItem,
     LookAlike,
+    NamedAlternative,
     SourceLink,
 )
 from app.services import INSUFFICIENT_TIER, SYNTHETIC_LABEL, describe_resource, score_patient
@@ -303,6 +304,40 @@ def plain_statements(
     return statements
 
 
+_NEXT_STEPS = {
+    "osteitis_condensans_ilii": (
+        "Rheumatology review of the imaging to consider; no treatment change."
+    ),
+    "fibromyalgia_pattern": (
+        "Clinical review of the widespread pain pattern to consider; no treatment change."
+    ),
+}
+_DEFAULT_NEXT_STEP = "Clinician review of this pattern to consider; no treatment change."
+
+
+def named_alternatives_from(looks: list[LookAlike]) -> list[NamedAlternative]:
+    """The pack's configured look-alikes that name an alternative, as patterns to consider."""
+    out = []
+    for look in looks:
+        if not look.alternative or look.alternative == look.name:
+            continue
+        out.append(
+            NamedAlternative(
+                id=look.id,
+                name=look.alternative,
+                supporting_items=look.evidence,
+                source_links=look.source_links,
+                suggested_next_step=_NEXT_STEPS.get(look.id, _DEFAULT_NEXT_STEP),
+                statement=(
+                    f"{look.alternative[:1].upper()}{look.alternative[1:]} is a pattern to "
+                    "consider that may fit better than axial spondyloarthritis. "
+                    "It is not a diagnosis."
+                ),
+            )
+        )
+    return out
+
+
 def _statement(tier: str) -> str:
     if tier == INSUFFICIENT_TIER:
         return (
@@ -372,6 +407,7 @@ def assemble(
         criteria=CriteriaResults.model_validate(raw_criteria) if raw_criteria else None,
         named_alternatives=[str(n) for n in result.get("namedAlternatives") or []],
         look_alikes=looks,
+        alternatives=named_alternatives_from(looks),
         workup=workup,
         workup_reasoning=reasoning,
         what_we_need=needs if insufficient else [],

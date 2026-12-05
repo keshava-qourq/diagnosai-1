@@ -672,6 +672,23 @@ class ConflictingLabelItem(ApiModel):
     source_links: list[SourceLink] = []
 
 
+class NamedAlternative(ApiModel):
+    """A look-alike pattern to consider, from the pack's configured look-alikes only (AC-096 to AC-098).
+
+    `name` is the pattern as worded, for example "pattern consistent with osteitis condensans
+    ilii". `supporting_items` are the evidence behind it, `suggested_next_step` is the review
+    suggested (never an order or treatment change) and `statement` says it is a pattern to
+    consider and not a diagnosis.
+    """
+
+    id: str
+    name: str
+    supporting_items: list[EvidenceMatch] = []
+    source_links: list[SourceLink] = []
+    suggested_next_step: str | None = None
+    statement: str
+
+
 class CaseSummaryPageResponse(ApiModel):
     """The one-page case summary: every section a clinician needs for a decision (AC-085 to AC-088).
 
@@ -702,6 +719,7 @@ class CaseSummaryPageResponse(ApiModel):
     plain_statements: list[str] = []
     criteria: CriteriaResults | None = None
     named_alternatives: list[str] = []
+    alternatives: list[NamedAlternative] = []
     look_alikes: list[LookAlike] = []
     workup: list[str] = []
     workup_reasoning: str | None = None

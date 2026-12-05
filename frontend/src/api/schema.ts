@@ -778,6 +778,11 @@ export interface components {
              */
             namedAlternatives: string[];
             /**
+             * Alternatives
+             * @default []
+             */
+            alternatives: components["schemas"]["NamedAlternative"][];
+            /**
              * Lookalikes
              * @default []
              */
@@ -1339,6 +1344,35 @@ export interface components {
             modelVersion?: string | null;
             /** Datasetversion */
             datasetVersion?: string | null;
+        };
+        /**
+         * NamedAlternative
+         * @description A look-alike pattern to consider, from the pack's configured look-alikes only (AC-096 to AC-098).
+         *
+         *     `name` is the pattern as worded, for example "pattern consistent with osteitis condensans
+         *     ilii". `supporting_items` are the evidence behind it, `suggested_next_step` is the review
+         *     suggested (never an order or treatment change) and `statement` says it is a pattern to
+         *     consider and not a diagnosis.
+         */
+        NamedAlternative: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Supportingitems
+             * @default []
+             */
+            supportingItems: components["schemas"]["EvidenceMatch"][];
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+            /** Suggestednextstep */
+            suggestedNextStep?: string | null;
+            /** Statement */
+            statement: string;
         };
         /** OutcomeRequest */
         OutcomeRequest: {

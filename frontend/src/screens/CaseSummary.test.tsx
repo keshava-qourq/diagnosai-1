@@ -475,6 +475,51 @@ describe("CaseSummary timeline", () => {
   });
 });
 
+describe("CaseSummary named alternatives from the API", () => {
+  it("[AC-096] [AC-097] [AC-098] shows the alternative as a pattern, with support and next step", async () => {
+    vi.spyOn(api, "GET").mockImplementation(((path: string) =>
+      Promise.resolve({
+        data:
+          path === "/api/patients/{patient_id}/case-summary"
+            ? {
+                label: "Synthetic data",
+                patient_id: "synth-hero-03",
+                alternatives: [
+                  {
+                    id: "oci",
+                    name: "pattern consistent with osteitis condensans ilii",
+                    statement: "zzA pattern to consider, not a diagnosis",
+                    supporting_items: [
+                      {
+                        description: "zzSclerosis on MRI",
+                        date: "2022-01-02",
+                        source_type: "finding",
+                        source_ref_id: "f1",
+                      },
+                    ],
+                    suggested_next_step: "zzRheumatology review of imaging, no treatment change",
+                  },
+                ],
+              }
+            : null,
+      })) as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByText("pattern consistent with osteitis condensans ilii"),
+    ).toBeTruthy();
+    expect(screen.getByText("zzA pattern to consider, not a diagnosis")).toBeTruthy();
+    expect(screen.getByText("zzSclerosis on MRI").closest("a")?.getAttribute("href")).toBe(
+      "/api/sources/finding/f1",
+    );
+    expect(screen.getByText(/zzRheumatology review of imaging/)).toBeTruthy();
+  });
+});
+
 describe("CaseSummary evidence against from the API", () => {
   const summary = (extra: object) => ({
     label: "Synthetic data",

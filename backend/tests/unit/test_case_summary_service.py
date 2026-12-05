@@ -136,3 +136,19 @@ def test_ac091_ac092_hannah_items_each_carry_a_source(db_session) -> None:
         assert items[key].source_type and items[key].source_ref_id, key
         assert items[key].date, key
     assert items["postpartum_onset"].source_type == "intake"
+
+
+def test_ac098_alternative_is_a_pattern_not_a_diagnosis() -> None:
+    from app.case_summary_service import named_alternatives_from
+    from app.schemas import LookAlike
+
+    look = LookAlike(
+        id="osteitis_condensans_ilii",
+        name="Osteitis condensans ilii pattern",
+        alternative="pattern consistent with osteitis condensans ilii",
+    )
+    plain = LookAlike(id="mechanical_back_pain", name="Mechanical", alternative="Mechanical")
+    out = named_alternatives_from([look, plain])
+    assert [a.id for a in out] == ["osteitis_condensans_ilii"]
+    assert "not a diagnosis" in out[0].statement
+    assert "no treatment change" in (out[0].suggested_next_step or "")

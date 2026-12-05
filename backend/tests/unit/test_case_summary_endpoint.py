@@ -36,3 +36,42 @@ def test_ac084_demo_viewer_is_refused_with_no_data(client: TestClient, db_sessio
 def test_ac083_without_a_session_is_refused(client: TestClient) -> None:
     r = client.get("/api/patients/synth-hero-04/case-summary")
     assert r.status_code == 401
+
+
+def _summary(client: TestClient, db_session: Session, patient: str) -> dict:
+    h = _headers(client, db_session, CLINICIAN_ROLE)
+    r = client.get(f"/api/patients/{patient}/case-summary", headers=h)
+    assert r.status_code == 200
+    return r.json()
+
+
+def test_ac096_hannah_names_osteitis_condensans_ilii(
+    client: TestClient, db_session: Session
+) -> None:
+    body = _summary(client, db_session, "synth-hero-03")
+    alt = next(a for a in body["alternatives"] if a["id"] == "osteitis_condensans_ilii")
+    assert alt["name"] == "pattern consistent with osteitis condensans ilii"
+    assert alt["supportingItems"]
+    assert "rheumatology review" in alt["suggestedNextStep"].lower()
+    assert "no treatment change" in alt["suggestedNextStep"].lower()
+
+
+def test_ac097_dana_names_fibromyalgia_and_is_not_high(
+    client: TestClient, db_session: Session
+) -> None:
+    body = _summary(client, db_session, "synth-hero-06")
+    alt = next(a for a in body["alternatives"] if a["id"] == "fibromyalgia_pattern")
+    assert "fibromyalgia" in alt["name"]
+    assert alt["supportingItems"]
+    assert body["tier"] != "High"
+
+
+def test_ac098_alternatives_are_patterns_not_diagnoses(
+    client: TestClient, db_session: Session
+) -> None:
+    body = _summary(client, db_session, "synth-hero-03")
+    configured = {"osteitis_condensans_ilii", "fibromyalgia_pattern", "mechanical_back_pain"}
+    for alt in body["alternatives"]:
+        assert alt["id"] in configured
+        assert "pattern to consider" in alt["statement"]
+        assert "not a diagnosis" in alt["statement"]

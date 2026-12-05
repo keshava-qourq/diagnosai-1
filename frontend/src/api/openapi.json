@@ -1854,6 +1854,14 @@
             "title": "Namedalternatives",
             "default": []
           },
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/NamedAlternative"
+            },
+            "type": "array",
+            "title": "Alternatives",
+            "default": []
+          },
           "lookAlikes": {
             "items": {
               "$ref": "#/components/schemas/LookAlike"
@@ -3208,6 +3216,57 @@
         ],
         "title": "ModelScoresLoadRequest",
         "description": "Which supplied file of pre-computed boosted-tree scores to import, read by its key.\n\nThe file holds one score per patient identifier. `model_name` and `model_version` are\nrecorded against every score; when omitted they are read from the file. Import only:\nnothing is trained (AC-036, AC-039)."
+      },
+      "NamedAlternative": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "supportingItems": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceMatch"
+            },
+            "type": "array",
+            "title": "Supportingitems",
+            "default": []
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          },
+          "suggestedNextStep": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestednextstep"
+          },
+          "statement": {
+            "type": "string",
+            "title": "Statement"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "statement"
+        ],
+        "title": "NamedAlternative",
+        "description": "A look-alike pattern to consider, from the pack's configured look-alikes only (AC-096 to AC-098).\n\n`name` is the pattern as worded, for example \"pattern consistent with osteitis condensans\nilii\". `supporting_items` are the evidence behind it, `suggested_next_step` is the review\nsuggested (never an order or treatment change) and `statement` says it is a pattern to\nconsider and not a diagnosis."
       },
       "OutcomeRequest": {
         "properties": {

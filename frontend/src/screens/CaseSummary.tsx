@@ -1721,6 +1721,7 @@ export default function Screen() {
   const [cs, setCs] = React.useState(null);
   const apiAg = cs && Array.isArray(cs.evidence_against_items) ? cs.evidence_against_items : [];
   const apiConf = cs && Array.isArray(cs.conflicting_label_items) ? cs.conflicting_label_items : [];
+  const apiAlt = cs && Array.isArray(cs.alternatives) ? cs.alternatives : [];
   const apiPlain = cs && Array.isArray(cs.plain_statements) ? cs.plain_statements : [];
   const [order, setOrder] = React.useState("asc");
   const [panel, setPanel] = React.useState(null);
@@ -2654,7 +2655,41 @@ export default function Screen() {
               title="Named alternatives"
               sub="Patterns to consider. None is a diagnosis."
             >
-              {suppAlt.length === 0 ? (
+              {apiAlt.length > 0 ? (
+                apiAlt.map((a) => (
+                  <div key={a.id || a.name} data-api-alternative={a.id}>
+                    <h3 style={{ fontSize: 15, fontWeight: 600 }}>{a.name}</h3>
+                    <p className="dx-lab">{a.statement}</p>
+                    <ul style={{ marginTop: 8 }}>
+                      {(a.supporting_items || []).map((s, i) => (
+                        <li
+                          key={`${s.description}-${i}`}
+                          className="dx-row"
+                          style={{ padding: 12 }}
+                        >
+                          <div style={{ flex: "1 1 160px" }}>
+                            <div>
+                              {s.source_type && s.source_ref_id ? (
+                                <a href={srcHref(s.source_type, s.source_ref_id)}>
+                                  {s.description}
+                                </a>
+                              ) : (
+                                s.description
+                              )}
+                            </div>
+                            {s.date && <div className="dx-lab dx-num">{s.date}</div>}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                    {a.suggested_next_step && (
+                      <p style={{ marginTop: 12 }}>
+                        <strong>Suggested next step:</strong> {a.suggested_next_step}
+                      </p>
+                    )}
+                  </div>
+                ))
+              ) : suppAlt.length === 0 ? (
                 <Note title="No look-alike rule fired">
                   No configured look-alike pattern matches the data as of {fmt(asOf)}. DiagnosAI
                   names only axSpA and its configured look-alikes.
