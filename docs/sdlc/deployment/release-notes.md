@@ -3,6 +3,18 @@
 > Maintained by QuorQ AI SDLC. Text between `sdlc:auto` markers is regenerated; anything outside them is yours and is kept.
 
 <!-- sdlc:auto:start releases -->
+## c63303f4060d — 2026-12-05
+
+**Commit:** `c63303f`
+
+**Delivered:**
+- US-025: See the evidence against and conflicting labels already in the record
+- US-026: See which ASAS/SPARTAN criteria are met and which are missing
+- US-027: See named alternative diagnoses when the pattern fits something else
+- US-028: See a suggested workup with the reasoning for each item
+- US-029: Drill down from any flag to its source record in one click
+- US-030: Record my decision on a flagged case
+
 ## 290cf4d3cff2 — 2026-12-04
 
 **Commit:** `290cf4d`
