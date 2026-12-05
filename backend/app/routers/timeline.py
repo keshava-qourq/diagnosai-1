@@ -3,13 +3,14 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import errors
 from app.access import case_user
 from app.database import get_db
 from app.demo_dataset import ensure_demo_patient
-from app.models import User
+from app.models import IntakeAnswer, User
 from app.services import find_patient
 from app.timeline_service import build_timeline
 
@@ -31,8 +32,18 @@ def get_timeline(
     categories: Annotated[list[str] | None, Query()] = None,
 ) -> dict[str, object]:
     """Merged timeline with source tags, category filter, hidden count and gaps."""
-    ensure_demo_patient(session, patient_id)
     patient = find_patient(session, patient_id)
+    # The demonstration history is put in place for a patient not yet loaded (or loaded
+    # without intake answers); a patient whose own intake answers are on file keeps its own.
+    has_answers = patient is not None and (
+        session.scalars(
+            select(IntakeAnswer.id).where(IntakeAnswer.patient_id == patient.id)
+        ).first()
+        is not None
+    )
+    if not has_answers:
+        ensure_demo_patient(session, patient_id)
+        patient = find_patient(session, patient_id)
     if patient is None:
         raise HTTPException(errors.PATIENT_NOT_FOUND.status, errors.PATIENT_NOT_FOUND.message)
     body = build_timeline(session, patient, categories).model_dump(by_alias=True)
