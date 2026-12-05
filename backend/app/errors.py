@@ -169,6 +169,18 @@ DECISION_REASON_REQUIRED = ApiError(
     message="A reason is required for disagree and need more info.",
 )
 
+# POST /api/portal/{token}/intake/answers
+INTAKE_ANSWER_REQUIRED = ApiError(
+    status=422,
+    code="intake_answer_required",
+    message="An answer is needed, or choose I'm not sure.",
+)
+INTAKE_QUESTION_UNKNOWN = ApiError(
+    status=422,
+    code="intake_question_unknown",
+    message="This question is not part of the intake.",
+)
+
 # POST /api/patients/{patient_id}/score
 AS_OF_DATE_INVALID = ApiError(
     status=422,

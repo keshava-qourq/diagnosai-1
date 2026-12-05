@@ -480,7 +480,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Next Question */
+        /**
+         * Next Question
+         * @description The next unanswered question with its progress position.
+         */
         get: operations["next_question_api_portal__token__intake_next_get"];
         put?: never;
         post?: never;
@@ -499,7 +502,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Save Answer */
+        /**
+         * Save Answer
+         * @description Saves one answer and re-scores the patient.
+         */
         post: operations["save_answer_api_portal__token__intake_answers_post"];
         delete?: never;
         options?: never;
@@ -1508,12 +1514,92 @@ export interface components {
             /** Startedat */
             startedAt: string;
         };
-        /** IntakeAnswerRequest */
+        /**
+         * IntakeAnswerRequest
+         * @description One answer. Send `unknown` true for "I'm not sure" (stored as unknown, not as a No).
+         *
+         *     `answer` is the value for every other question; `body_map_areas` holds the affected areas
+         *     of the body map question.
+         */
         IntakeAnswerRequest: {
             /** Questionid */
             questionId: string;
             /** Answer */
-            answer: string;
+            answer?: string | null;
+            /**
+             * Unknown
+             * @default false
+             */
+            unknown: boolean;
+            /**
+             * Bodymapareas
+             * @default []
+             */
+            bodyMapAreas: string[];
+        };
+        /**
+         * IntakeAnswerResponse
+         * @description Confirmation that the answer is saved; `unknown` says it was stored as unknown.
+         */
+        IntakeAnswerResponse: {
+            /** Label */
+            label: string;
+            /** Saved */
+            saved: boolean;
+            /** Unknown */
+            unknown: boolean;
+            progress: components["schemas"]["IntakeProgress"];
+            /** Done */
+            done: boolean;
+        };
+        /**
+         * IntakeNextResponse
+         * @description The next unanswered question, or none with `done` true when the intake is complete.
+         */
+        IntakeNextResponse: {
+            /** Label */
+            label: string;
+            question?: components["schemas"]["IntakeQuestion"] | null;
+            progress: components["schemas"]["IntakeProgress"];
+            /** Done */
+            done: boolean;
+        };
+        /**
+         * IntakeProgress
+         * @description Where the patient is in the intake: `position` is the 1-based number of the current
+         *     question (or `total` when done), `answered` and `remaining` count the questions.
+         */
+        IntakeProgress: {
+            /** Position */
+            position: number;
+            /** Answered */
+            answered: number;
+            /** Remaining */
+            remaining: number;
+            /** Total */
+            total: number;
+        };
+        /**
+         * IntakeQuestion
+         * @description One intake question with its 'why we ask' note.
+         *
+         *     `answer_type` is "duration", "yes_no", "choice", "text" or "body_map"; `options` lists the
+         *     choices when there are any. Every question can be answered "I'm not sure".
+         */
+        IntakeQuestion: {
+            /** Questionid */
+            questionId: string;
+            /** Text */
+            text: string;
+            /** Whyweask */
+            whyWeAsk: string;
+            /** Answertype */
+            answerType: string;
+            /**
+             * Options
+             * @default []
+             */
+            options: string[];
         };
         /**
          * LinkIssueRequest
@@ -3056,8 +3142,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["IntakeNextResponse"];
                 };
+            };
+            /** @description This link is no longer valid. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -3091,17 +3184,22 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["IntakeAnswerResponse"];
                 };
             };
-            /** @description Validation Error */
+            /** @description This link is no longer valid. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An answer is needed, or choose I'm not sure. / This question is not part of the intake. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
+                content?: never;
             };
         };
     };

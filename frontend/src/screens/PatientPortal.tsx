@@ -10,6 +10,7 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 import HealthStory from "./HealthStory";
+import SymptomIntake from "./SymptomIntake";
 
 const { Select } = UI;
 
@@ -685,7 +686,12 @@ function qrCells(seed) {
 // The patient side opened from an invite link: no sign-in, one patient, small-screen layout.
 export function InvitePortal() {
   const { token } = useParams();
-  return <HealthStory token={token || ""} />;
+  return (
+    <>
+      <HealthStory token={token || ""} />
+      <SymptomIntake token={token || ""} />
+    </>
+  );
 }
 
 export default function Screen() {

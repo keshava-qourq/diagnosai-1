@@ -1201,6 +1201,7 @@
           "Portal"
         ],
         "summary": "Next Question",
+        "description": "The next unanswered question with its progress position.",
         "operationId": "next_question_api_portal__token__intake_next_get",
         "parameters": [
           {
@@ -1219,11 +1220,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "title": "Response Next Question Api Portal  Token  Intake Next Get"
+                  "$ref": "#/components/schemas/IntakeNextResponse"
                 }
               }
             }
+          },
+          "410": {
+            "description": "This link is no longer valid."
           },
           "422": {
             "description": "Validation Error",
@@ -1244,6 +1247,7 @@
           "Portal"
         ],
         "summary": "Save Answer",
+        "description": "Saves one answer and re-scores the patient.",
         "operationId": "save_answer_api_portal__token__intake_answers_post",
         "parameters": [
           {
@@ -1272,21 +1276,16 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "title": "Response Save Answer Api Portal  Token  Intake Answers Post"
+                  "$ref": "#/components/schemas/IntakeAnswerResponse"
                 }
               }
             }
           },
+          "410": {
+            "description": "This link is no longer valid."
+          },
           "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
+            "description": "An answer is needed, or choose I'm not sure. / This question is not part of the intake."
           }
         }
       }
@@ -3614,16 +3613,168 @@
             "title": "Questionid"
           },
           "answer": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Answer"
+          },
+          "unknown": {
+            "type": "boolean",
+            "title": "Unknown",
+            "default": false
+          },
+          "bodyMapAreas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bodymapareas",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "questionId"
+        ],
+        "title": "IntakeAnswerRequest",
+        "description": "One answer. Send `unknown` true for \"I'm not sure\" (stored as unknown, not as a No).\n\n`answer` is the value for every other question; `body_map_areas` holds the affected areas\nof the body map question."
+      },
+      "IntakeAnswerResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved"
+          },
+          "unknown": {
+            "type": "boolean",
+            "title": "Unknown"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/IntakeProgress"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "saved",
+          "unknown",
+          "progress",
+          "done"
+        ],
+        "title": "IntakeAnswerResponse",
+        "description": "Confirmation that the answer is saved; `unknown` says it was stored as unknown."
+      },
+      "IntakeNextResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntakeQuestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "$ref": "#/components/schemas/IntakeProgress"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "progress",
+          "done"
+        ],
+        "title": "IntakeNextResponse",
+        "description": "The next unanswered question, or none with `done` true when the intake is complete."
+      },
+      "IntakeProgress": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "answered": {
+            "type": "integer",
+            "title": "Answered"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "position",
+          "answered",
+          "remaining",
+          "total"
+        ],
+        "title": "IntakeProgress",
+        "description": "Where the patient is in the intake: `position` is the 1-based number of the current\nquestion (or `total` when done), `answered` and `remaining` count the questions."
+      },
+      "IntakeQuestion": {
+        "properties": {
+          "questionId": {
+            "type": "string",
+            "title": "Questionid"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "whyWeAsk": {
+            "type": "string",
+            "title": "Whyweask"
+          },
+          "answerType": {
+            "type": "string",
+            "title": "Answertype"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options",
+            "default": []
           }
         },
         "type": "object",
         "required": [
           "questionId",
-          "answer"
+          "text",
+          "whyWeAsk",
+          "answerType"
         ],
-        "title": "IntakeAnswerRequest"
+        "title": "IntakeQuestion",
+        "description": "One intake question with its 'why we ask' note.\n\n`answer_type` is \"duration\", \"yes_no\", \"choice\", \"text\" or \"body_map\"; `options` lists the\nchoices when there are any. Every question can be answered \"I'm not sure\"."
       },
       "LinkIssueRequest": {
         "properties": {

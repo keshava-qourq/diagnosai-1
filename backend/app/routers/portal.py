@@ -4,37 +4,36 @@ Every route opens the link first; an unknown, altered, revoked or expired token 
 same refusal and no patient data.
 """
 
-from datetime import UTC, datetime
 from typing import Annotated
-from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import errors
-from app.api_model import ApiModel
+from app import errors, intake_service
+from app.condition_pack import registry
+from app.criteria_service import store_criteria
 from app.database import get_db
+from app.evidence_service import attach_source_refs, store_evidence
 from app.models import AccessLink, IntakeAnswer, Patient
-from app.schemas import PortalHealthStory
+from app.schemas import (
+    IntakeAnswerRequest,
+    IntakeAnswerResponse,
+    IntakeNextResponse,
+    PortalHealthStory,
+)
 from app.services import (
-    INTAKE_QUESTIONS,
     SHARE_LINK_HOURS,
     SYNTHETIC_LABEL,
     LinkNoLongerValid,
     find_valid_link,
     issue_access_link,
     patient_items,
-    pending_questions,
+    score_patient,
 )
 from app.timeline_service import build_portal_story
 
 router = APIRouter(prefix="/api/portal", tags=["Portal"])
-
-
-class IntakeAnswerRequest(ApiModel):
-    question_id: str
-    answer: str
 
 
 def _open(session: Session, token: str) -> tuple[AccessLink, Patient]:
@@ -73,39 +72,70 @@ def health_story(token: str, session: Annotated[Session, Depends(get_db)]) -> Po
     return story
 
 
-@router.get("/{token}/intake/next")
-def next_question(token: str, session: Annotated[Session, Depends(get_db)]) -> dict[str, object]:
+@router.get(
+    "/{token}/intake/next",
+    response_model=IntakeNextResponse,
+    responses={
+        errors.LINK_NO_LONGER_VALID.status: {"description": errors.LINK_NO_LONGER_VALID.message},
+    },
+)
+def next_question(token: str, session: Annotated[Session, Depends(get_db)]) -> IntakeNextResponse:
+    """The next unanswered question with its progress position."""
     _, patient = _open(session, token)
-    answered = _answers(session, patient)
-    pending = pending_questions(session, patient, set(answered))
-    return {
-        "label": SYNTHETIC_LABEL,
-        "question": pending[0] if pending else None,
-        "done": not pending,
-    }
+    answered = intake_service.answered_ids(session, patient)
+    question = intake_service.next_unanswered(answered)
+    return IntakeNextResponse(
+        label=SYNTHETIC_LABEL,
+        question=question,
+        progress=intake_service.build_progress(answered),
+        done=question is None,
+    )
 
 
-@router.post("/{token}/intake/answers")
+@router.post(
+    "/{token}/intake/answers",
+    response_model=IntakeAnswerResponse,
+    responses={
+        errors.LINK_NO_LONGER_VALID.status: {"description": errors.LINK_NO_LONGER_VALID.message},
+        errors.INTAKE_ANSWER_REQUIRED.status: {
+            "description": f"{errors.INTAKE_ANSWER_REQUIRED.message} "
+            f"/ {errors.INTAKE_QUESTION_UNKNOWN.message}"
+        },
+    },
+)
 def save_answer(
     token: str, body: IntakeAnswerRequest, session: Annotated[Session, Depends(get_db)]
-) -> dict[str, object]:
+) -> IntakeAnswerResponse:
+    """Saves one answer and re-scores the patient."""
     _, patient = _open(session, token)
-    if body.question_id not in {q["questionId"] for q in INTAKE_QUESTIONS}:
-        raise HTTPException(422, "Unknown question.")
-    answer = body.answer.strip()
-    if not answer or len(answer) > 500:
-        raise HTTPException(422, "An answer of 1 to 500 characters is required.")
-    session.add(
-        IntakeAnswer(
-            id=str(uuid4()),
-            patient_id=patient.id,
-            question_id=body.question_id,
-            answer=answer,
-            answered_at=datetime.now(UTC),
+    question = intake_service.find_question(body.question_id)
+    if question is None:
+        raise HTTPException(
+            errors.INTAKE_QUESTION_UNKNOWN.status, errors.INTAKE_QUESTION_UNKNOWN.message
         )
-    )
+    text = intake_service.answer_text(question, body.answer, body.unknown, body.body_map_areas)
+    if text is None:
+        raise HTTPException(
+            errors.INTAKE_ANSWER_REQUIRED.status, errors.INTAKE_ANSWER_REQUIRED.message
+        )
+    intake_service.save_answer(session, patient, question.question_id, text)
+    pack = registry.current_pack(session)
+    if pack is not None:
+        result = score_patient(session, patient, pack, None)
+        attach_source_refs(session, patient, result)
+        signals = result["detectedSignals"]
+        store_evidence(session, patient, signals if isinstance(signals, list) else [], None)
+        criteria = result["criteriaResults"]
+        store_criteria(session, patient, pack, None, criteria if isinstance(criteria, dict) else {})
     session.commit()
-    return {"label": SYNTHETIC_LABEL, "saved": True}
+    answered = intake_service.answered_ids(session, patient)
+    return IntakeAnswerResponse(
+        label=SYNTHETIC_LABEL,
+        saved=True,
+        unknown=body.unknown,
+        progress=intake_service.build_progress(answered),
+        done=intake_service.next_unanswered(answered) is None,
+    )
 
 
 @router.get("/{token}/visit-prep")

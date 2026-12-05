@@ -258,6 +258,62 @@ class PortalHealthStory(ApiModel):
     gaps: list[PortalStoryGap] = []
 
 
+class IntakeQuestion(ApiModel):
+    """One intake question with its 'why we ask' note.
+
+    `answer_type` is "duration", "yes_no", "choice", "text" or "body_map"; `options` lists the
+    choices when there are any. Every question can be answered "I'm not sure".
+    """
+
+    question_id: str
+    text: str
+    why_we_ask: str
+    answer_type: str
+    options: list[str] = []
+
+
+class IntakeProgress(ApiModel):
+    """Where the patient is in the intake: `position` is the 1-based number of the current
+    question (or `total` when done), `answered` and `remaining` count the questions."""
+
+    position: int
+    answered: int
+    remaining: int
+    total: int
+
+
+class IntakeNextResponse(ApiModel):
+    """The next unanswered question, or none with `done` true when the intake is complete."""
+
+    label: str
+    question: IntakeQuestion | None = None
+    progress: IntakeProgress
+    done: bool
+
+
+class IntakeAnswerRequest(ApiModel):
+    """One answer. Send `unknown` true for "I'm not sure" (stored as unknown, not as a No).
+
+    `answer` is the value for every other question; `body_map_areas` holds the affected areas
+    of the body map question.
+    """
+
+    question_id: str
+    answer: str | None = None
+    unknown: bool = False
+    body_map_areas: list[str] = []
+
+
+class IntakeAnswerResponse(ApiModel):
+    """Confirmation that the answer is saved; `unknown` says it was stored as unknown."""
+
+    label: str
+    saved: bool
+    unknown: bool
+    progress: IntakeProgress
+    done: bool
+
+
 class DemoPersona(ApiModel):
     """One hero persona (synth-hero-01..06) of the demo persona picker."""
 
