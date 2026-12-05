@@ -28,6 +28,7 @@ from app.routers import (
     demo,
     ingest,
     links,
+    outcomes,
     portal,
     sources,
     timeline,
@@ -115,6 +116,7 @@ app.include_router(worklist_routes.router)
 app.include_router(case_summary_result.router)
 app.include_router(case_summary.router)
 app.include_router(decisions.router)
+app.include_router(outcomes.router)
 app.include_router(clinical.router)
 app.include_router(portal.router)
 app.include_router(sources.router)

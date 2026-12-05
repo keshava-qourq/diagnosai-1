@@ -927,6 +927,52 @@ class WorklistResponse(ApiModel):
     matching_count: int
 
 
+OutcomeResult = Literal["positive", "negative", "equivocal", "borderline"]
+OverallOutcome = Literal["positive", "negative", "equivocal"]
+
+
+class OutcomeCreateRequest(ApiModel):
+    """The results of a workup done outside the tool (AC-111, AC-113).
+
+    `hla_b27_result`, `crp_result` and `si_joint_mri_result` are each required; a missing one
+    is refused with the result named. `crp_value_mg_l` is the CRP value and `workup_date` the
+    ISO date the workup was done.
+    """
+
+    hla_b27_result: OutcomeResult | None = None
+    crp_result: OutcomeResult | None = None
+    crp_value_mg_l: float | None = None
+    si_joint_mri_result: OutcomeResult | None = None
+    workup_date: str | None = None
+
+
+class OutcomeRead(ApiModel):
+    """A recorded workup outcome and the tier change it caused.
+
+    `outcome` is the overall result (positive, negative or equivocal). `tier` is the tier now
+    shown and `previous_tier` the tier before the outcome, kept in the history. `reason` is
+    'workup negative' for a negative outcome. `applied_rule` names the pack outcome rule that
+    changed the tier and is None when the pack defines no rule. `patient_update_text` is the
+    generated patient update, with no tier or score in it.
+    """
+
+    id: str
+    patient_id: str
+    outcome: OverallOutcome
+    hla_b27_result: OutcomeResult
+    crp_result: OutcomeResult
+    crp_value_mg_l: float | None = None
+    si_joint_mri_result: OutcomeResult
+    workup_date: str | None = None
+    tier: str
+    previous_tier: str
+    reason: str
+    applied_rule: str | None = None
+    patient_update_text: str
+    recorded_by: str
+    recorded_at: str
+
+
 DecisionChoice = Literal["agree", "disagree", "need_more_info"]
 
 

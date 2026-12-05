@@ -13,7 +13,7 @@ from typing import Any
 
 import yaml
 
-from app.condition_pack.schema import Pack, PackError, Rule
+from app.condition_pack.schema import OutcomeRule, Pack, PackError, Rule
 
 Path_ = tuple[str | int, ...]
 Lines = dict[Path_, int]
@@ -29,7 +29,14 @@ _TOP_REQUIRED = (
     "counter_evidence",
     "look_alikes",
 )
-_TOP_OPTIONAL = ("workup_text", "workup", "combination", "criteria", "sufficiency")
+_TOP_OPTIONAL = (
+    "workup_text",
+    "workup",
+    "combination",
+    "criteria",
+    "sufficiency",
+    "outcome_rules",
+)
 _SPARTAN_ITEMS = ("back_pain", "hla_b27", "raised_crp", "uveitis")
 
 
@@ -233,6 +240,27 @@ def _criteria(data: dict[str, Any], lines: Lines) -> dict[str, Any]:
     return out
 
 
+def _outcome_rules(data: dict[str, Any], lines: Lines) -> tuple[OutcomeRule, ...]:
+    if "outcome_rules" not in data:
+        return ()
+    rules = []
+    for i, item in enumerate(_list(data, "outcome_rules", (), lines)):
+        path: Path_ = ("outcome_rules", i)
+        obj = _object(item, path, lines, ("id", "outcome", "from", "to"))
+        outcome = _text(obj, "outcome", path, lines).strip().lower()
+        if outcome not in ("positive", "negative", "equivocal"):
+            raise _fail(lines, (*path, "outcome"), "must be positive, negative or equivocal")
+        rules.append(
+            OutcomeRule(
+                _text(obj, "id", path, lines),
+                outcome,
+                _text(obj, "from", path, lines),
+                _text(obj, "to", path, lines),
+            )
+        )
+    return tuple(rules)
+
+
 def parse_pack(text: str) -> Pack:
     """Validate the pack text and return it, or raise PackError naming field and line."""
     try:
@@ -301,6 +329,7 @@ def parse_pack(text: str) -> Pack:
         model_weight=model_weight,
         medium_label=middle,
         sufficiency_months=sufficiency_months,
+        outcome_rules=_outcome_rules(data, lines),
         **_criteria(data, lines),
     )
 

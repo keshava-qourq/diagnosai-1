@@ -23,6 +23,7 @@ from app.criteria_service import crp_value, stored_scoring
 from app.evidence_service import attach_source_refs
 from app.imaging_extraction import patient_findings
 from app.models import ClaimLine, FhirResource, IntakeAnswer, Patient
+from app.outcome_service import author_email, outcome_history, to_read
 from app.replay_service import history_dates
 from app.schemas import (
     ConflictingLabelItem,
@@ -619,6 +620,19 @@ def _prefer_intake_source(
             item.date = answer.answered_at.date().isoformat()
 
 
+def apply_outcomes(session: Session, patient: Patient, card: CaseSummaryCard) -> None:
+    """Show the latest recorded workup outcome: its tier and reason, and the tier history."""
+    rows = outcome_history(session, patient)
+    if not rows:
+        return
+    latest = rows[-1]
+    card.tier = latest.tier
+    card.tier_reason = latest.reason
+    card.previous_tier = latest.previous_tier
+    card.tier_history = [rows[0].previous_tier, *(r.tier for r in rows)]
+    card.workup_outcome = to_read(latest, patient.dataset_patient_id, author_email(session, latest))
+
+
 def build_case_summary(
     session: Session, patient: Patient, pack: Pack, as_of: date | None
 ) -> CaseSummaryCard:
@@ -646,6 +660,7 @@ def build_case_summary(
         _records(session, patient, result.get("asOfDate") if as_of else None),
     )
     _prefer_intake_source(session, patient, card, as_of)
+    apply_outcomes(session, patient, card)
     card.imaging_findings = [
         ImagingFindingItem(
             sentence=f.sentence,

@@ -775,6 +775,67 @@
         ]
       }
     },
+    "/api/patients/{patient_id}/outcomes": {
+      "post": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Record Outcome",
+        "operationId": "record_outcome_api_patients__patient_id__outcomes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutcomeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Record Outcome Api Patients  Patient Id  Outcomes Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patient_id}/score": {
       "post": {
         "tags": [
@@ -884,67 +945,6 @@
           },
           "404": {
             "description": "No patient was found for this identifier."
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/patients/{patient_id}/outcomes": {
-      "post": {
-        "tags": [
-          "Clinical"
-        ],
-        "summary": "Record Outcome",
-        "operationId": "record_outcome_api_patients__patient_id__outcomes_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "patient_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Patient Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OutcomeRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Record Outcome Api Patients  Patient Id  Outcomes Post"
-                }
-              }
-            }
           },
           "422": {
             "description": "Validation Error",
@@ -2021,6 +2021,46 @@
             "type": "array",
             "title": "Priordecisions",
             "default": []
+          },
+          "workupOutcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutcomeRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tierReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tierreason"
+          },
+          "previousTier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previoustier"
+          },
+          "tierHistory": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tierhistory",
+            "default": []
           }
         },
         "type": "object",
@@ -2346,6 +2386,46 @@
             },
             "type": "array",
             "title": "Priordecisions",
+            "default": []
+          },
+          "workupOutcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutcomeRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tierReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tierreason"
+          },
+          "previousTier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previoustier"
+          },
+          "tierHistory": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tierhistory",
             "default": []
           },
           "result": {
@@ -4063,6 +4143,211 @@
         ],
         "title": "ModelScoresLoadRequest",
         "description": "Which supplied file of pre-computed boosted-tree scores to import, read by its key.\n\nThe file holds one score per patient identifier. `model_name` and `model_version` are\nrecorded against every score; when omitted they are read from the file. Import only:\nnothing is trained (AC-036, AC-039)."
+      },
+      "OutcomeCreateRequest": {
+        "properties": {
+          "hlaB27Result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative",
+                  "equivocal",
+                  "borderline"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hlab27Result"
+          },
+          "crpResult": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative",
+                  "equivocal",
+                  "borderline"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crpresult"
+          },
+          "crpValueMgL": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crpvaluemgl"
+          },
+          "siJointMriResult": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative",
+                  "equivocal",
+                  "borderline"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sijointmriresult"
+          },
+          "workupDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workupdate"
+          }
+        },
+        "type": "object",
+        "title": "OutcomeCreateRequest",
+        "description": "The results of a workup done outside the tool (AC-111, AC-113).\n\n`hla_b27_result`, `crp_result` and `si_joint_mri_result` are each required; a missing one\nis refused with the result named. `crp_value_mg_l` is the CRP value and `workup_date` the\nISO date the workup was done."
+      },
+      "OutcomeRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative",
+              "equivocal"
+            ],
+            "title": "Outcome"
+          },
+          "hlaB27Result": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative",
+              "equivocal",
+              "borderline"
+            ],
+            "title": "Hlab27Result"
+          },
+          "crpResult": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative",
+              "equivocal",
+              "borderline"
+            ],
+            "title": "Crpresult"
+          },
+          "crpValueMgL": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crpvaluemgl"
+          },
+          "siJointMriResult": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative",
+              "equivocal",
+              "borderline"
+            ],
+            "title": "Sijointmriresult"
+          },
+          "workupDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workupdate"
+          },
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "previousTier": {
+            "type": "string",
+            "title": "Previoustier"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "appliedRule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appliedrule"
+          },
+          "patientUpdateText": {
+            "type": "string",
+            "title": "Patientupdatetext"
+          },
+          "recordedBy": {
+            "type": "string",
+            "title": "Recordedby"
+          },
+          "recordedAt": {
+            "type": "string",
+            "title": "Recordedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "outcome",
+          "hlaB27Result",
+          "crpResult",
+          "siJointMriResult",
+          "tier",
+          "previousTier",
+          "reason",
+          "patientUpdateText",
+          "recordedBy",
+          "recordedAt"
+        ],
+        "title": "OutcomeRead",
+        "description": "A recorded workup outcome and the tier change it caused.\n\n`outcome` is the overall result (positive, negative or equivocal). `tier` is the tier now\nshown and `previous_tier` the tier before the outcome, kept in the history. `reason` is\n'workup negative' for a negative outcome. `applied_rule` names the pack outcome rule that\nchanged the tier and is None when the pack defines no rule. `patient_update_text` is the\ngenerated patient update, with no tier or score in it."
       },
       "OutcomeRequest": {
         "properties": {

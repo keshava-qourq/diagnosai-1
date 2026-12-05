@@ -115,6 +115,28 @@ class Outcome(Base):
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class WorkupOutcome(Base):
+    """A workup outcome with the tier change it caused; the previous tier stays as history."""
+
+    __tablename__ = "workup_outcomes"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, nullable=False)
+    patient_id: Mapped[str] = mapped_column(String(36), ForeignKey("patients.id"), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(20), nullable=False)
+    hla_b27_result: Mapped[str] = mapped_column(String(20), nullable=False)
+    crp_result: Mapped[str] = mapped_column(String(20), nullable=False)
+    crp_value_mg_l: Mapped[float | None] = mapped_column(Float, nullable=True)
+    si_joint_mri_result: Mapped[str] = mapped_column(String(20), nullable=False)
+    workup_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    previous_tier: Mapped[str] = mapped_column(String(50), nullable=False)
+    tier: Mapped[str] = mapped_column(String(50), nullable=False)
+    reason: Mapped[str] = mapped_column(String(100), nullable=False)
+    applied_rule: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    patient_update_text: Mapped[str] = mapped_column(Text, nullable=False)
+    recorded_by: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class ReferralPacket(Base):
     """An exported referral packet, reachable for a limited time by its token."""
 

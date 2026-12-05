@@ -181,6 +181,13 @@ INTAKE_QUESTION_UNKNOWN = ApiError(
     message="This question is not part of the intake.",
 )
 
+# POST /api/patients/{patient_id}/outcomes (the message names the missing result)
+OUTCOME_RESULT_MISSING = ApiError(
+    status=422,
+    code="outcome_result_missing",
+    message="A result is missing: HLA-B27, CRP and SI-joint MRI results are all required.",
+)
+
 # POST /api/patients/{patient_id}/score
 AS_OF_DATE_INVALID = ApiError(
     status=422,

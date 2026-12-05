@@ -328,6 +328,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patient_id}/outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Outcome */
+        post: operations["record_outcome_api_patients__patient_id__outcomes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patient_id}/score": {
         parameters: {
             query?: never;
@@ -359,23 +376,6 @@ export interface paths {
         get: operations["replay_api_patients__patient_id__replay_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/patients/{patient_id}/outcomes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Record Outcome */
-        post: operations["record_outcome_api_patients__patient_id__outcomes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -858,6 +858,16 @@ export interface components {
              * @default []
              */
             priorDecisions: components["schemas"]["DecisionRead"][];
+            workupOutcome?: components["schemas"]["OutcomeRead"] | null;
+            /** Tierreason */
+            tierReason?: string | null;
+            /** Previoustier */
+            previousTier?: string | null;
+            /**
+             * Tierhistory
+             * @default []
+             */
+            tierHistory: string[];
         };
         /**
          * CaseSummaryResponse
@@ -1006,6 +1016,16 @@ export interface components {
              * @default []
              */
             priorDecisions: components["schemas"]["DecisionRead"][];
+            workupOutcome?: components["schemas"]["OutcomeRead"] | null;
+            /** Tierreason */
+            tierReason?: string | null;
+            /** Previoustier */
+            previousTier?: string | null;
+            /**
+             * Tierhistory
+             * @default []
+             */
+            tierHistory: string[];
             /** Result */
             result?: Record<string, never> | null;
         };
@@ -1732,6 +1752,80 @@ export interface components {
             modelVersion?: string | null;
             /** Datasetversion */
             datasetVersion?: string | null;
+        };
+        /**
+         * OutcomeCreateRequest
+         * @description The results of a workup done outside the tool (AC-111, AC-113).
+         *
+         *     `hla_b27_result`, `crp_result` and `si_joint_mri_result` are each required; a missing one
+         *     is refused with the result named. `crp_value_mg_l` is the CRP value and `workup_date` the
+         *     ISO date the workup was done.
+         */
+        OutcomeCreateRequest: {
+            /** Hlab27Result */
+            hlaB27Result?: ("positive" | "negative" | "equivocal" | "borderline") | null;
+            /** Crpresult */
+            crpResult?: ("positive" | "negative" | "equivocal" | "borderline") | null;
+            /** Crpvaluemgl */
+            crpValueMgL?: number | null;
+            /** Sijointmriresult */
+            siJointMriResult?: ("positive" | "negative" | "equivocal" | "borderline") | null;
+            /** Workupdate */
+            workupDate?: string | null;
+        };
+        /**
+         * OutcomeRead
+         * @description A recorded workup outcome and the tier change it caused.
+         *
+         *     `outcome` is the overall result (positive, negative or equivocal). `tier` is the tier now
+         *     shown and `previous_tier` the tier before the outcome, kept in the history. `reason` is
+         *     'workup negative' for a negative outcome. `applied_rule` names the pack outcome rule that
+         *     changed the tier and is None when the pack defines no rule. `patient_update_text` is the
+         *     generated patient update, with no tier or score in it.
+         */
+        OutcomeRead: {
+            /** Id */
+            id: string;
+            /** Patientid */
+            patientId: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "positive" | "negative" | "equivocal";
+            /**
+             * Hlab27Result
+             * @enum {string}
+             */
+            hlaB27Result: "positive" | "negative" | "equivocal" | "borderline";
+            /**
+             * Crpresult
+             * @enum {string}
+             */
+            crpResult: "positive" | "negative" | "equivocal" | "borderline";
+            /** Crpvaluemgl */
+            crpValueMgL?: number | null;
+            /**
+             * Sijointmriresult
+             * @enum {string}
+             */
+            siJointMriResult: "positive" | "negative" | "equivocal" | "borderline";
+            /** Workupdate */
+            workupDate?: string | null;
+            /** Tier */
+            tier: string;
+            /** Previoustier */
+            previousTier: string;
+            /** Reason */
+            reason: string;
+            /** Appliedrule */
+            appliedRule?: string | null;
+            /** Patientupdatetext */
+            patientUpdateText: string;
+            /** Recordedby */
+            recordedBy: string;
+            /** Recordedat */
+            recordedAt: string;
         };
         /** OutcomeRequest */
         OutcomeRequest: {
@@ -2900,6 +2994,43 @@ export interface operations {
             };
         };
     };
+    record_outcome_api_patients__patient_id__outcomes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutcomeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     score_api_patients__patient_id__score_post: {
         parameters: {
             query?: never;
@@ -2994,43 +3125,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    record_outcome_api_patients__patient_id__outcomes_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                patient_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OutcomeRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
             };
             /** @description Validation Error */
             422: {

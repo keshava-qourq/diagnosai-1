@@ -747,3 +747,67 @@ describe("CaseSummary decision form", () => {
     expect(screen.getByText("zzNeed an MRI")).toBeTruthy();
   });
 });
+
+describe("CaseSummary outcome form", () => {
+  const outcome = (over: Record<string, unknown>) => ({
+    id: "o1",
+    patient_id: "synth-hero-01",
+    outcome: "negative",
+    hla_b27_result: "negative",
+    crp_result: "negative",
+    si_joint_mri_result: "negative",
+    tier: "Low",
+    previous_tier: "High",
+    reason: "workup negative",
+    applied_rule: "OUTCOME-ALL-NEGATIVE",
+    patient_update_text: "x",
+    recorded_by: "u",
+    recorded_at: "2026-12-01T10:00:00Z",
+    ...over,
+  });
+  const run = async (data: Record<string, unknown>, value: string) => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: null } as never);
+    const post = vi
+      .spyOn(api, "POST")
+      .mockImplementation(((path: string) =>
+        Promise.resolve(
+          path.endsWith("/outcomes") ? { data } : { data: { detectedSignals: [] } },
+        )) as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    for (const l of ["HLA-B27", "CRP", "MRI of the SI joints"]) {
+      fireEvent.change(await screen.findByLabelText(l), { target: { value } });
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Record outcome" }));
+    return post;
+  };
+
+  it("[AC-111] records a negative outcome and shows the lowered tier, reason and previous tier", async () => {
+    const post = await run(outcome({}), "Negative");
+    expect(await screen.findByText(/Tier lowered from High to Low/)).toBeTruthy();
+    const call = post.mock.calls.find((c) => String(c[0]).endsWith("/outcomes"));
+    expect((call?.[1] as { body: unknown }).body).toEqual({
+      hla_b27_result: "negative",
+      crp_result: "negative",
+      si_joint_mri_result: "negative",
+    });
+    expect(screen.getAllByText(/Reason: workup negative/).length).toBeGreaterThan(0);
+  });
+
+  it("[AC-113] stores an equivocal outcome and names no rule when the pack has none", async () => {
+    await run(
+      outcome({
+        outcome: "equivocal",
+        tier: "High",
+        applied_rule: null,
+        reason: "workup equivocal",
+      }),
+      "Equivocal",
+    );
+    expect(await screen.findAllByText(/The pack defines no adjustment rule/)).toBeTruthy();
+    expect(screen.getAllByText("Equivocal").length).toBeGreaterThan(0);
+  });
+});

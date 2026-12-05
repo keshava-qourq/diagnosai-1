@@ -132,6 +132,22 @@ criteria:
 sufficiency:
   min_months: 12
 
+# Tier changes after a workup done outside the tool is recorded. An outcome with no rule
+# here (for example an equivocal one) is stored and changes no tier.
+outcome_rules:
+  - id: negative_workup_lowers_high
+    outcome: negative
+    from: High
+    to: Moderate
+  - id: negative_workup_lowers_moderate
+    outcome: negative
+    from: Moderate
+    to: Low
+  - id: positive_workup_raises_moderate
+    outcome: positive
+    from: Moderate
+    to: High
+
 workup_text:
   - Order HLA-B27 testing if not already done.
   - Request sacroiliac joint MRI.

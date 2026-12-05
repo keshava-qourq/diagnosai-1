@@ -2173,40 +2173,60 @@ export default function Screen() {
       return;
     }
     setOErr("");
-    let newTier = tier,
-      rule = null,
-      verdict,
-      note;
-    if (vals.every((v) => v === "Negative")) {
-      newTier = "Low";
-      rule = "OUTCOME-ALL-NEGATIVE";
-      verdict = "Workup negative";
-      note = `Tier lowered from ${tier} to Low by rule ${rule}. Reason: workup negative.`;
-    } else if (vals.includes("Positive")) {
-      rule = "OUTCOME-POSITIVE-HOLD";
-      verdict = "Positive";
-      note = `Tier stays ${tier}. Rule ${rule} holds the tier on a positive result.`;
-    } else {
-      verdict = vals.includes("Equivocal") ? "Equivocal" : "Partial";
-      note = `Tier stays ${tier}. The pack defines no adjustment rule for this result.`;
-    }
-    const entry = {
-      id: Date.now(),
-      tests: { ...oRes },
-      verdict,
-      prev: tier,
-      newTier,
-      rule,
-      note: oNote.trim(),
-      at: nowStamp(),
-      asOf,
-      pack: PACK.version,
-      msg: note,
-    };
-    setOutcomes({ ...outcomes, [pid]: [entry, ...outs] });
-    setOOk(note);
-    setONote("");
-    setORes({ "HLA-B27": "Not done", CRP: "Not done", "MRI of the SI joints": "Not done" });
+    const snap = { ...oRes };
+    const wire = (v) => (v === "Not done" ? null : v.toLowerCase());
+    const noteText = oNote.trim();
+    Promise.resolve()
+      .then(() =>
+        api.POST("/api/patients/{patient_id}/outcomes", {
+          params: { path: { patient_id: pid } },
+          body: {
+            hla_b27_result: wire(snap["HLA-B27"]),
+            crp_result: wire(snap.CRP),
+            si_joint_mri_result: wire(snap["MRI of the SI joints"]),
+          },
+        }),
+      )
+      .then((res) => {
+        const d = res && res.data;
+        if (!d || res.error) {
+          setOErr("The outcome could not be saved. Your results are kept.");
+          return;
+        }
+        const negative = d.outcome === "negative";
+        const verdict = negative
+          ? "Workup negative"
+          : d.outcome.charAt(0).toUpperCase() + d.outcome.slice(1);
+        const note =
+          d.tier !== d.previous_tier
+            ? `Tier lowered from ${d.previous_tier} to ${d.tier}${
+                d.applied_rule ? ` by rule ${d.applied_rule}` : ""
+              }. Reason: ${d.reason}.`
+            : d.applied_rule
+              ? `Tier stays ${d.tier}. Rule ${d.applied_rule} applied.`
+              : `Tier stays ${d.tier}. The pack defines no adjustment rule for this result.`;
+        const entry = {
+          id: d.id,
+          tests: snap,
+          verdict,
+          prev: d.previous_tier,
+          newTier: d.tier,
+          rule: d.applied_rule || null,
+          reason: d.reason,
+          note: noteText,
+          at: d.recorded_at ? new Date(d.recorded_at).toLocaleString() : nowStamp(),
+          asOf,
+          pack: PACK.version,
+          msg: note,
+        };
+        setOutcomes((prev) => ({ ...prev, [pid]: [entry, ...(prev[pid] || [])] }));
+        setOOk(note);
+        setONote("");
+        setORes({ "HLA-B27": "Not done", CRP: "Not done", "MRI of the SI joints": "Not done" });
+      })
+      .catch(() => {
+        setOErr("The outcome could not be saved. Your results are kept.");
+      });
   };
 
   const descr = {
@@ -3635,6 +3655,7 @@ export default function Screen() {
                         Tier {o.prev} → {o.newTier}
                         {o.rule ? ` · rule ${o.rule}` : " · no pack rule applied"}
                       </p>
+                      {o.reason && <p className="dx-lab">Reason: {o.reason}</p>}
                       {o.note && <p>{o.note}</p>}
                     </li>
                   ))}
