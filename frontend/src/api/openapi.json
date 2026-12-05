@@ -1360,14 +1360,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Share Api Portal  Token  Share Post"
+                  "$ref": "#/components/schemas/ShareResponse"
                 }
               }
             }
+          },
+          "410": {
+            "description": "This link is no longer valid."
           },
           "422": {
             "description": "Validation Error",
@@ -4659,6 +4658,45 @@
         ],
         "title": "SetPasswordResponse",
         "description": "Confirmation that the new password is stored."
+      },
+      "ShareResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "linkId": {
+            "type": "string",
+            "title": "Linkid"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "shareLink": {
+            "type": "string",
+            "title": "Sharelink"
+          },
+          "qrPayload": {
+            "type": "string",
+            "title": "Qrpayload"
+          },
+          "expiresAt": {
+            "type": "string",
+            "title": "Expiresat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "linkId",
+          "token",
+          "shareLink",
+          "qrPayload",
+          "expiresAt"
+        ],
+        "title": "ShareResponse",
+        "description": "The tokenised share link and the QR payload that encodes the same link.\n\n`token` is the share token (never the invite token) and `link_id` identifies the link\nfor DELETE /api/links/{link_id}. `share_link` is the link to hand to the clinician and\n`qr_payload` is the exact text the QR code encodes, equal to `share_link`. Nothing is\nsent by email or SMS."
       },
       "SignInRequest": {
         "properties": {

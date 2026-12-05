@@ -1989,6 +1989,29 @@ export interface components {
             passwordChangeRequired: boolean;
         };
         /**
+         * ShareResponse
+         * @description The tokenised share link and the QR payload that encodes the same link.
+         *
+         *     `token` is the share token (never the invite token) and `link_id` identifies the link
+         *     for DELETE /api/links/{link_id}. `share_link` is the link to hand to the clinician and
+         *     `qr_payload` is the exact text the QR code encodes, equal to `share_link`. Nothing is
+         *     sent by email or SMS.
+         */
+        ShareResponse: {
+            /** Label */
+            label: string;
+            /** Linkid */
+            linkId: string;
+            /** Token */
+            token: string;
+            /** Sharelink */
+            shareLink: string;
+            /** Qrpayload */
+            qrPayload: string;
+            /** Expiresat */
+            expiresAt: string;
+        };
+        /**
          * SignInRequest
          * @description Email and password of a seeded account.
          */
@@ -3319,10 +3342,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["ShareResponse"];
                 };
+            };
+            /** @description This link is no longer valid. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

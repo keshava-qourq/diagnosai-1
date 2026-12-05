@@ -228,6 +228,23 @@ class LinkRevokeResponse(ApiModel):
     revoked: bool
 
 
+class ShareResponse(ApiModel):
+    """The tokenised share link and the QR payload that encodes the same link.
+
+    `token` is the share token (never the invite token) and `link_id` identifies the link
+    for DELETE /api/links/{link_id}. `share_link` is the link to hand to the clinician and
+    `qr_payload` is the exact text the QR code encodes, equal to `share_link`. Nothing is
+    sent by email or SMS.
+    """
+
+    label: str
+    link_id: str
+    token: str
+    share_link: str
+    qr_payload: str
+    expires_at: str
+
+
 class PortalStoryItem(ApiModel):
     """One dated item of the patient's health story, in plain language.
 

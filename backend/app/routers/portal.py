@@ -21,6 +21,7 @@ from app.schemas import (
     IntakeAnswerRequest,
     IntakeAnswerResponse,
     IntakeNextResponse,
+    ShareResponse,
     VisitPrepSummary,
 )
 from app.services import (
@@ -153,8 +154,14 @@ def visit_prep(token: str, session: Annotated[Session, Depends(get_db)]) -> Visi
     return visit_prep_fluency.polish(summary)
 
 
-@router.post("/{token}/share")
-def share(token: str, session: Annotated[Session, Depends(get_db)]) -> dict[str, str]:
+@router.post(
+    "/{token}/share",
+    response_model=ShareResponse,
+    responses={
+        errors.LINK_NO_LONGER_VALID.status: {"description": errors.LINK_NO_LONGER_VALID.message},
+    },
+)
+def share(token: str, session: Annotated[Session, Depends(get_db)]) -> ShareResponse:
     link, patient = _open(session, token)
     shared, new_token = issue_access_link(
         session,
@@ -164,8 +171,12 @@ def share(token: str, session: Annotated[Session, Depends(get_db)]) -> dict[str,
         user_id=link.created_by,
     )
     session.commit()
-    return {
-        "label": SYNTHETIC_LABEL,
-        "token": new_token,
-        "expiresAt": shared.expires_at.isoformat(),
-    }
+    share_link = f"/share/{new_token}"
+    return ShareResponse(
+        label=SYNTHETIC_LABEL,
+        link_id=shared.id,
+        token=new_token,
+        share_link=share_link,
+        qr_payload=share_link,
+        expires_at=shared.expires_at.isoformat(),
+    )
