@@ -4456,6 +4456,16 @@
             "title": "Gaps",
             "default": []
           },
+          "workupUpdate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalWorkupUpdate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "summaryLines": {
             "items": {
               "$ref": "#/components/schemas/PortalStorySummaryLine"
@@ -4569,6 +4579,57 @@
         ],
         "title": "PortalStorySummaryLine",
         "description": "One summary line and the dated items behind its number."
+      },
+      "PortalWorkupUpdate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "testsDone": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Testsdone"
+          },
+          "ruledOut": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ruledout"
+          },
+          "ifSymptomsChange": {
+            "type": "string",
+            "title": "Ifsymptomschange"
+          },
+          "recordedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recordedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "summary",
+          "testsDone",
+          "ruledOut",
+          "ifSymptomsChange"
+        ],
+        "title": "PortalWorkupUpdate",
+        "description": "The calm post-workup update, present only after a negative workup is recorded.\n\n`tests_done` names each test in plain words, `ruled_out` says what the tests did not\nfind and `if_symptoms_change` says what to do if symptoms change. No risk score, tier\nor named-disease statement (AC-115)."
       },
       "QuoteOffset": {
         "properties": {

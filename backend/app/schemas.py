@@ -267,12 +267,32 @@ class PortalStoryGap(ApiModel):
     message: str
 
 
+class PortalWorkupUpdate(ApiModel):
+    """The calm post-workup update, present only after a negative workup is recorded.
+
+    `tests_done` names each test in plain words, `ruled_out` says what the tests did not
+    find and `if_symptoms_change` says what to do if symptoms change. No risk score, tier
+    or named-disease statement (AC-115).
+    """
+
+    title: str
+    summary: str
+    tests_done: list[str]
+    ruled_out: list[str]
+    if_symptoms_change: str
+    recorded_at: str | None = None
+
+
 class PortalHealthStory(ApiModel):
-    """The health story for the invite-link holder only, with the synthetic label."""
+    """The health story for the invite-link holder only, with the synthetic label.
+
+    `workup_update` is None until a negative workup outcome is recorded.
+    """
 
     label: str
     items: list[PortalStoryItem]
     gaps: list[PortalStoryGap] = []
+    workup_update: PortalWorkupUpdate | None = None
 
 
 class IntakeQuestion(ApiModel):

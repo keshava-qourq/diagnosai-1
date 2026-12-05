@@ -93,6 +93,26 @@ export default function HealthStory({ token }: { token: string }) {
       <a className="mb-4 block text-sm underline" href={"/portal/" + token + "/visit-prep"}>
         Prepare for my visit
       </a>
+      {story.workupUpdate ? (
+        <section className="mb-4 rounded border p-3" aria-label="Update on your tests">
+          <h2 className="text-lg font-semibold">{story.workupUpdate.title}</h2>
+          <p className="text-sm">{story.workupUpdate.summary}</p>
+          <h3 className="mt-2 font-semibold">Tests done</h3>
+          <ul className="list-disc pl-5 text-sm">
+            {story.workupUpdate.testsDone.map((t, k) => (
+              <li key={k}>{t}</li>
+            ))}
+          </ul>
+          <h3 className="mt-2 font-semibold">What these tests ruled out</h3>
+          <ul className="list-disc pl-5 text-sm">
+            {story.workupUpdate.ruledOut.map((t, k) => (
+              <li key={k}>{t}</li>
+            ))}
+          </ul>
+          <h3 className="mt-2 font-semibold">If your symptoms change</h3>
+          <p className="text-sm">{story.workupUpdate.ifSymptomsChange}</p>
+        </section>
+      ) : null}
       <section className="mb-4 rounded border p-3">
         <h2 className="text-lg font-semibold">Share with my clinician</h2>
         <p className="text-sm">

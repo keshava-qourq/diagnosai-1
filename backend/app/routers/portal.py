@@ -34,6 +34,7 @@ from app.services import (
 )
 from app.timeline_service import build_portal_story
 from app.visit_prep_service import build_visit_prep
+from app.workup_update_service import patient_update
 
 router = APIRouter(prefix="/api/portal", tags=["Portal"])
 
@@ -70,6 +71,7 @@ def _answers(session: Session, patient: Patient) -> dict[str, str]:
 def health_story(token: str, session: Annotated[Session, Depends(get_db)]) -> PortalStory:
     _, patient = _open(session, token)
     story = build_portal_story(session, patient)
+    story.workup_update = patient_update(session, patient)
     session.commit()  # imaging findings extracted while merging stay
     return story
 

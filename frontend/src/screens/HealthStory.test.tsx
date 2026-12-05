@@ -93,6 +93,34 @@ describe("HealthStory", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("We could not create a share link");
   });
 
+  it("[AC-114] [AC-115] shows the workup update without score or tier", async () => {
+    get.mockResolvedValue({
+      data: {
+        ...story,
+        workupUpdate: {
+          title: "Your test results",
+          summary: "Your tests did not find a cause.",
+          testsDone: ["Blood test", "Spine scan"],
+          ruledOut: ["No signs of inflammation"],
+          ifSymptomsChange: "Contact your clinic if symptoms change.",
+        },
+      },
+    });
+    render(<HealthStory token="t" />);
+    expect(await screen.findByText("Your test results")).toBeInTheDocument();
+    expect(screen.getByText("Blood test")).toBeInTheDocument();
+    expect(screen.getByText("No signs of inflammation")).toBeInTheDocument();
+    expect(screen.getByText("Contact your clinic if symptoms change.")).toBeInTheDocument();
+    expect(screen.queryByText(/risk|tier|score/i)).not.toBeInTheDocument();
+  });
+
+  it("[AC-114] shows no update block when none is returned", async () => {
+    get.mockResolvedValue({ data: story });
+    render(<HealthStory token="t" />);
+    await screen.findByText("Clinic visit for back pain.");
+    expect(screen.queryByText("Tests done")).not.toBeInTheDocument();
+  });
+
   it("[AC-060] expands a summary line to its dated items", async () => {
     get.mockResolvedValue({ data: story });
     render(<HealthStory token="t" />);

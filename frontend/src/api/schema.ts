@@ -1864,6 +1864,7 @@ export interface components {
              * @default []
              */
             gaps: components["schemas"]["PortalStoryGap"][];
+            workupUpdate?: components["schemas"]["PortalWorkupUpdate"] | null;
             /**
              * Summarylines
              * @default []
@@ -1915,6 +1916,28 @@ export interface components {
             description: string;
             /** Items */
             items: components["schemas"]["PortalStoryItem"][];
+        };
+        /**
+         * PortalWorkupUpdate
+         * @description The calm post-workup update, present only after a negative workup is recorded.
+         *
+         *     `tests_done` names each test in plain words, `ruled_out` says what the tests did not
+         *     find and `if_symptoms_change` says what to do if symptoms change. No risk score, tier
+         *     or named-disease statement (AC-115).
+         */
+        PortalWorkupUpdate: {
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Testsdone */
+            testsDone: string[];
+            /** Ruledout */
+            ruledOut: string[];
+            /** Ifsymptomschange */
+            ifSymptomsChange: string;
+            /** Recordedat */
+            recordedAt?: string | null;
         };
         /**
          * QuoteOffset
