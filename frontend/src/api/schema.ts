@@ -990,6 +990,8 @@ export interface components {
             status: string;
             /** Reason */
             reason?: string | null;
+            /** Resolution */
+            resolution?: string | null;
             /**
              * Dates
              * @default []
@@ -1643,6 +1645,9 @@ export interface components {
         /**
          * SpartanItemPoints
          * @description The points one SPARTAN item contributes, with the points it can give when present.
+         *
+         *     `resolution` names what would resolve an unknown item, for example "HLA-B27 never ordered".
+         *     `items` and `source_links` are the evidence behind a met or not met item.
          */
         SpartanItemPoints: {
             /** Key */
@@ -1657,6 +1662,18 @@ export interface components {
             status: string;
             /** Reason */
             reason?: string | null;
+            /** Resolution */
+            resolution?: string | null;
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["SignalItem"][];
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
         };
         /**
          * SpartanResult

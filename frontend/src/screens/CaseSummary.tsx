@@ -2956,6 +2956,10 @@ export default function Screen() {
                             {it.description}
                           </div>
                         ))}
+                        {c.reason && c.status !== "met" && <div className="dx-lab">{c.reason}</div>}
+                        {c.status === "unknown" && c.resolution && (
+                          <div className="dx-lab">To resolve: {c.resolution}</div>
+                        )}
                       </li>
                     ))}
                 </ul>
@@ -2971,10 +2975,21 @@ export default function Screen() {
                           {i.status === "unknown"
                             ? "unknown — data not available"
                             : `${i.points} points`}
+                          {i.reason && i.status !== "met" && <div>{i.reason}</div>}
+                          {i.status === "unknown" && i.resolution && (
+                            <div>To resolve: {i.resolution}</div>
+                          )}
+                          {(i.items || []).map((it) => (
+                            <div key={it.sourceType + it.sourceRefId}>
+                              {it.date ? it.date + " · " : ""}
+                              {it.description}
+                            </div>
+                          ))}
                         </li>
                       ))}
                     </ul>
                     <p>Total: {criteria.spartan.total} points</p>
+                    <p>Configured referral threshold: {criteria.spartan.threshold} points.</p>
                     <p>{criteria.spartan.statement}</p>
                   </div>
                 )}

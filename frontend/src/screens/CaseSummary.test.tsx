@@ -155,6 +155,51 @@ describe("CaseSummary referral criteria", () => {
   });
 });
 
+describe("CaseSummary unknown criteria", () => {
+  it("[AC-093] [AC-094] [AC-095] names what resolves unknown items and states the threshold", async () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: {
+        detectedSignals: [],
+        criteriaResults: {
+          asasEntry: { key: "entry", name: "zzEntry", status: "met" },
+          asasFlags: [
+            {
+              key: "hla",
+              name: "zzHLA",
+              status: "unknown",
+              resolution: "HLA-B27 never ordered",
+            },
+          ],
+          spartan: {
+            items: [
+              {
+                key: "m",
+                name: "zzMorning",
+                points: 0,
+                configuredPoints: 1,
+                status: "unknown",
+                resolution: "morning stiffness duration not asked",
+              },
+            ],
+            total: 0,
+            threshold: 4,
+            statement: "zzStatement",
+          },
+        },
+      },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("To resolve: HLA-B27 never ordered")).toBeTruthy();
+    expect(screen.getByText("To resolve: morning stiffness duration not asked")).toBeTruthy();
+    expect(screen.getByText("Configured referral threshold: 4 points.")).toBeTruthy();
+  });
+});
+
 describe("CaseSummary counter-evidence", () => {
   it("[AC-050] [AC-051] [AC-052] shows fired rule, evidence, adjustment and alternative", async () => {
     vi.spyOn(api, "GET").mockResolvedValue({ data: timeline } as never);

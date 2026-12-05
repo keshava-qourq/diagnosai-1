@@ -119,3 +119,40 @@ def test_ac030_no_threshold_result_over_45() -> None:
     ev = _evidence(date(1970, 1, 1), [_pain(date(2000, 1, 1), "a")])
     sp = evaluate_criteria(ev, _pack()).spartan
     assert sp.threshold_reached is None and sp.total == 0
+
+
+def test_ac094_unknown_items_name_what_would_resolve_them() -> None:
+    ev = _evidence(date(1985, 6, 14), [_pain(date(2023, 1, 12), "a")])
+    result = evaluate_criteria(ev, _pack())
+    flags = {f.key: f for f in result.asas_flags}
+    assert flags["hla-b27"].resolution == "HLA-B27 never ordered"
+    assert flags["morning-stiffness"].status == "unknown"
+    assert "not asked" in (flags["morning-stiffness"].resolution or "")
+    hla = next(i for i in result.spartan.items if i.key == "hla_b27")
+    assert hla.resolution == "HLA-B27 never ordered"
+
+
+def test_ac094_answer_resolves_morning_stiffness() -> None:
+    ev = _evidence(date(1985, 6, 14), [_pain(date(2023, 1, 12), "a")])
+    ev.answers.append(
+        Item(
+            "intake",
+            "q",
+            date(2023, 2, 1),
+            "x",
+            question_id="morning-stiffness",
+            answer="60 minutes",
+        )
+    )
+    flag = next(
+        f for f in evaluate_criteria(ev, _pack()).asas_flags if f.key == "morning-stiffness"
+    )
+    assert flag.status == "met"
+    assert flag.items[0].source_type == "intake"
+
+
+def test_ac095_spartan_items_sum_to_total_with_threshold() -> None:
+    ev = _evidence(date(1985, 6, 14), [_pain(date(2023, 1, 12), "a")])
+    result = evaluate_criteria(ev, _pack()).spartan
+    assert sum(i.points for i in result.items) == result.total
+    assert result.threshold == _pack().spartan_threshold

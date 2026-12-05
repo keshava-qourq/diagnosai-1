@@ -430,13 +430,18 @@ class CriterionResult(ApiModel):
     name: str
     status: str
     reason: str | None = None
+    resolution: str | None = None
     dates: list[str] = []
     items: list[SignalItem] = []
     source_links: list[SourceLink] = []
 
 
 class SpartanItemPoints(ApiModel):
-    """The points one SPARTAN item contributes, with the points it can give when present."""
+    """The points one SPARTAN item contributes, with the points it can give when present.
+
+    `resolution` names what would resolve an unknown item, for example "HLA-B27 never ordered".
+    `items` and `source_links` are the evidence behind a met or not met item.
+    """
 
     key: str
     name: str
@@ -444,6 +449,9 @@ class SpartanItemPoints(ApiModel):
     configured_points: int
     status: str
     reason: str | None = None
+    resolution: str | None = None
+    items: list[SignalItem] = []
+    source_links: list[SourceLink] = []
 
 
 class SpartanResult(ApiModel):

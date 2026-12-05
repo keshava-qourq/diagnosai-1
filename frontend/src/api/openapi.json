@@ -2307,6 +2307,17 @@
             ],
             "title": "Reason"
           },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
           "dates": {
             "items": {
               "type": "string"
@@ -3933,6 +3944,33 @@
               }
             ],
             "title": "Reason"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SignalItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
           }
         },
         "type": "object",
@@ -3944,7 +3982,7 @@
           "status"
         ],
         "title": "SpartanItemPoints",
-        "description": "The points one SPARTAN item contributes, with the points it can give when present."
+        "description": "The points one SPARTAN item contributes, with the points it can give when present.\n\n`resolution` names what would resolve an unknown item, for example \"HLA-B27 never ordered\".\n`items` and `source_links` are the evidence behind a met or not met item."
       },
       "SpartanResult": {
         "properties": {
