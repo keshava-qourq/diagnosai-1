@@ -9,6 +9,7 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import HealthStory from "./HealthStory";
 
 const { Select } = UI;
 
@@ -684,85 +685,7 @@ function qrCells(seed) {
 // The patient side opened from an invite link: no sign-in, one patient, small-screen layout.
 export function InvitePortal() {
   const { token } = useParams();
-  const [state, setState] = React.useState("loading");
-  const [story, setStory] = React.useState(null);
-
-  React.useEffect(() => {
-    let live = true;
-    setState("loading");
-    api
-      .GET("/api/portal/{token}/health-story", { params: { path: { token: token || "" } } })
-      .then(({ data }) => {
-        if (!live) return;
-        if (data) {
-          setStory(data);
-          setState("ready");
-        } else {
-          setStory(null);
-          setState("invalid");
-        }
-      })
-      .catch(() => {
-        if (live) {
-          setStory(null);
-          setState("invalid");
-        }
-      });
-    return () => {
-      live = false;
-    };
-  }, [token]);
-
-  if (state === "loading") return <p className="p-4 text-sm">Loading…</p>;
-  if (state === "invalid")
-    return (
-      <div className="mx-auto w-full max-w-xl p-4" role="alert">
-        <p className="font-semibold">This link is no longer valid.</p>
-        <p className="text-sm">No patient data is shown.</p>
-      </div>
-    );
-
-  const entries = [
-    ...story.items.map((i) => ({ kind: "item", date: i.date || "", item: i })),
-    ...story.gaps.map((g) => ({ kind: "gap", date: g.startDate, gap: g })),
-  ].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-
-  return (
-    <div className="mx-auto w-full max-w-xl overflow-x-hidden p-4 break-words">
-      <h1 className="text-2xl font-semibold">My health story</h1>
-      <p className="mb-4 text-sm">{story.label}</p>
-      {entries.length === 0 ? <p className="text-sm">Nothing to show yet.</p> : null}
-      <ul className="flex flex-col gap-3">
-        {entries.map((e, idx) =>
-          e.kind === "gap" ? (
-            <li key={"g" + idx} className="rounded border border-dashed p-3 text-sm">
-              {e.gap.message}
-            </li>
-          ) : (
-            <li key={e.item.id} className="rounded border p-3">
-              <p className="text-xs">{e.item.date ? fmt(e.item.date) : ""}</p>
-              <p className="text-sm">{e.item.description}</p>
-              <p className="mt-1 flex flex-wrap gap-1 text-xs">
-                {e.item.sourceTags.map((t) => (
-                  <span key={t} className="rounded border px-2 py-0.5">
-                    {t}
-                  </span>
-                ))}
-              </p>
-              {e.item.detailLines.length > 0 ? (
-                <details className="mt-1 text-sm">
-                  <summary>Details</summary>
-                  {e.item.detailLines.map((l, k) => (
-                    <p key={k}>{l}</p>
-                  ))}
-                </details>
-              ) : null}
-            </li>
-          ),
-        )}
-      </ul>
-    </div>
-  );
+  return <HealthStory token={token || ""} />;
 }
 
 export default function Screen() {
