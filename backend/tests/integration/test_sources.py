@@ -386,7 +386,10 @@ def test_tc327_imaging_finding_returns_report_text_and_quote_position(
     found = None
     for node in _walk(summary):
         if isinstance(node, dict) and "sourceType" in node and "sourceRefId" in node:
-            r = _resolve(client, node)
+            r = client.get(
+                f"/api/sources/{node['sourceType']}/{node['sourceRefId']}",
+                headers=headers,
+            )
             if r.status_code == 200 and r.json().get("quoteOffsets"):
                 body = r.json()
                 off = body["quoteOffsets"][0]

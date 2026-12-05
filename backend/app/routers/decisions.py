@@ -17,7 +17,10 @@ from app.services import find_patient
 
 router = APIRouter(prefix="/api", tags=["Decisions"])
 
-export_user = require_roles(ADMIN_ROLE, CLINICIAN_ROLE, USER_ROLE)
+ENGINEER_ROLE = "engineer"
+
+# The feedback export is for the engineer who tunes the engine, besides the existing roles.
+export_user = require_roles(ADMIN_ROLE, CLINICIAN_ROLE, USER_ROLE, ENGINEER_ROLE)
 
 
 @router.post(

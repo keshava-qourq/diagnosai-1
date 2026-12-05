@@ -11,12 +11,18 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.case_summary_models import CardEvidenceItem, CaseSummaryCard, ImagingFindingItem
+from app.case_summary_models import (
+    CardEvidenceItem,
+    CaseSummaryCard,
+    ConfiguredAlternative,
+    EvidenceAgainstSection,
+    ImagingFindingItem,
+)
 from app.condition_pack.schema import Pack
-from app.criteria_service import stored_scoring
+from app.criteria_service import crp_value, stored_scoring
 from app.evidence_service import attach_source_refs
 from app.imaging_extraction import patient_findings
-from app.models import FhirResource, IntakeAnswer, Patient
+from app.models import ClaimLine, FhirResource, IntakeAnswer, Patient
 from app.replay_service import history_dates
 from app.schemas import (
     ConflictingLabelItem,
@@ -31,9 +37,10 @@ from app.schemas import (
 )
 from app.services import INSUFFICIENT_TIER, SYNTHETIC_LABEL, describe_resource, score_patient
 from app.signals.base import TAGS
+from app.signals.medication import NSAID_NAMES
 
 MAX_TOP_EVIDENCE = 5
-NO_EVIDENCE_AGAINST = "No evidence against was found in the records reviewed."
+NO_EVIDENCE_AGAINST = "No counter-evidence was found in the records reviewed."
 
 # The pack rule that each detected signal restates, so one finding is listed once.
 PACK_TO_DETECTED = {
@@ -45,6 +52,8 @@ PACK_TO_DETECTED = {
     "nsaid": "nsaid-response",
 }
 _POSITIVE_WORDS = ("positive", "elevated", "raised", "high")
+# An answer that settles an ASAS flag outranks other equally weighted items.
+_CRITERION_ANSWERS = ("intake-morning-stiffness",)
 
 # The pack's workup lines are worded as instructions; the summary shows them as considerations.
 _WORKUP_REWRITES = (
@@ -117,6 +126,8 @@ def _from_rule(rule: dict[str, Any], with_code: bool = True) -> CardEvidenceItem
 def _is_positive_lab(sig: DetectedSignal) -> bool:
     if sig.category != "laboratory":
         return True
+    if sig.key == "crp":
+        return crp_value([sig])[1] is True
     value = (sig.value or "").lower()
     return any(w in value for w in _POSITIVE_WORDS)
 
@@ -142,7 +153,17 @@ def top_evidence(result: dict[str, Any], pack: Pack | None = None) -> list[CardE
     for key, sig in detected.items():
         if key not in used and _is_positive_lab(sig):
             ranked.append((0, _from_signal(sig)))
-    ranked.sort(key=lambda r: (-r[0], r[1].date is None, r[1].date or "", r[1].name))
+    # Items backed by insurance claim lines come first, then the rest; heaviest first in each.
+    ranked.sort(
+        key=lambda r: (
+            r[1].source_tag != _tag("claim"),
+            -r[0],
+            r[1].key not in _CRITERION_ANSWERS,
+            r[1].date is None,
+            r[1].date or "",
+            r[1].name,
+        )
+    )
     return [item for _, item in ranked[:MAX_TOP_EVIDENCE]]
 
 
@@ -314,16 +335,24 @@ _NEXT_STEPS = {
     ),
 }
 _DEFAULT_NEXT_STEP = "Clinician review of this pattern to consider; no treatment change."
+_REVIEW_NAMES = {
+    "osteitis_condensans_ilii": "Rheumatology review of the imaging",
+    "fibromyalgia_pattern": "Clinical review of the widespread pain pattern",
+}
+_DEFAULT_REVIEW_NAME = "Clinician review of this pattern"
 
 
-def named_alternatives_from(looks: list[LookAlike]) -> list[NamedAlternative]:
+def named_alternatives_from(
+    looks: list[LookAlike], pack_name: str | None = None
+) -> list[ConfiguredAlternative]:
     """The pack's configured look-alikes that name an alternative, as patterns to consider."""
     out = []
     for look in looks:
         if not look.alternative or look.alternative == look.name:
             continue
         out.append(
-            NamedAlternative(
+            ConfiguredAlternative(
+                pack_name=pack_name,
                 id=look.id,
                 name=look.alternative,
                 supporting_items=look.evidence,
@@ -337,6 +366,18 @@ def named_alternatives_from(looks: list[LookAlike]) -> list[NamedAlternative]:
             )
         )
     return out
+
+
+def _review_item(alt: NamedAlternative) -> WorkupItem:
+    """The review an alternative suggests, with a reason that points at its supporting items."""
+    support = next((s.description for s in alt.supporting_items if s.description), None)
+    given = f", given {support}" if support else ""
+    return WorkupItem(
+        name=_REVIEW_NAMES.get(alt.id, _DEFAULT_REVIEW_NAME),
+        status="suggested",
+        reason=f"Would check whether the {alt.name} fits better{given}.",
+        source_links=alt.source_links,
+    )
 
 
 _LABS = (
@@ -382,11 +423,15 @@ def _evidence_phrase(top: list[CardEvidenceItem]) -> str:
 
 
 def workup_items(
-    tier: str, records: list[FhirResource], top: list[CardEvidenceItem]
+    tier: str,
+    records: list[FhirResource],
+    top: list[CardEvidenceItem],
+    alternatives: list[NamedAlternative] | None = None,
 ) -> list[WorkupItem]:
     """The workup as suggestions with a one-line reason; tests on record come back as done.
 
-    Moderate considers laboratory tests; High adds imaging and a specialist referral.
+    Moderate considers laboratory tests; High adds imaging and a specialist referral. Each
+    named alternative adds the review it suggests.
     """
     if tier == INSUFFICIENT_TIER:
         return []
@@ -416,6 +461,7 @@ def workup_items(
                 reason=f"Specialist input to consider on the pattern of evidence{own_text}.",
             )
         )
+    items += [_review_item(alt) for alt in alternatives or []]
     return items
 
 
@@ -479,6 +525,18 @@ def assemble(
     present = {i.key for i in items_against}
     items_against += [i for i in lab_evidence_against(rows) if i.key not in present]
     label_items = conflicting_label_items(rows)
+    alternatives = named_alternatives_from(looks, pack.name)
+    workup_list = workup_items(tier, rows, top, alternatives)
+    parsed = CriteriaResults.model_validate(raw_criteria) if raw_criteria else None
+    asas = (
+        {
+            "entry": parsed.asas_entry.model_dump(by_alias=True),
+            "flags": [f.model_dump(by_alias=True) for f in parsed.asas_flags],
+        }
+        if parsed is not None
+        else None
+    )
+    statement_against = against_statement(len(items_against))
     return CaseSummaryCard(
         label=SYNTHETIC_LABEL,
         patient_id=patient.dataset_patient_id,
@@ -491,8 +549,10 @@ def assemble(
         rules_score=_number(result.get("rulesScore")),
         statement=_statement(tier),
         top_evidence=top,
-        evidence_against=against,
-        evidence_against_statement=against_statement(len(items_against)),
+        evidence_against=EvidenceAgainstSection(
+            statement=statement_against, items=items_against, counter_evidence=against
+        ),
+        evidence_against_statement=statement_against,
         evidence_against_items=items_against,
         conflicting_label_items=label_items,
         plain_statements=plain_statements(label_items, items_against, rows),
@@ -500,18 +560,43 @@ def assemble(
             *(f"{c.label} ({c.date})" if c.date else c.label for c in label_items),
             *conflicting_labels(pack, result),
         ],
-        criteria=CriteriaResults.model_validate(raw_criteria) if raw_criteria else None,
+        criteria=parsed,
+        asas=asas,
         named_alternatives=[str(n) for n in result.get("namedAlternatives") or []],
         look_alikes=looks,
-        alternatives=named_alternatives_from(looks),
+        alternatives=alternatives,
         workup=workup,
         workup_reasoning=reasoning,
-        workup_items=workup_items(tier, rows, top),
+        workup_items=workup_list,
+        suggested_workup=workup_list,
         what_we_need=needs if insufficient else [],
     )
 
 
 ONSET_QUESTION = "onset-after-delivery"
+
+
+def _attach_claim_fills(
+    session: Session, patient: Patient, result: dict[str, Any], as_of: str | None
+) -> None:
+    """Pharmacy claim lines for NSAIDs back the NSAID response signal, listed first."""
+    signal = next(
+        (s for s in result.get("detectedSignals") or [] if s.key == "nsaid-response"), None
+    )
+    if signal is None:
+        return
+    lines = session.scalars(
+        select(ClaimLine).where(ClaimLine.patient_id == patient.id).order_by(ClaimLine.service_date)
+    ).all()
+    links = [
+        SourceLink(tag=_tag("claim"), source_type="claim", source_ref_id=c.id)
+        for c in lines
+        if (as_of is None or (c.service_date and c.service_date.isoformat() <= as_of))
+        and any(n in str(code).lower() for code in c.procedure_codes or [] for n in NSAID_NAMES)
+    ]
+    if links:
+        signal.source_links = [*links, *signal.source_links]
+        signal.tag = _tag("claim")
 
 
 def _prefer_intake_source(
@@ -551,6 +636,7 @@ def build_case_summary(
         if days:
             result["asOfDate"] = days[-1].isoformat()
     attach_source_refs(session, patient, result)
+    _attach_claim_fills(session, patient, result, result.get("asOfDate") if as_of else None)
     criteria = stored[1] if stored is not None and stored[0] == as_of else None
     card = assemble(
         pack,

@@ -14,6 +14,9 @@ from app.source_service import SOURCE_TYPES, resolve_source
 
 router = APIRouter(prefix="/api", tags=["Sources"])
 
+# Other names a caller gives a source type, mapped to the type that resolves them.
+_TYPE_ALIASES = {"report": "record"}
+
 
 @router.get(
     "/sources/{source_type}/{source_ref_id}",
@@ -34,6 +37,8 @@ def get_source(
     session: Annotated[Session, Depends(get_db)],
 ) -> SourceDetail:
     """Resolve a source reference to its FHIR resource, claim line or intake answer."""
+    # A report is a FHIR record (a diagnostic report), so it opens as a record.
+    source_type = _TYPE_ALIASES.get(source_type, source_type)
     if source_type not in SOURCE_TYPES:
         raise HTTPException(
             errors.SOURCE_TYPE_NOT_SUPPORTED.status, errors.SOURCE_TYPE_NOT_SUPPORTED.message
