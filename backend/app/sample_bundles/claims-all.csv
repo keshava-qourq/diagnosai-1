@@ -1,0 +1,53 @@
+patient_id,claim_id,service_date,diagnosis_codes,procedure_codes,place_of_service,provider
+synth-hero-01,CLM-001-1,2023-03-11,M54.5,99213,office,Riverside Rheumatology Group
+synth-hero-01,CLM-001-2,2023-05-01,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-hero-02,CLM-002-1,2023-03-12,M54.5,99213,office,Riverside Rheumatology Group
+synth-hero-02,CLM-002-2,2023-05-02,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-hero-03,CLM-003-1,2023-03-13,M54.5,99213,office,Riverside Rheumatology Group
+synth-hero-03,CLM-003-2,2023-05-03,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-hero-04,CLM-004-1,2023-03-14,M54.5,99213,office,Riverside Rheumatology Group
+synth-hero-04,CLM-004-2,2023-05-04,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-hero-05,CLM-005-1,2024-06-10,M54.5,99213,office,Riverside Rheumatology Group
+synth-hero-05,CLM-005-2,2024-08-20,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-hero-06,CLM-006-1,2023-03-16,M54.5,99213,office,Riverside Rheumatology Group
+synth-hero-06,CLM-006-2,2023-05-06,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-001,CLM-007-1,2023-03-17,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-001,CLM-007-2,2023-05-07,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-002,CLM-008-1,2023-03-18,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-002,CLM-008-2,2023-05-08,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-003,CLM-009-1,2023-03-19,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-003,CLM-009-2,2023-05-09,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-004,CLM-010-1,2023-03-11,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-004,CLM-010-2,2023-05-01,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-005,CLM-011-1,2023-03-12,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-005,CLM-011-2,2023-05-02,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-006,CLM-012-1,2023-03-13,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-006,CLM-012-2,2023-05-03,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-007,CLM-013-1,2023-03-14,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-007,CLM-013-2,2023-05-04,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-008,CLM-014-1,2023-03-15,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-008,CLM-014-2,2023-05-05,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-009,CLM-015-1,2023-03-16,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-009,CLM-015-2,2023-05-06,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-010,CLM-016-1,2023-03-17,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-010,CLM-016-2,2023-05-07,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-011,CLM-017-1,2023-03-18,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-011,CLM-017-2,2023-05-08,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-012,CLM-018-1,2023-03-19,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-012,CLM-018-2,2023-05-09,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-013,CLM-019-1,2023-03-11,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-013,CLM-019-2,2023-05-01,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-014,CLM-020-1,2023-03-12,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-014,CLM-020-2,2023-05-02,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-015,CLM-021-1,2023-03-13,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-015,CLM-021-2,2023-05-03,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-016,CLM-022-1,2023-03-14,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-016,CLM-022-2,2023-05-04,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-017,CLM-023-1,2023-03-15,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-017,CLM-023-2,2023-05-05,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-018,CLM-024-1,2023-03-16,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-018,CLM-024-2,2023-05-06,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-019,CLM-025-1,2023-03-17,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-019,CLM-025-2,2023-05-07,,naproxen 500 mg,pharmacy,Corner Pharmacy
+synth-lookalike-020,CLM-026-1,2023-03-18,M54.5,99213,office,Riverside Rheumatology Group
+synth-lookalike-020,CLM-026-2,2023-05-08,,naproxen 500 mg,pharmacy,Corner Pharmacy

@@ -14,11 +14,13 @@ TESTS_DONE = {
     "crp": "A CRP blood test, which checks for signs of inflammation in the body",
     "hla": "An HLA-B27 blood test, which looks for a particular inherited marker",
     "mri": "An MRI scan of the joints at the base of your spine (the sacroiliac joints)",
+    "esr": "An ESR blood test, which is another general check for inflammation in the body",
 }
 RULED_OUT = {
     "crp": "The CRP blood test did not show signs of inflammation.",
     "hla": "The HLA-B27 blood test did not find the marker it looks for.",
     "mri": "The MRI scan did not show inflammation in the joints at the base of your spine.",
+    "esr": "The ESR blood test did not show signs of inflammation.",
 }
 SUMMARY = (
     "Your care team has reviewed the results of your tests. "
@@ -31,10 +33,18 @@ IF_SYMPTOMS_CHANGE = (
 
 
 def build_update(
-    crp_result: str, hla_result: str, mri_result: str, recorded_at: str | None
+    crp_result: str,
+    hla_result: str,
+    mri_result: str,
+    recorded_at: str | None,
+    esr_result: str | None = None,
 ) -> PortalWorkupUpdate:
-    keys = ("crp", "hla", "mri")
-    results = dict(zip(keys, (crp_result, hla_result, mri_result), strict=True))
+    keys = ["crp", "hla", "mri"]
+    values = [crp_result, hla_result, mri_result]
+    if esr_result is not None:
+        keys.append("esr")
+        values.append(esr_result)
+    results = dict(zip(keys, values, strict=True))
     return PortalWorkupUpdate(
         title="An update on your tests",
         summary=SUMMARY,
@@ -51,5 +61,9 @@ def patient_update(session: Session, patient: Patient) -> PortalWorkupUpdate | N
     if row is None or row.outcome != "negative":
         return None
     return build_update(
-        row.crp_result, row.hla_b27_result, row.si_joint_mri_result, row.recorded_at.isoformat()
+        row.crp_result,
+        row.hla_b27_result,
+        row.si_joint_mri_result,
+        row.recorded_at.isoformat(),
+        row.esr_result,
     )

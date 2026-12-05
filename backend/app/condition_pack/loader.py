@@ -37,6 +37,7 @@ _TOP_OPTIONAL = (
     "sufficiency",
     "outcome_rules",
 )
+COMPACT_SUFFICIENCY_MONTHS = 12
 _SPARTAN_ITEMS = ("back_pain", "hla_b27", "raised_crp", "uveitis")
 
 
@@ -278,7 +279,9 @@ def parse_pack(text: str) -> Pack:
     if "combination" in data:
         combo = _object(data["combination"], ("combination",), lines, ("model_weight",))
         model_weight = _number(combo, "model_weight", ("combination",), lines)
-    sufficiency_months = 0
+    # A compact pack that names no sufficiency block judges history shorter than a year
+    # insufficient; the full layout keeps its explicit setting (none means no threshold).
+    sufficiency_months = COMPACT_SUFFICIENCY_MONTHS if isinstance(data["signals"], dict) else 0
     if "sufficiency" in data:
         suff = _object(data["sufficiency"], ("sufficiency",), lines, ("min_months",))
         sufficiency_months = _number(suff, "min_months", ("sufficiency",), lines)

@@ -55,6 +55,7 @@ def polish(
     """The summary with reworded text when the pass is enabled and works; else unchanged."""
     if rewrite is None:
         if not enabled():
+            log.info("Visit-prep fluency pass not used (switched off or no key); template text")
             return summary
         rewrite = call_claude
     try:
@@ -64,10 +65,16 @@ def polish(
             _acceptable(p.description, d)
             for p, d in zip(summary.patterns, descriptions, strict=True)
         ):
-            log.warning("Visit-prep wording pass rejected; template text used")
+            log.warning("Visit-prep fluency pass rejected; template text used")
             return summary
-    except Exception:
-        log.exception("Visit-prep wording pass failed; template text used")
+    except Exception as exc:
+        timed_out = isinstance(exc, TimeoutError) or "timeout" in type(exc).__name__.lower()
+        reason = "timed out" if timed_out else "failed"
+        log.exception(
+            "Visit-prep fluency pass: wording pass failed (%s: %s); template text used",
+            reason,
+            exc,
+        )
         return summary
     patterns = [
         p.model_copy(update={"description": d})

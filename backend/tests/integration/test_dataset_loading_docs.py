@@ -170,8 +170,16 @@ def test_tc464_seeded_account_uses_placeholder_and_returns_no_secret(client: Tes
     body = me.json()
     assert body.get("email") == "chen@example.com"
     assert body.get("role")
+    for key, value in body.items():
+        if key == "passwordChangeRequired":
+            assert isinstance(value, bool)
+            continue
+        lk = key.lower()
+        for word in ("password", "hash", "api_key", "apikey", "secret", "postgres", "connection"):
+            assert word not in lk, key
     lowered = me.text.lower()
-    for word in ("password", "hash", "api_key", "apikey", "secret", "postgres", "connection"):
+    assert ph not in me.text
+    for word in ("hash", "api_key", "apikey", "secret", "postgres", "connection"):
         assert word not in lowered, word
 
 
@@ -233,6 +241,10 @@ def test_tc467_malformed_bundle_resource_is_reported_and_rest_loads(
 def test_tc468_bundle_load_with_no_file_is_refused(client: TestClient, db_session: Session) -> None:
     c = _clinician(client, db_session)
 
+    before = c.get("/api/worklist")
+    assert before.status_code == 200, before.text
+    ids_before = {row["patientId"] for row in before.json()["items"]}
+
     response = c.post("/api/ingest/bundles", json={"s3Keys": []})
     assert response.status_code in (400, 404, 422), response.text
     lowered = response.text.lower()
@@ -241,7 +253,7 @@ def test_tc468_bundle_load_with_no_file_is_refused(client: TestClient, db_sessio
     worklist = c.get("/api/worklist")
     assert worklist.status_code == 200, worklist.text
     ids = {row["patientId"] for row in worklist.json()["items"]}
-    assert not ids & set(ALL_PATIENTS)
+    assert ids == ids_before
 
 
 def test_tc469_claims_for_unknown_patient_are_reported(

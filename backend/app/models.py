@@ -127,6 +127,7 @@ class WorkupOutcome(Base):
     crp_result: Mapped[str] = mapped_column(String(20), nullable=False)
     crp_value_mg_l: Mapped[float | None] = mapped_column(Float, nullable=True)
     si_joint_mri_result: Mapped[str] = mapped_column(String(20), nullable=False)
+    esr_result: Mapped[str | None] = mapped_column(String(20), nullable=True)
     workup_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
     previous_tier: Mapped[str] = mapped_column(String(50), nullable=False)
     tier: Mapped[str] = mapped_column(String(50), nullable=False)

@@ -12,7 +12,8 @@ from app.cohort_dataset import ensure_patient
 from app.condition_pack import registry
 from app.database import get_db
 from app.models import User
-from app.schemas import OutcomeCreateRequest, OutcomeRead
+from app.outcome_models import OutcomeCreate
+from app.schemas import OutcomeRead
 from app.seeded_scoring import ensure_seeded_scoring
 from app.services import find_patient
 
@@ -32,7 +33,7 @@ router = APIRouter(prefix="/api", tags=["Outcomes"])
 )
 def record_outcome(
     patient_id: str,
-    body: OutcomeCreateRequest,
+    body: OutcomeCreate,
     user: Annotated[User, Depends(clinician_user)],
     session: Annotated[Session, Depends(get_db)],
 ) -> OutcomeRead:

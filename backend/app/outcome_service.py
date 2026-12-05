@@ -77,6 +77,7 @@ def record_outcome(
         crp_result=crp,
         crp_value_mg_l=body.crp_value_mg_l,
         si_joint_mri_result=mri,
+        esr_result=getattr(body, "esr_result", None),
         workup_date=body.workup_date,
         previous_tier=tier_word(current_tier),
         tier=tier_word(rule.to_tier) if rule else tier_word(current_tier),

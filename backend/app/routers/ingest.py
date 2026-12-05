@@ -18,7 +18,7 @@ from app.ingest_service import (
     ClaimsNotParseable,
     ModelScoresNotParseable,
     import_model_scores,
-    load_bundle,
+    load_bundle_file,
     read_bundle_file,
 )
 from app.ingest_service import load_claims as store_claims
@@ -73,7 +73,7 @@ def load_bundles(
             failed_files.append(FailedBundleFile(source_file=s3_key, reason="file not found"))
             continue
         try:
-            outcome = load_bundle(
+            file_outcomes = load_bundle_file(
                 session, raw=raw, source_file=s3_key, dataset_version=body.dataset_version
             )
         except BundleNotParseable as exc:
@@ -83,7 +83,7 @@ def load_bundles(
                 ) from None
             failed_files.append(FailedBundleFile(source_file=s3_key, reason=str(exc)))
             continue
-        outcomes.append(outcome)
+        outcomes.extend(file_outcomes)
 
     elapsed_ms = int((time.monotonic() - started) * 1000)
     counts: dict[str, int] = {}
@@ -94,11 +94,15 @@ def load_bundles(
         {"resourceType": "BundleFile", "identifier": f.source_file, "reason": f.reason}
         for f in failed_files
     ]
-    if single and outcomes:
+    rejected = 0
+    if single:
         failures = [
             {"resourceType": s.resource_type, "identifier": s.identifier, "reason": s.reason}
-            for s in outcomes[0].skipped
+            for o in outcomes
+            for s in o.skipped
         ]
+    rejected = sum(1 for o in outcomes for s in o.skipped if s.is_rejection)
+    failure_total = len(failed_files) + rejected
     session.add(
         IngestRun(
             id=run_id,
@@ -110,8 +114,8 @@ def load_bundles(
             elapsed_ms=elapsed_ms,
             ingest_to_summary_ms=None,
             patients_loaded=len(outcomes),
-            failure_count=len(failed_files),
-            patient_id=outcomes[0].dataset_patient_id if single else None,
+            failure_count=failure_total,
+            patient_id=outcomes[0].dataset_patient_id if len(outcomes) == 1 else None,
             started_at=started_at,
         )
     )
@@ -137,7 +141,7 @@ def load_bundles(
         reports=reports,
         failed_files=failed_files,
         patients_loaded=len(reports),
-        failure_count=len(failed_files),
+        failure_count=failure_total,
         elapsed_ms=elapsed_ms,
     )
 
