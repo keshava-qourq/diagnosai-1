@@ -2130,19 +2130,38 @@ export default function Screen() {
       return;
     }
     setDErr("");
-    const entry = {
-      id: Date.now(),
-      decision: dChoice,
-      reason: dReason.trim(),
-      author: CLIN.name,
-      at: nowStamp(),
-      tier,
-      pack: PACK.version,
-    };
-    setDecisions({ ...decisions, [pid]: [entry, ...decs] });
-    setDOk(`Decision saved: ${dChoice}. Earlier decisions are kept below.`);
-    setDChoice("");
-    setDReason("");
+    const choice = dChoice;
+    const reason = dReason.trim();
+    Promise.resolve()
+      .then(() =>
+        api.POST("/api/patients/{patient_id}/decisions", {
+          params: { path: { patient_id: pid } },
+          body: { decision: choice.toLowerCase().replace(/ /g, "_"), reason: reason || null },
+        }),
+      )
+      .then((res) => {
+        const d = res && res.data;
+        if (res && res.error) {
+          setDErr("The decision could not be saved. Your choice is kept.");
+          return;
+        }
+        const entry = {
+          id: (d && d.id) || Date.now(),
+          decision: choice,
+          reason,
+          author: (d && (d.authorEmail || d.authorId)) || CLIN.name,
+          at: d && d.recordedAt ? new Date(d.recordedAt).toLocaleString() : nowStamp(),
+          tier: (d && d.tierShown) || tier,
+          pack: (d && d.packVersion) || PACK.version,
+        };
+        setDecisions((prev) => ({ ...prev, [pid]: [entry, ...(prev[pid] || [])] }));
+        setDOk(`Decision saved: ${choice}. Earlier decisions are kept below.`);
+        setDChoice("");
+        setDReason("");
+      })
+      .catch(() => {
+        setDErr("The decision could not be saved. Your choice is kept.");
+      });
   };
 
   const saveOutcome = (e) => {

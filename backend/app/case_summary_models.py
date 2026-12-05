@@ -5,7 +5,7 @@ item matched, so a reader can see which pack weight and which pack code produced
 """
 
 from app.api_model import ApiModel
-from app.schemas import CaseSummaryPageResponse, SourceLink, TopEvidenceItem
+from app.schemas import CaseSummaryPageResponse, DecisionRead, SourceLink, TopEvidenceItem
 
 
 class CardEvidenceItem(TopEvidenceItem):
@@ -33,3 +33,4 @@ class CaseSummaryCard(CaseSummaryPageResponse):
     imaging_findings: list[ImagingFindingItem] = []
     score: int | None = None
     rules_score: int | None = None
+    prior_decisions: list[DecisionRead] = []

@@ -687,6 +687,94 @@
         }
       }
     },
+    "/api/patients/{patient_id}/decisions": {
+      "post": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Record Decision",
+        "operationId": "record_decision_api_patients__patient_id__decisions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Record Decision Api Patients  Patient Id  Decisions Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/decisions/export": {
+      "get": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Export Decisions",
+        "operationId": "export_decisions_api_decisions_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Export Decisions Api Decisions Export Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/patients/{patient_id}/score": {
       "post": {
         "tags": [
@@ -796,67 +884,6 @@
           },
           "404": {
             "description": "No patient was found for this identifier."
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/patients/{patient_id}/decisions": {
-      "post": {
-        "tags": [
-          "Clinical"
-        ],
-        "summary": "Record Decision",
-        "operationId": "record_decision_api_patients__patient_id__decisions_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "patient_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Patient Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DecisionRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Record Decision Api Patients  Patient Id  Decisions Post"
-                }
-              }
-            }
           },
           "422": {
             "description": "Validation Error",
@@ -1025,33 +1052,6 @@
             }
           }
         }
-      }
-    },
-    "/api/decisions/export": {
-      "get": {
-        "tags": [
-          "Clinical"
-        ],
-        "summary": "Export Decisions",
-        "operationId": "export_decisions_api_decisions_export_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "title": "Response Export Decisions Api Decisions Export Get"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
       }
     },
     "/api/evaluation/runs": {
@@ -1934,6 +1934,14 @@
               }
             ],
             "title": "Rulesscore"
+          },
+          "priorDecisions": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionRead"
+            },
+            "type": "array",
+            "title": "Priordecisions",
+            "default": []
           }
         },
         "type": "object",
@@ -2390,6 +2398,188 @@
           "role"
         ],
         "title": "CurrentUser"
+      },
+      "DecisionCreateRequest": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "agree",
+              "disagree",
+              "need_more_info"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "DecisionCreateRequest",
+        "description": "The clinician's decision and free-text reason.\n\nA reason is required for `disagree` and `need_more_info`; a blank reason does not count."
+      },
+      "DecisionExportEntry": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "agree",
+              "disagree",
+              "need_more_info"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "authorId": {
+            "type": "string",
+            "title": "Authorid"
+          },
+          "recordedAt": {
+            "type": "string",
+            "title": "Recordedat"
+          },
+          "tierShown": {
+            "type": "string",
+            "title": "Tiershown"
+          },
+          "packVersion": {
+            "type": "string",
+            "title": "Packversion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "decision",
+          "authorId",
+          "recordedAt",
+          "tierShown",
+          "packVersion"
+        ],
+        "title": "DecisionExportEntry",
+        "description": "One decision of the feedback export, with its patient, tier and pack version (AC-110)."
+      },
+      "DecisionExportResponse": {
+        "properties": {
+          "exportedAt": {
+            "type": "string",
+            "title": "Exportedat"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionExportEntry"
+            },
+            "type": "array",
+            "title": "Decisions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "exportedAt",
+          "count",
+          "decisions"
+        ],
+        "title": "DecisionExportResponse",
+        "description": "Every recorded decision, oldest first, for engine tuning."
+      },
+      "DecisionRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "agree",
+              "disagree",
+              "need_more_info"
+            ],
+            "title": "Decision"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "authorId": {
+            "type": "string",
+            "title": "Authorid"
+          },
+          "authorEmail": {
+            "type": "string",
+            "title": "Authoremail"
+          },
+          "recordedAt": {
+            "type": "string",
+            "title": "Recordedat"
+          },
+          "tierShown": {
+            "type": "string",
+            "title": "Tiershown"
+          },
+          "packVersion": {
+            "type": "string",
+            "title": "Packversion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "decision",
+          "authorId",
+          "authorEmail",
+          "recordedAt",
+          "tierShown",
+          "packVersion"
+        ],
+        "title": "DecisionRead",
+        "description": "One recorded decision with its author, time, tier shown and pack version (AC-107, AC-109)."
       },
       "DecisionRequest": {
         "properties": {

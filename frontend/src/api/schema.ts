@@ -294,6 +294,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patient_id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Decision */
+        post: operations["record_decision_api_patients__patient_id__decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/decisions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Decisions */
+        get: operations["export_decisions_api_decisions_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patient_id}/score": {
         parameters: {
             query?: never;
@@ -325,23 +359,6 @@ export interface paths {
         get: operations["replay_api_patients__patient_id__replay_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/patients/{patient_id}/decisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Record Decision */
-        post: operations["record_decision_api_patients__patient_id__decisions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -394,23 +411,6 @@ export interface paths {
          * @description The packet behind a time-limited link; an unknown or expired token reveals nothing.
          */
         get: operations["open_referral_packet_api_referral_packets__token__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decisions/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Export Decisions */
-        get: operations["export_decisions_api_decisions_export_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -813,6 +813,11 @@ export interface components {
             score?: number | null;
             /** Rulesscore */
             rulesScore?: number | null;
+            /**
+             * Priordecisions
+             * @default []
+             */
+            priorDecisions: components["schemas"]["DecisionRead"][];
         };
         /**
          * CaseSummaryResponse
@@ -1026,6 +1031,85 @@ export interface components {
             email: string;
             /** Role */
             role: string;
+        };
+        /**
+         * DecisionCreateRequest
+         * @description The clinician's decision and free-text reason.
+         *
+         *     A reason is required for `disagree` and `need_more_info`; a blank reason does not count.
+         */
+        DecisionCreateRequest: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "agree" | "disagree" | "need_more_info";
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * DecisionExportEntry
+         * @description One decision of the feedback export, with its patient, tier and pack version (AC-110).
+         */
+        DecisionExportEntry: {
+            /** Id */
+            id: string;
+            /** Patientid */
+            patientId: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "agree" | "disagree" | "need_more_info";
+            /** Reason */
+            reason?: string | null;
+            /** Authorid */
+            authorId: string;
+            /** Recordedat */
+            recordedAt: string;
+            /** Tiershown */
+            tierShown: string;
+            /** Packversion */
+            packVersion: string;
+        };
+        /**
+         * DecisionExportResponse
+         * @description Every recorded decision, oldest first, for engine tuning.
+         */
+        DecisionExportResponse: {
+            /** Exportedat */
+            exportedAt: string;
+            /** Count */
+            count: number;
+            /** Decisions */
+            decisions: components["schemas"]["DecisionExportEntry"][];
+        };
+        /**
+         * DecisionRead
+         * @description One recorded decision with its author, time, tier shown and pack version (AC-107, AC-109).
+         */
+        DecisionRead: {
+            /** Id */
+            id: string;
+            /** Patientid */
+            patientId: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "agree" | "disagree" | "need_more_info";
+            /** Reason */
+            reason?: string | null;
+            /** Authorid */
+            authorId: string;
+            /** Authoremail */
+            authorEmail: string;
+            /** Recordedat */
+            recordedAt: string;
+            /** Tiershown */
+            tierShown: string;
+            /** Packversion */
+            packVersion: string;
         };
         /** DecisionRequest */
         DecisionRequest: {
@@ -2385,6 +2469,63 @@ export interface operations {
             };
         };
     };
+    record_decision_api_patients__patient_id__decisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_decisions_api_decisions_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
     score_api_patients__patient_id__score_post: {
         parameters: {
             query?: never;
@@ -2479,43 +2620,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    record_decision_api_patients__patient_id__decisions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                patient_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DecisionRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
             };
             /** @description Validation Error */
             422: {
@@ -2625,26 +2729,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    export_decisions_api_decisions_export_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
                 };
             };
         };

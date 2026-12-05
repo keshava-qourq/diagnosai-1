@@ -697,3 +697,53 @@ describe("CaseSummary evidence against from the API", () => {
     );
   });
 });
+
+describe("CaseSummary decision form", () => {
+  const openForm = () => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: null } as never);
+    const post = vi.spyOn(api, "POST").mockImplementation(((path: string) =>
+      Promise.resolve(
+        path.endsWith("/decisions")
+          ? {
+              data: {
+                id: "d1",
+                decision: "disagree",
+                authorEmail: "zzdoc@example.test",
+                recordedAt: "2026-12-01T10:00:00Z",
+                tierShown: "High",
+                packVersion: "1.0.0",
+              },
+            }
+          : { data: { detectedSignals: [] } },
+      )) as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    return post;
+  };
+
+  it("[AC-108] blocks save without a reason and marks the reason as required", async () => {
+    const post = openForm();
+    fireEvent.click(await screen.findByLabelText("Disagree"));
+    fireEvent.click(screen.getByRole("button", { name: "Save decision" }));
+    expect(await screen.findByText(/A reason is required/)).toBeTruthy();
+    expect(screen.getByLabelText(/Reason/).getAttribute("aria-required")).toBe("true");
+    expect(post.mock.calls.some((c) => String(c[0]).endsWith("/decisions"))).toBe(false);
+  });
+
+  it("[AC-107] [AC-109] saves a decision with its reason and adds it to the history", async () => {
+    const post = openForm();
+    fireEvent.click(await screen.findByLabelText("Need more info"));
+    fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: "zzNeed an MRI" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save decision" }));
+    expect(await screen.findByText(/Decision saved: Need more info/)).toBeTruthy();
+    const call = post.mock.calls.find((c) => String(c[0]).endsWith("/decisions"));
+    expect((call?.[1] as { body: unknown }).body).toEqual({
+      decision: "need_more_info",
+      reason: "zzNeed an MRI",
+    });
+    expect(screen.getByText("zzNeed an MRI")).toBeTruthy();
+  });
+});

@@ -13,6 +13,7 @@ from app.case_summary_service import build_case_summary
 from app.cohort_dataset import ensure_patient
 from app.condition_pack import registry
 from app.database import get_db
+from app.decision_service import patient_decisions
 from app.models import User
 from app.services import find_patient
 
@@ -53,4 +54,6 @@ def get_case_summary(
         raise HTTPException(
             errors.NO_ACTIVE_CONDITION_PACK.status, errors.NO_ACTIVE_CONDITION_PACK.message
         )
-    return build_case_summary(session, patient, pack, when)
+    card = build_case_summary(session, patient, pack, when)
+    card.prior_decisions = patient_decisions(session, patient)
+    return card

@@ -1725,7 +1725,22 @@ export default function Screen() {
   /* ---------- decisions ---------- */
   const shownDecisions =
     decFilter === "All" ? decisions : decisions.filter((d) => d.decision === decFilter);
-  const exportDecisions = (fmt) => {
+  const exportDecisions = async (fmt) => {
+    if (fmt === "json") {
+      try {
+        const { data, error } = await api.GET("/api/decisions/export");
+        if (error || !data) throw new Error("export failed");
+        download("decisions-export.json", JSON.stringify(data, null, 2), "application/json");
+        setExportNote(
+          "Exported " +
+            (data.count ?? 0) +
+            " decisions as JSON with their reasons, patients, tiers and pack versions.",
+        );
+      } catch {
+        setExportNote("The decisions export failed. Try again.");
+      }
+      return;
+    }
     const rows = decisions.map((d) => ({
       patient: d.pid,
       decision: d.decision,

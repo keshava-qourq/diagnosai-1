@@ -259,3 +259,20 @@ describe("DemoConsole dataset load", () => {
     expect(await screen.findByText("The ingest runs could not be loaded.")).toBeInTheDocument();
   });
 });
+
+describe("DemoConsole decision export", () => {
+  it("[AC-110] fetches the decisions export from the API", async () => {
+    get.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === "/api/decisions/export"
+          ? { data: { exportedAt: "2026-12-01T00:00:00Z", count: 4, decisions: [] } }
+          : { data: [] },
+      ),
+    );
+    renderConsole();
+    await userEvent.click(screen.getByRole("tab", { name: "Decision export" }));
+    await userEvent.click(screen.getByRole("button", { name: /Export all as JSON/ }));
+    expect(await screen.findByText(/Exported 4 decisions as JSON/)).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith("/api/decisions/export");
+  });
+});

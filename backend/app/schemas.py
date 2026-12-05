@@ -5,6 +5,8 @@ generated route returns until it has been implemented. Every model is an ApiMode
 so its JSON uses camelCase names (app/api_model.py).
 """
 
+from typing import Literal
+
 from app.api_model import ApiModel
 
 
@@ -775,3 +777,51 @@ class WorklistResponse(ApiModel):
     ordering_rule: str
     items: list[WorklistRow]
     matching_count: int
+
+
+DecisionChoice = Literal["agree", "disagree", "need_more_info"]
+
+
+class DecisionCreateRequest(ApiModel):
+    """The clinician's decision and free-text reason.
+
+    A reason is required for `disagree` and `need_more_info`; a blank reason does not count.
+    """
+
+    decision: DecisionChoice
+    reason: str | None = None
+
+
+class DecisionRead(ApiModel):
+    """One recorded decision with its author, time, tier shown and pack version (AC-107, AC-109)."""
+
+    id: str
+    patient_id: str
+    decision: DecisionChoice
+    reason: str | None = None
+    author_id: str
+    author_email: str
+    recorded_at: str
+    tier_shown: str
+    pack_version: str
+
+
+class DecisionExportEntry(ApiModel):
+    """One decision of the feedback export, with its patient, tier and pack version (AC-110)."""
+
+    id: str
+    patient_id: str
+    decision: DecisionChoice
+    reason: str | None = None
+    author_id: str
+    recorded_at: str
+    tier_shown: str
+    pack_version: str
+
+
+class DecisionExportResponse(ApiModel):
+    """Every recorded decision, oldest first, for engine tuning."""
+
+    exported_at: str
+    count: int
+    decisions: list[DecisionExportEntry]
