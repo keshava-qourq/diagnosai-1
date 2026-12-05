@@ -3,6 +3,18 @@
 > Maintained by QuorQ AI SDLC. Text between `sdlc:auto` markers is regenerated; anything outside them is yours and is kept.
 
 <!-- sdlc:auto:start releases -->
+## 7323fa200664 — 2026-12-05
+
+**Commit:** `7323fa2`
+
+**Delivered:**
+- US-019: Get a visit-prep summary with questions to ask
+- US-020: Share my case with a clinician by link or QR code
+- US-031: Record a post-workup outcome and lower the tier
+- US-032: Produce a plain, non-alarming patient update after a negative workup
+- US-033: Export a referral packet for the rheumatologist
+- US-040: Follow documentation to load the dataset from scratch
+
 ## 8679ce7f908d — 2026-12-05
 
 **Commit:** `8679ce7`
