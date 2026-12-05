@@ -836,6 +836,57 @@
         }
       }
     },
+    "/api/patients/{patient_id}/referral-packet": {
+      "post": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Create Referral Packet",
+        "operationId": "create_referral_packet_api_patients__patient_id__referral_packet_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Create Referral Packet Api Patients  Patient Id  Referral Packet Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patient_id}/score": {
       "post": {
         "tags": [
@@ -945,57 +996,6 @@
           },
           "404": {
             "description": "No patient was found for this identifier."
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/patients/{patient_id}/referral-packet": {
-      "post": {
-        "tags": [
-          "Clinical"
-        ],
-        "summary": "Create Referral Packet",
-        "operationId": "create_referral_packet_api_patients__patient_id__referral_packet_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "patient_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Patient Id"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Create Referral Packet Api Patients  Patient Id  Referral Packet Post"
-                }
-              }
-            }
           },
           "422": {
             "description": "Validation Error",
@@ -4649,6 +4649,45 @@
         ],
         "title": "QuoteOffset",
         "description": "The start and end character offsets of a quoted sentence in `text`, for highlighting."
+      },
+      "ReferralPacketResponse": {
+        "properties": {
+          "packetId": {
+            "type": "string",
+            "title": "Packetid"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "expiresAt": {
+            "type": "string",
+            "title": "Expiresat"
+          },
+          "packVersion": {
+            "type": "string",
+            "title": "Packversion"
+          },
+          "generatedAt": {
+            "type": "string",
+            "title": "Generatedat"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "packetId",
+          "url",
+          "expiresAt",
+          "packVersion",
+          "generatedAt",
+          "label"
+        ],
+        "title": "ReferralPacketResponse",
+        "description": "The generated referral packet: a time-limited link to its PDF (AC-117 to AC-119).\n\n`url` is the pre-signed link and `expires_at` the ISO time it stops working.\n`pack_version` and `generated_at` are the condition pack version and generation date\nprinted in the packet; `label` is the synthetic proof-of-concept marker it carries."
       },
       "ReplayResponse": {
         "properties": {

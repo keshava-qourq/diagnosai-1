@@ -1039,3 +1039,19 @@ class DecisionExportResponse(ApiModel):
     exported_at: str
     count: int
     decisions: list[DecisionExportEntry]
+
+
+class ReferralPacketResponse(ApiModel):
+    """The generated referral packet: a time-limited link to its PDF (AC-117 to AC-119).
+
+    `url` is the pre-signed link and `expires_at` the ISO time it stops working.
+    `pack_version` and `generated_at` are the condition pack version and generation date
+    printed in the packet; `label` is the synthetic proof-of-concept marker it carries.
+    """
+
+    packet_id: str
+    url: str
+    expires_at: str
+    pack_version: str
+    generated_at: str
+    label: str

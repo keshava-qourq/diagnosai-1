@@ -30,6 +30,7 @@ from app.routers import (
     links,
     outcomes,
     portal,
+    referral_packet,
     sources,
     timeline,
 )
@@ -117,6 +118,7 @@ app.include_router(case_summary_result.router)
 app.include_router(case_summary.router)
 app.include_router(decisions.router)
 app.include_router(outcomes.router)
+app.include_router(referral_packet.router)
 app.include_router(clinical.router)
 app.include_router(portal.router)
 app.include_router(sources.router)

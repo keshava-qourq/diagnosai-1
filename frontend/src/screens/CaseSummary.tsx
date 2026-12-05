@@ -1756,6 +1756,36 @@ export default function Screen() {
   const [dReason, setDReason] = React.useState("");
   const [dErr, setDErr] = React.useState("");
   const [dOk, setDOk] = React.useState("");
+  const [pktErr, setPktErr] = React.useState("");
+  const [pktOk, setPktOk] = React.useState("");
+  const exportPacket = () => {
+    setPacket("building");
+    setPktErr("");
+    setPktOk("");
+    Promise.resolve()
+      .then(() =>
+        api.POST("/api/patients/{patient_id}/referral-packet", {
+          params: { path: { patient_id: pid } },
+        }),
+      )
+      .then((res) => {
+        const d = res && res.data;
+        if ((res && res.error) || !d || !d.url) {
+          setPktErr("The referral packet could not be created. Try again.");
+          setPacket("idle");
+          return;
+        }
+        setPacket("ready");
+        setPktOk(
+          `Referral packet ready (condition pack v${d.packVersion}, generated ${d.generatedAt}). ${d.label || ""}`.trim(),
+        );
+        window.open(d.url, "_blank", "noopener");
+      })
+      .catch(() => {
+        setPktErr("The referral packet could not be created. Try again.");
+        setPacket("idle");
+      });
+  };
   const [oRes, setORes] = React.useState({
     "HLA-B27": "Not done",
     CRP: "Not done",
@@ -1872,11 +1902,6 @@ export default function Screen() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rescoring]);
-  React.useEffect(() => {
-    if (packet !== "building") return undefined;
-    const t = setTimeout(() => setPacket("ready"), 900);
-    return () => clearTimeout(t);
-  }, [packet]);
   React.useEffect(() => {
     if (panel) {
       if (closeRef.current) closeRef.current.focus();
@@ -3671,7 +3696,7 @@ export default function Screen() {
               <button
                 type="button"
                 className="dx-btn"
-                onClick={() => setPacket("building")}
+                onClick={exportPacket}
                 disabled={packet === "building"}
                 aria-busy={packet === "building"}
               >
@@ -3682,11 +3707,17 @@ export default function Screen() {
                     ? "Export again"
                     : "Export referral packet"}
               </button>
+              {pktErr && (
+                <p role="alert" style={{ marginTop: 8, fontSize: 13 }}>
+                  <Ic n="AlertCircle" /> {pktErr}
+                </p>
+              )}
               {packet === "ready" && (
                 <div className="dx-in-anim" role="status" style={{ marginTop: 16 }}>
                   <p>
                     <Ic n="CheckCircle" /> <strong>Packet ready</strong>
                   </p>
+                  {pktOk && <p className="dx-lab dx-num">{pktOk}</p>}
                   <p className="dx-lab dx-num" style={{ wordBreak: "break-all" }}>
                     referral-packet-{p.id}-{TODAY}.pdf
                   </p>
