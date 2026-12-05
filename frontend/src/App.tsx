@@ -7,7 +7,7 @@ import { clearSessionToken } from "@/lib/api";
 import SignIn from "@/screens/SignIn";
 import Worklist from "@/screens/Worklist";
 import CaseSummary from "@/screens/CaseSummary";
-import PatientPortal from "@/screens/PatientPortal";
+import PatientPortal, { InvitePortal } from "@/screens/PatientPortal";
 import OdysseyReplay from "@/screens/OdysseyReplay";
 import DemoConsole from "@/screens/DemoConsole";
 
@@ -125,6 +125,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/sign-in" element={<SignIn />} />
+      <Route path="/portal/:token" element={<InvitePortal />} />
       <Route element={<Shell />}>
         <Route path="/worklist" element={<Worklist />} />
         <Route path="/case-summary" element={<CaseSummary />} />

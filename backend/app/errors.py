@@ -92,6 +92,13 @@ LINK_NO_LONGER_VALID = ApiError(
     message="This link is no longer valid.",
 )
 
+# GET /api/demo/personas (a selected persona that is not one of the six heroes)
+DEMO_PERSONA_UNKNOWN = ApiError(
+    status=422,
+    code="demo_persona_unknown",
+    message="The persona must be one of synth-hero-01 to synth-hero-06.",
+)
+
 # POST /api/condition-pack/reload (the message names the offending field and line;
 # the previously loaded pack stays in force)
 CONDITION_PACK_INVALID = ApiError(

@@ -9,6 +9,9 @@ from sqlalchemy.orm import Session
 from app.imaging_extraction import detect_modality, report_text, store_findings
 from app.models import ClaimLine, FhirResource, IntakeAnswer, Patient
 from app.schemas import (
+    PortalHealthStory,
+    PortalStoryGap,
+    PortalStoryItem,
     SourceLink,
     TimelineGap,
     TimelineHeader,
@@ -255,6 +258,37 @@ def _span_label(items: list[TimelineItem]) -> str:
     months = months_between(date.fromisoformat(items[0].date), date.fromisoformat(items[-1].date))
     years, rest = divmod(months, 12)
     return f"{years} years {rest} months"
+
+
+GAP_MESSAGE = "We could not reach records for this period."
+
+
+def build_portal_story(session: Session, patient: Patient) -> PortalHealthStory:
+    """The patient's own story in plain words: no score, tier or disease name is added."""
+    items = build_items(session, patient)
+    story_items = []
+    for i in items:
+        tags = list(dict.fromkeys(SOURCE_TAGS[s] for s in i.sources))
+        description = i.description
+        if "intake" in i.sources:
+            description = description.removeprefix("Intake: ")
+        lines = [f"Source: {t}" for t in tags]
+        if i.annotation:
+            lines.append("Not shown in your records or claims.")
+        story_items.append(
+            PortalStoryItem(
+                id=i.id,
+                date=i.date,
+                description=description,
+                source_tags=tags,
+                detail_lines=lines,
+            )
+        )
+    gaps = [
+        PortalStoryGap(start_date=g.start_date, end_date=g.end_date, message=GAP_MESSAGE)
+        for g in find_gaps(items, patient.birth_date)
+    ]
+    return PortalHealthStory(label=SYNTHETIC_LABEL, items=story_items, gaps=gaps)
 
 
 def build_timeline(

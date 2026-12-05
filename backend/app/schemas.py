@@ -228,6 +228,53 @@ class LinkRevokeResponse(ApiModel):
     revoked: bool
 
 
+class PortalStoryItem(ApiModel):
+    """One dated item of the patient's health story, in plain language.
+
+    `source_tags` are the labels shown ("Record", "Insurance claim", "You told us");
+    `detail_lines` are the expandable summary lines. No score, tier or disease name.
+    """
+
+    id: str
+    date: str | None = None
+    description: str
+    source_tags: list[str]
+    detail_lines: list[str] = []
+
+
+class PortalStoryGap(ApiModel):
+    """A stretch of history worded as records we could not reach."""
+
+    start_date: str
+    end_date: str
+    message: str
+
+
+class PortalHealthStory(ApiModel):
+    """The health story for the invite-link holder only, with the synthetic label."""
+
+    label: str
+    items: list[PortalStoryItem]
+    gaps: list[PortalStoryGap] = []
+
+
+class DemoPersona(ApiModel):
+    """One hero persona (synth-hero-01..06) of the demo persona picker."""
+
+    patient_id: str
+    name: str
+    summary: str | None = None
+
+
+class DemoPersonasResponse(ApiModel):
+    """The six hero personas; `invite_link` is set only when a persona was selected."""
+
+    label: str
+    personas: list[DemoPersona]
+    selected_patient_id: str | None = None
+    invite_link: LinkIssueResponse | None = None
+
+
 class IngestRunRead(ApiModel):
     """One entry of the ingest run log."""
 

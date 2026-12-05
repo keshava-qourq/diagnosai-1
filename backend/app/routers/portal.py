@@ -16,6 +16,7 @@ from app import errors
 from app.api_model import ApiModel
 from app.database import get_db
 from app.models import AccessLink, IntakeAnswer, Patient
+from app.schemas import PortalHealthStory
 from app.services import (
     INTAKE_QUESTIONS,
     SHARE_LINK_HOURS,
@@ -26,6 +27,7 @@ from app.services import (
     patient_items,
     pending_questions,
 )
+from app.timeline_service import build_portal_story
 
 router = APIRouter(prefix="/api/portal", tags=["Portal"])
 
@@ -57,10 +59,18 @@ def _answers(session: Session, patient: Patient) -> dict[str, str]:
     return {r.question_id: r.answer for r in rows}
 
 
-@router.get("/{token}/health-story")
-def health_story(token: str, session: Annotated[Session, Depends(get_db)]) -> dict[str, object]:
+@router.get(
+    "/{token}/health-story",
+    response_model=PortalHealthStory,
+    responses={
+        errors.LINK_NO_LONGER_VALID.status: {"description": errors.LINK_NO_LONGER_VALID.message},
+    },
+)
+def health_story(token: str, session: Annotated[Session, Depends(get_db)]) -> PortalHealthStory:
     _, patient = _open(session, token)
-    return {"label": SYNTHETIC_LABEL, "items": patient_items(session, patient)}
+    story = build_portal_story(session, patient)
+    session.commit()  # imaging findings extracted while merging stay
+    return story
 
 
 @router.get("/{token}/intake/next")

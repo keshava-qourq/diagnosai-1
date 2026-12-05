@@ -603,6 +603,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/demo/personas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Personas
+         * @description List the six hero personas; with `persona` set, also issue an invite link for it.
+         */
+        get: operations["list_personas_api_demo_personas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -719,8 +739,16 @@ export interface components {
             code?: string | null;
         };
         /**
+         * CardWorkupItem
+         * @description A workup item that names a done date and result only when the test is already done.
+         */
+        CardWorkupItem: unknown;
+        /**
          * CaseSummaryCard
          * @description The summary page with the final score and the rules score the tier was read from.
+         *
+         *     `asas` holds the ASAS entry criterion and each flag; `suggested_workup` the workup items,
+         *     each with its one-line reason.
          */
         CaseSummaryCard: {
             /** Label */
@@ -744,11 +772,7 @@ export interface components {
              * @default []
              */
             topEvidence: components["schemas"]["CardEvidenceItem"][];
-            /**
-             * Evidenceagainst
-             * @default []
-             */
-            evidenceAgainst: components["schemas"]["CounterEvidenceRule"][];
+            evidenceAgainst?: components["schemas"]["EvidenceAgainstSection"] | null;
             /** Evidenceagainststatement */
             evidenceAgainstStatement: string;
             /**
@@ -781,7 +805,7 @@ export interface components {
              * Alternatives
              * @default []
              */
-            alternatives: components["schemas"]["NamedAlternative"][];
+            alternatives: components["schemas"]["ConfiguredAlternative"][];
             /**
              * Lookalikes
              * @default []
@@ -798,12 +822,19 @@ export interface components {
              * Workupitems
              * @default []
              */
-            workupItems: components["schemas"]["WorkupItem"][];
+            workupItems: components["schemas"]["CardWorkupItem"][];
             /**
              * Whatweneed
              * @default []
              */
             whatWeNeed: string[];
+            /** Asas */
+            asas?: Record<string, never> | null;
+            /**
+             * Suggestedworkup
+             * @default []
+             */
+            suggestedWorkup: components["schemas"]["CardWorkupItem"][];
             /**
              * Imagingfindings
              * @default []
@@ -860,6 +891,112 @@ export interface components {
              * @default []
              */
             items: Record<string, never>[];
+            /** Result */
+            result?: Record<string, never> | null;
+        };
+        /**
+         * CaseSummaryWithResult
+         * @description The summary card plus `result`: the tier shown, the pack version and the as-of date.
+         */
+        CaseSummaryWithResult: {
+            /** Label */
+            label: string;
+            /** Patientid */
+            patientId: string;
+            /** Patientname */
+            patientName?: string | null;
+            /** Tier */
+            tier: string;
+            /** Asofdate */
+            asOfDate?: string | null;
+            /** Packname */
+            packName: string;
+            /** Packversion */
+            packVersion: string;
+            /** Statement */
+            statement: string;
+            /**
+             * Topevidence
+             * @default []
+             */
+            topEvidence: components["schemas"]["CardEvidenceItem"][];
+            evidenceAgainst?: components["schemas"]["EvidenceAgainstSection"] | null;
+            /** Evidenceagainststatement */
+            evidenceAgainstStatement: string;
+            /**
+             * Conflictinglabels
+             * @default []
+             */
+            conflictingLabels: string[];
+            /**
+             * Evidenceagainstitems
+             * @default []
+             */
+            evidenceAgainstItems: components["schemas"]["EvidenceAgainstItem"][];
+            /**
+             * Conflictinglabelitems
+             * @default []
+             */
+            conflictingLabelItems: components["schemas"]["ConflictingLabelItem"][];
+            /**
+             * Plainstatements
+             * @default []
+             */
+            plainStatements: string[];
+            criteria?: components["schemas"]["CriteriaResults"] | null;
+            /**
+             * Namedalternatives
+             * @default []
+             */
+            namedAlternatives: string[];
+            /**
+             * Alternatives
+             * @default []
+             */
+            alternatives: components["schemas"]["ConfiguredAlternative"][];
+            /**
+             * Lookalikes
+             * @default []
+             */
+            lookAlikes: components["schemas"]["LookAlike"][];
+            /**
+             * Workup
+             * @default []
+             */
+            workup: string[];
+            /** Workupreasoning */
+            workupReasoning?: string | null;
+            /**
+             * Workupitems
+             * @default []
+             */
+            workupItems: components["schemas"]["CardWorkupItem"][];
+            /**
+             * Whatweneed
+             * @default []
+             */
+            whatWeNeed: string[];
+            /** Asas */
+            asas?: Record<string, never> | null;
+            /**
+             * Suggestedworkup
+             * @default []
+             */
+            suggestedWorkup: components["schemas"]["CardWorkupItem"][];
+            /**
+             * Imagingfindings
+             * @default []
+             */
+            imagingFindings: components["schemas"]["ImagingFindingItem"][];
+            /** Score */
+            score?: number | null;
+            /** Rulesscore */
+            rulesScore?: number | null;
+            /**
+             * Priordecisions
+             * @default []
+             */
+            priorDecisions: components["schemas"]["DecisionRead"][];
             /** Result */
             result?: Record<string, never> | null;
         };
@@ -921,6 +1058,32 @@ export interface components {
             checksum: string;
             /** Changed */
             changed: boolean;
+        };
+        /**
+         * ConfiguredAlternative
+         * @description A named alternative with the condition pack whose look-alike rule configures it.
+         */
+        ConfiguredAlternative: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Supportingitems
+             * @default []
+             */
+            supportingItems: components["schemas"]["EvidenceMatch"][];
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+            /** Suggestednextstep */
+            suggestedNextStep?: string | null;
+            /** Statement */
+            statement: string;
+            /** Packname */
+            packName?: string | null;
         };
         /**
          * ConflictingLabelItem
@@ -1119,6 +1282,31 @@ export interface components {
             reason?: string | null;
         };
         /**
+         * DemoPersona
+         * @description One hero persona (synth-hero-01..06) of the demo persona picker.
+         */
+        DemoPersona: {
+            /** Patientid */
+            patientId: string;
+            /** Name */
+            name: string;
+            /** Summary */
+            summary?: string | null;
+        };
+        /**
+         * DemoPersonasResponse
+         * @description The six hero personas; `invite_link` is set only when a persona was selected.
+         */
+        DemoPersonasResponse: {
+            /** Label */
+            label: string;
+            /** Personas */
+            personas: components["schemas"]["DemoPersona"][];
+            /** Selectedpatientid */
+            selectedPatientId?: string | null;
+            inviteLink?: components["schemas"]["LinkIssueResponse"] | null;
+        };
+        /**
          * DetectedSignal
          * @description A signal-map signal found across records, claims and intake answers, counted once.
          *
@@ -1200,6 +1388,28 @@ export interface components {
              * @default []
              */
             sourceLinks: components["schemas"]["SourceLink"][];
+        };
+        /**
+         * EvidenceAgainstSection
+         * @description The evidence against section: what weighs against the consideration, never hidden.
+         *
+         *     `statement` says how many items weigh against it or, when the engine found none, states
+         *     explicitly that no counter-evidence was found. `items` are the dated, sourced items and
+         *     `counter_evidence` the pack rules that fired, each with its adjustment.
+         */
+        EvidenceAgainstSection: {
+            /** Statement */
+            statement: string;
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["EvidenceAgainstItem"][];
+            /**
+             * Counterevidence
+             * @default []
+             */
+            counterEvidence: components["schemas"]["CounterEvidenceRule"][];
         };
         /**
          * EvidenceMatch
@@ -1434,35 +1644,6 @@ export interface components {
             /** Datasetversion */
             datasetVersion?: string | null;
         };
-        /**
-         * NamedAlternative
-         * @description A look-alike pattern to consider, from the pack's configured look-alikes only (AC-096 to AC-098).
-         *
-         *     `name` is the pattern as worded, for example "pattern consistent with osteitis condensans
-         *     ilii". `supporting_items` are the evidence behind it, `suggested_next_step` is the review
-         *     suggested (never an order or treatment change) and `statement` says it is a pattern to
-         *     consider and not a diagnosis.
-         */
-        NamedAlternative: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /**
-             * Supportingitems
-             * @default []
-             */
-            supportingItems: components["schemas"]["EvidenceMatch"][];
-            /**
-             * Sourcelinks
-             * @default []
-             */
-            sourceLinks: components["schemas"]["SourceLink"][];
-            /** Suggestednextstep */
-            suggestedNextStep?: string | null;
-            /** Statement */
-            statement: string;
-        };
         /** OutcomeRequest */
         OutcomeRequest: {
             /** Outcome */
@@ -1485,6 +1666,55 @@ export interface components {
             fileName?: string | null;
             /** Path */
             path?: string | null;
+        };
+        /**
+         * PortalHealthStory
+         * @description The health story for the invite-link holder only, with the synthetic label.
+         */
+        PortalHealthStory: {
+            /** Label */
+            label: string;
+            /** Items */
+            items: components["schemas"]["PortalStoryItem"][];
+            /**
+             * Gaps
+             * @default []
+             */
+            gaps: components["schemas"]["PortalStoryGap"][];
+        };
+        /**
+         * PortalStoryGap
+         * @description A stretch of history worded as records we could not reach.
+         */
+        PortalStoryGap: {
+            /** Startdate */
+            startDate: string;
+            /** Enddate */
+            endDate: string;
+            /** Message */
+            message: string;
+        };
+        /**
+         * PortalStoryItem
+         * @description One dated item of the patient's health story, in plain language.
+         *
+         *     `source_tags` are the labels shown ("Record", "Insurance claim", "You told us");
+         *     `detail_lines` are the expandable summary lines. No score, tier or disease name.
+         */
+        PortalStoryItem: {
+            /** Id */
+            id: string;
+            /** Date */
+            date?: string | null;
+            /** Description */
+            description: string;
+            /** Sourcetags */
+            sourceTags: string[];
+            /**
+             * Detaillines
+             * @default []
+             */
+            detailLines: string[];
         };
         /**
          * QuoteOffset
@@ -1898,32 +2128,6 @@ export interface components {
             intakeComplete: boolean;
             /** Lastscoreddate */
             lastScoredDate?: string | null;
-        };
-        /**
-         * WorkupItem
-         * @description One suggested test or referral with its one-line reason, or a test already done.
-         *
-         *     `status` is "suggested" or "done". `reason` ties the item to the patient's own evidence
-         *     or to the criterion it would resolve. A done item carries `done_date` and `done_result`
-         *     and is not suggested again. A suggestion only: nothing here orders, prescribes,
-         *     schedules or bills (AC-099 to AC-101).
-         */
-        WorkupItem: {
-            /** Name */
-            name: string;
-            /** Status */
-            status: string;
-            /** Reason */
-            reason: string;
-            /** Donedate */
-            doneDate?: string | null;
-            /** Doneresult */
-            doneResult?: string | null;
-            /**
-             * Sourcelinks
-             * @default []
-             */
-            sourceLinks: components["schemas"]["SourceLink"][];
         };
     };
     responses: never;
@@ -2814,8 +3018,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["PortalHealthStory"];
                 };
+            };
+            /** @description This link is no longer valid. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -3067,6 +3278,42 @@ export interface operations {
             };
             /** @description No condition pack is loaded. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_personas_api_demo_personas_get: {
+        parameters: {
+            query?: {
+                persona?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoPersonasResponse"];
+                };
+            };
+            /** @description Sign in first. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The persona must be one of synth-hero-01 to synth-hero-06. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

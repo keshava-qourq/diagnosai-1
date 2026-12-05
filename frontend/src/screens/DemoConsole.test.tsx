@@ -260,6 +260,44 @@ describe("DemoConsole dataset load", () => {
   });
 });
 
+describe("DemoConsole persona picker", () => {
+  it("[AC-055] issues a valid invite link for the selected persona", async () => {
+    const token = crypto.randomUUID();
+    get.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === "/api/demo/personas"
+          ? {
+              data: {
+                label: "Synthetic demonstration data",
+                personas: [],
+                selectedPatientId: "synth-hero-02",
+                inviteLink: {
+                  linkId: "l1",
+                  patientId: "synth-hero-02",
+                  kind: "invite",
+                  token,
+                  expiresAt: "2026-12-12T00:00:00Z",
+                },
+              },
+            }
+          : { data: [] },
+      ),
+    );
+    renderConsole();
+    await userEvent.click(screen.getByRole("tab", { name: "Access links" }));
+    expect(screen.getAllByRole("option", { name: /synth-hero-0\d/ }).length).toBeGreaterThanOrEqual(
+      6,
+    );
+    await userEvent.selectOptions(screen.getByLabelText("Persona"), "synth-hero-02");
+    await userEvent.click(screen.getByRole("button", { name: /Issue link/ }));
+    const url = (await screen.findByLabelText(/Link, shown once/)) as HTMLInputElement;
+    expect(url.value).toContain("/portal/" + token);
+    expect(get).toHaveBeenCalledWith("/api/demo/personas", {
+      params: { query: { persona: "synth-hero-02" } },
+    });
+  });
+});
+
 describe("DemoConsole decision export", () => {
   it("[AC-110] fetches the decisions export from the API", async () => {
     get.mockImplementation((path: string) =>
