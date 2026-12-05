@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import errors, intake_service
+from app import errors, intake_service, visit_prep_fluency
 from app.condition_pack import registry
 from app.criteria_service import store_criteria
 from app.database import get_db
@@ -21,6 +21,7 @@ from app.schemas import (
     IntakeAnswerRequest,
     IntakeAnswerResponse,
     IntakeNextResponse,
+    VisitPrepSummary,
 )
 from app.services import (
     SHARE_LINK_HOURS,
@@ -28,10 +29,10 @@ from app.services import (
     LinkNoLongerValid,
     find_valid_link,
     issue_access_link,
-    patient_items,
     score_patient,
 )
 from app.timeline_service import build_portal_story
+from app.visit_prep_service import build_visit_prep
 
 router = APIRouter(prefix="/api/portal", tags=["Portal"])
 
@@ -138,14 +139,18 @@ def save_answer(
     )
 
 
-@router.get("/{token}/visit-prep")
-def visit_prep(token: str, session: Annotated[Session, Depends(get_db)]) -> dict[str, object]:
+@router.get(
+    "/{token}/visit-prep",
+    response_model=VisitPrepSummary,
+    responses={
+        errors.LINK_NO_LONGER_VALID.status: {"description": errors.LINK_NO_LONGER_VALID.message},
+    },
+)
+def visit_prep(token: str, session: Annotated[Session, Depends(get_db)]) -> VisitPrepSummary:
+    """Plain-language history, patterns worth raising with dates, and questions to ask."""
     _, patient = _open(session, token)
-    return {
-        "label": SYNTHETIC_LABEL,
-        "answers": _answers(session, patient),
-        "items": patient_items(session, patient),
-    }
+    summary = build_visit_prep(session, patient, SYNTHETIC_LABEL)
+    return visit_prep_fluency.polish(summary)
 
 
 @router.post("/{token}/share")

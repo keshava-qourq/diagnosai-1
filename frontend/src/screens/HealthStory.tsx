@@ -59,6 +59,9 @@ export default function HealthStory({ token }: { token: string }) {
     <div className="mx-auto w-full max-w-xl overflow-x-hidden p-4 break-words">
       <h1 className="text-2xl font-semibold">My health story</h1>
       <p className="mb-4 text-sm">{story.label}</p>
+      <a className="mb-4 block text-sm underline" href={"/portal/" + token + "/visit-prep"}>
+        Prepare for my visit
+      </a>
       {entries.length === 0 ? <p className="text-sm">Nothing to show yet.</p> : null}
       <ul className="flex flex-col gap-3">
         {entries.map((e, idx) =>

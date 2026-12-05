@@ -1174,7 +1174,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PortalHealthStory"
+                  "$ref": "#/components/schemas/PortalStory"
                 }
               }
             }
@@ -1296,6 +1296,7 @@
           "Portal"
         ],
         "summary": "Visit Prep",
+        "description": "Plain-language history, patterns worth raising with dates, and questions to ask.",
         "operationId": "visit_prep_api_portal__token__visit_prep_get",
         "parameters": [
           {
@@ -1314,11 +1315,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "title": "Response Visit Prep Api Portal  Token  Visit Prep Get"
+                  "$ref": "#/components/schemas/VisitPrepSummary"
                 }
               }
             }
+          },
+          "410": {
+            "description": "This link is no longer valid."
           },
           "422": {
             "description": "Validation Error",
@@ -4148,7 +4151,7 @@
         "title": "PackReloadRequest",
         "description": "The pack text to load, when it is sent rather than read from the pack file."
       },
-      "PortalHealthStory": {
+      "PortalStory": {
         "properties": {
           "label": {
             "type": "string",
@@ -4168,6 +4171,14 @@
             "type": "array",
             "title": "Gaps",
             "default": []
+          },
+          "summaryLines": {
+            "items": {
+              "$ref": "#/components/schemas/PortalStorySummaryLine"
+            },
+            "type": "array",
+            "title": "Summarylines",
+            "default": []
           }
         },
         "type": "object",
@@ -4175,8 +4186,8 @@
           "label",
           "items"
         ],
-        "title": "PortalHealthStory",
-        "description": "The health story for the invite-link holder only, with the synthetic label."
+        "title": "PortalStory",
+        "description": "The story with `summary_lines`; the number in each line is the count of its items."
       },
       "PortalStoryGap": {
         "properties": {
@@ -4247,6 +4258,33 @@
         ],
         "title": "PortalStoryItem",
         "description": "One dated item of the patient's health story, in plain language.\n\n`source_tags` are the labels shown (\"Record\", \"Insurance claim\", \"You told us\");\n`detail_lines` are the expandable summary lines. No score, tier or disease name."
+      },
+      "PortalStorySummaryLine": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PortalStoryItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "description",
+          "items"
+        ],
+        "title": "PortalStorySummaryLine",
+        "description": "One summary line and the dated items behind its number."
       },
       "QuoteOffset": {
         "properties": {
@@ -5069,6 +5107,82 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VisitPrepPattern": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "dates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dates",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "description"
+        ],
+        "title": "VisitPrepPattern",
+        "description": "One pattern worth raising at the visit; `dates` are the ISO dates behind it."
+      },
+      "VisitPrepQuestion": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "VisitPrepQuestion",
+        "description": "One suggested question to ask, for example 'Could this be inflammatory back pain?'."
+      },
+      "VisitPrepSummary": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "historyAccount": {
+            "type": "string",
+            "title": "Historyaccount"
+          },
+          "patterns": {
+            "items": {
+              "$ref": "#/components/schemas/VisitPrepPattern"
+            },
+            "type": "array",
+            "title": "Patterns"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/VisitPrepQuestion"
+            },
+            "type": "array",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "historyAccount",
+          "patterns",
+          "questions"
+        ],
+        "title": "VisitPrepSummary",
+        "description": "The visit-prep summary for the invite-link holder only.\n\n`history_account` is the plain-language account of the history, `patterns` the patterns\nworth raising and `questions` the suggested questions. No risk score, tier or named\ndisease statement (AC-068); all three parts are present with or without the wording pass."
       },
       "WorklistResponse": {
         "properties": {

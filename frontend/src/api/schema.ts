@@ -520,7 +520,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Visit Prep */
+        /**
+         * Visit Prep
+         * @description Plain-language history, patterns worth raising with dates, and questions to ask.
+         */
         get: operations["visit_prep_api_portal__token__visit_prep_get"];
         put?: never;
         post?: never;
@@ -1754,10 +1757,10 @@ export interface components {
             path?: string | null;
         };
         /**
-         * PortalHealthStory
-         * @description The health story for the invite-link holder only, with the synthetic label.
+         * PortalStory
+         * @description The story with `summary_lines`; the number in each line is the count of its items.
          */
-        PortalHealthStory: {
+        PortalStory: {
             /** Label */
             label: string;
             /** Items */
@@ -1767,6 +1770,11 @@ export interface components {
              * @default []
              */
             gaps: components["schemas"]["PortalStoryGap"][];
+            /**
+             * Summarylines
+             * @default []
+             */
+            summaryLines: components["schemas"]["PortalStorySummaryLine"][];
         };
         /**
          * PortalStoryGap
@@ -1801,6 +1809,18 @@ export interface components {
              * @default []
              */
             detailLines: string[];
+        };
+        /**
+         * PortalStorySummaryLine
+         * @description One summary line and the dated items behind its number.
+         */
+        PortalStorySummaryLine: {
+            /** Id */
+            id: string;
+            /** Description */
+            description: string;
+            /** Items */
+            items: components["schemas"]["PortalStoryItem"][];
         };
         /**
          * QuoteOffset
@@ -2169,6 +2189,47 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * VisitPrepPattern
+         * @description One pattern worth raising at the visit; `dates` are the ISO dates behind it.
+         */
+        VisitPrepPattern: {
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /**
+             * Dates
+             * @default []
+             */
+            dates: string[];
+        };
+        /**
+         * VisitPrepQuestion
+         * @description One suggested question to ask, for example 'Could this be inflammatory back pain?'.
+         */
+        VisitPrepQuestion: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * VisitPrepSummary
+         * @description The visit-prep summary for the invite-link holder only.
+         *
+         *     `history_account` is the plain-language account of the history, `patterns` the patterns
+         *     worth raising and `questions` the suggested questions. No risk score, tier or named
+         *     disease statement (AC-068); all three parts are present with or without the wording pass.
+         */
+        VisitPrepSummary: {
+            /** Label */
+            label: string;
+            /** Historyaccount */
+            historyAccount: string;
+            /** Patterns */
+            patterns: components["schemas"]["VisitPrepPattern"][];
+            /** Questions */
+            questions: components["schemas"]["VisitPrepQuestion"][];
         };
         /**
          * WorklistResponse
@@ -3104,7 +3165,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PortalHealthStory"];
+                    "application/json": components["schemas"]["PortalStory"];
                 };
             };
             /** @description This link is no longer valid. */
@@ -3220,8 +3281,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["VisitPrepSummary"];
                 };
+            };
+            /** @description This link is no longer valid. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

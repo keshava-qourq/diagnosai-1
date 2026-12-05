@@ -314,6 +314,34 @@ class IntakeAnswerResponse(ApiModel):
     done: bool
 
 
+class VisitPrepPattern(ApiModel):
+    """One pattern worth raising at the visit; `dates` are the ISO dates behind it."""
+
+    title: str
+    description: str
+    dates: list[str] = []
+
+
+class VisitPrepQuestion(ApiModel):
+    """One suggested question to ask, for example 'Could this be inflammatory back pain?'."""
+
+    text: str
+
+
+class VisitPrepSummary(ApiModel):
+    """The visit-prep summary for the invite-link holder only.
+
+    `history_account` is the plain-language account of the history, `patterns` the patterns
+    worth raising and `questions` the suggested questions. No risk score, tier or named
+    disease statement (AC-068); all three parts are present with or without the wording pass.
+    """
+
+    label: str
+    history_account: str
+    patterns: list[VisitPrepPattern]
+    questions: list[VisitPrepQuestion]
+
+
 class DemoPersona(ApiModel):
     """One hero persona (synth-hero-01..06) of the demo persona picker."""
 
