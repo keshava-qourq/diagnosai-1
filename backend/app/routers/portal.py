@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import errors, intake_service
+from app import errors, intake_service, visit_prep_fluency
 from app.condition_pack import registry
 from app.criteria_service import store_criteria
 from app.database import get_db
@@ -21,6 +21,8 @@ from app.schemas import (
     IntakeAnswerRequest,
     IntakeAnswerResponse,
     IntakeNextResponse,
+    ShareResponse,
+    VisitPrepSummary,
 )
 from app.services import (
     SHARE_LINK_HOURS,
@@ -28,10 +30,11 @@ from app.services import (
     LinkNoLongerValid,
     find_valid_link,
     issue_access_link,
-    patient_items,
     score_patient,
 )
 from app.timeline_service import build_portal_story
+from app.visit_prep_service import build_visit_prep
+from app.workup_update_service import patient_update
 
 router = APIRouter(prefix="/api/portal", tags=["Portal"])
 
@@ -68,6 +71,7 @@ def _answers(session: Session, patient: Patient) -> dict[str, str]:
 def health_story(token: str, session: Annotated[Session, Depends(get_db)]) -> PortalStory:
     _, patient = _open(session, token)
     story = build_portal_story(session, patient)
+    story.workup_update = patient_update(session, patient)
     session.commit()  # imaging findings extracted while merging stay
     return story
 
@@ -138,18 +142,28 @@ def save_answer(
     )
 
 
-@router.get("/{token}/visit-prep")
-def visit_prep(token: str, session: Annotated[Session, Depends(get_db)]) -> dict[str, object]:
+@router.get(
+    "/{token}/visit-prep",
+    response_model=VisitPrepSummary,
+    responses={
+        errors.LINK_NO_LONGER_VALID.status: {"description": errors.LINK_NO_LONGER_VALID.message},
+    },
+)
+def visit_prep(token: str, session: Annotated[Session, Depends(get_db)]) -> VisitPrepSummary:
+    """Plain-language history, patterns worth raising with dates, and questions to ask."""
     _, patient = _open(session, token)
-    return {
-        "label": SYNTHETIC_LABEL,
-        "answers": _answers(session, patient),
-        "items": patient_items(session, patient),
-    }
+    summary = build_visit_prep(session, patient, SYNTHETIC_LABEL)
+    return visit_prep_fluency.polish(summary)
 
 
-@router.post("/{token}/share")
-def share(token: str, session: Annotated[Session, Depends(get_db)]) -> dict[str, str]:
+@router.post(
+    "/{token}/share",
+    response_model=ShareResponse,
+    responses={
+        errors.LINK_NO_LONGER_VALID.status: {"description": errors.LINK_NO_LONGER_VALID.message},
+    },
+)
+def share(token: str, session: Annotated[Session, Depends(get_db)]) -> ShareResponse:
     link, patient = _open(session, token)
     shared, new_token = issue_access_link(
         session,
@@ -159,8 +173,12 @@ def share(token: str, session: Annotated[Session, Depends(get_db)]) -> dict[str,
         user_id=link.created_by,
     )
     session.commit()
-    return {
-        "label": SYNTHETIC_LABEL,
-        "token": new_token,
-        "expiresAt": shared.expires_at.isoformat(),
-    }
+    share_link = f"/share/{new_token}"
+    return ShareResponse(
+        label=SYNTHETIC_LABEL,
+        link_id=shared.id,
+        token=new_token,
+        share_link=share_link,
+        qr_payload=share_link,
+        expires_at=shared.expires_at.isoformat(),
+    )

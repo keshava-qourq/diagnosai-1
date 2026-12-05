@@ -15,7 +15,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import inspect
 
-from app import auth
+from app import auth, workup_cohort  # noqa: F401 - registers the post-workup cohort
 from app.condition_pack import registry
 from app.database import DATABASE_URL, SessionLocal, engine
 from app.routers import auth as auth_routes
@@ -25,10 +25,12 @@ from app.routers import (
     clinical,
     condition_pack,
     decisions,
-    demo,
+    demo_open,
     ingest,
     links,
+    outcomes,
     portal,
+    referral_packet,
     sources,
     timeline,
 )
@@ -115,11 +117,13 @@ app.include_router(worklist_routes.router)
 app.include_router(case_summary_result.router)
 app.include_router(case_summary.router)
 app.include_router(decisions.router)
+app.include_router(outcomes.router)
+app.include_router(referral_packet.router)
 app.include_router(clinical.router)
 app.include_router(portal.router)
 app.include_router(sources.router)
 app.include_router(condition_pack.router)
-app.include_router(demo.router)
+app.include_router(demo_open.router)
 
 
 @app.get("/health")

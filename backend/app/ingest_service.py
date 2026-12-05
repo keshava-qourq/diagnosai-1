@@ -20,11 +20,12 @@ from uuid import uuid4
 
 from fhir.resources.R4B import get_fhir_model_class
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.demo_dataset import DEMO_SOURCE
-from app.models import ClaimLine, FhirResource, IngestRun, ModelScore, Patient
+from app.models import ClaimLine, CriteriaResultRow, FhirResource, IngestRun, ModelScore, Patient
+from app.supplied_dataset import supplied_file
 
 # The eight resource types the application stores (AC-001). Anything else in a bundle
 # is skipped, not rejected: the file still loads (AC-002).
@@ -71,11 +72,19 @@ class BundleNotParseable(Exception):
     """The file is not a parseable FHIR R4 bundle, or names no storable patient."""
 
 
+UNUSED_TYPE_REASON = "resource type is not used: it is not one the application uses"
+
+
 @dataclass
 class SkippedEntry:
     resource_type: str
     identifier: str
     reason: str
+
+    @property
+    def is_rejection(self) -> bool:
+        """True for a resource that failed validation, false for one of an unused type."""
+        return self.reason != UNUSED_TYPE_REASON
 
 
 @dataclass
@@ -97,6 +106,9 @@ def read_bundle_file(s3_key: str) -> bytes:
             return (folder / s3_key).read_bytes()
         except OSError:
             continue
+    supplied = supplied_file(s3_key)
+    if supplied is not None:
+        return supplied
     raise BundleNotFound(s3_key)
 
 
@@ -331,6 +343,43 @@ def _score_entries(document: Any) -> list[tuple[str, Any]]:
     return [(str(e.get("patientId") or ""), e.get("score")) for e in entries if isinstance(e, dict)]
 
 
+MODEL_SCORE_IMPORT = "model-score-import"
+
+
+def _mark_scored(session: Session, patient: Patient, when: datetime) -> None:
+    """Give a patient with no scoring yet a last-scored date: the day its score was imported.
+
+    The mark holds no criteria results; its as-of date is the latest date in the patient's
+    records and claims, so the worklist judges the patient on the history it holds. A scoring
+    that already exists is left alone.
+    """
+    known = session.scalars(
+        select(CriteriaResultRow.id).where(CriteriaResultRow.patient_id == patient.id)
+    ).first()
+    if known is None:
+        latest = [
+            session.scalar(
+                select(func.max(FhirResource.effective_date)).where(
+                    FhirResource.patient_id == patient.id
+                )
+            ),
+            session.scalar(
+                select(func.max(ClaimLine.service_date)).where(ClaimLine.patient_id == patient.id)
+            ),
+        ]
+        dates = [d for d in latest if d is not None]
+        session.add(
+            CriteriaResultRow(
+                id=str(uuid4()),
+                patient_id=patient.id,
+                as_of=max(dates) if dates else None,
+                results={},
+                pack_checksum=MODEL_SCORE_IMPORT,
+                scored_at=when,
+            )
+        )
+
+
 def import_model_scores(
     session: Session,
     *,
@@ -366,8 +415,12 @@ def import_model_scores(
             select(Patient).where(Patient.dataset_patient_id == identifier)
         ).first()
         valid = isinstance(value, int | float) and not isinstance(value, bool)
-        if patient is None or not valid or not 0 <= value <= 1:
-            unmatched.append(identifier or "<missing patient identifier>")
+        label = identifier or "<missing patient identifier>"
+        if patient is not None and not valid:
+            unmatched.append(f"{label}: the score is not a number (non-numeric)")
+            continue
+        if patient is None or not 0 <= value <= 1:
+            unmatched.append(label)
             continue
         if patient.id in scored:
             continue
@@ -386,11 +439,20 @@ def import_model_scores(
         )
         scored.add(patient.id)
         patient_ids.append(patient.dataset_patient_id)
+        _mark_scored(session, patient, now)
     session.flush()
+    # A patient only the demonstration seed put there is not a loaded patient.
+    loaded_ids = set(
+        session.scalars(
+            select(FhirResource.patient_id)
+            .where(FhirResource.source_file.notin_((SEED_SOURCE, DEMO_SOURCE)))
+            .distinct()
+        )
+    )
     without = [
         p.dataset_patient_id
         for p in session.scalars(select(Patient).order_by(Patient.dataset_patient_id))
-        if p.id not in scored
+        if p.id not in scored and p.id in loaded_ids
     ]
     return ModelScoresOutcome(
         model_name=name,
@@ -426,6 +488,17 @@ def record_ingest_to_summary(session: Session, dataset_patient_id: str) -> None:
     session.commit()
 
 
+def _parse_json(raw: bytes) -> Any:
+    try:
+        return json.loads(raw)
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise BundleNotParseable("the file is not valid JSON") from exc
+
+
+def _is_bundle(document: Any) -> bool:
+    return isinstance(document, dict) and document.get("resourceType") == "Bundle"
+
+
 def load_bundle(
     session: Session,
     *,
@@ -434,12 +507,43 @@ def load_bundle(
     dataset_version: str | None = None,
 ) -> LoadOutcome:
     """Parse one bundle file and store its eight used resource types for its patient."""
+    return _load_document(
+        session, _parse_json(raw), source_file=source_file, dataset_version=dataset_version
+    )
+
+
+def load_bundle_file(
+    session: Session,
+    *,
+    raw: bytes,
+    source_file: str,
+    dataset_version: str | None = None,
+) -> list[LoadOutcome]:
+    """Load a file that holds one FHIR Bundle, or a JSON list of bundles; one outcome each."""
+    document = _parse_json(raw)
+    if not isinstance(document, list):
+        return [
+            _load_document(
+                session, document, source_file=source_file, dataset_version=dataset_version
+            )
+        ]
+    if not document or not all(_is_bundle(item) for item in document):
+        raise BundleNotParseable("the file is not a list of FHIR Bundles")
+    return [
+        _load_document(session, item, source_file=source_file, dataset_version=dataset_version)
+        for item in document
+    ]
+
+
+def _load_document(
+    session: Session,
+    document: Any,
+    *,
+    source_file: str,
+    dataset_version: str | None = None,
+) -> LoadOutcome:
     started = time.monotonic()
-    try:
-        document = json.loads(raw)
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-        raise BundleNotParseable("the file is not valid JSON") from exc
-    if not isinstance(document, dict) or document.get("resourceType") != "Bundle":
+    if not _is_bundle(document):
         raise BundleNotParseable("the file is not a FHIR Bundle")
     entries = document.get("entry")
     if not isinstance(entries, list):
@@ -462,7 +566,7 @@ def load_bundle(
                 SkippedEntry(
                     resource_type=resource_type or "<unknown>",
                     identifier=identifier,
-                    reason="resource type is not used: it is not one the application uses",
+                    reason=UNUSED_TYPE_REASON,
                 )
             )
             continue

@@ -15,6 +15,7 @@ from app.schemas import (
     DecisionRead,
     EvidenceAgainstItem,
     NamedAlternative,
+    OutcomeRead,
     SourceLink,
     TopEvidenceItem,
     WorkupItem,
@@ -87,3 +88,7 @@ class CaseSummaryCard(CaseSummaryPageResponse):
     score: int | None = None
     rules_score: int | None = None
     prior_decisions: list[DecisionRead] = []
+    workup_outcome: OutcomeRead | None = None
+    tier_reason: str | None = None
+    previous_tier: str | None = None
+    tier_history: list[str] = []

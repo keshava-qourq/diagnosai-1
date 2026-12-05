@@ -38,6 +38,16 @@ class Rule:
 
 
 @dataclass(frozen=True)
+class OutcomeRule:
+    """Moves a patient at `from_tier` to `to_tier` when a workup outcome is `outcome`."""
+
+    id: str
+    outcome: str
+    from_tier: str
+    to_tier: str
+
+
+@dataclass(frozen=True)
 class Pack:
     name: str
     version: str
@@ -63,3 +73,5 @@ class Pack:
     spartan_points: dict[str, int] = field(
         default_factory=lambda: {"back_pain": 3, "hla_b27": 2, "raised_crp": 1, "uveitis": 2}
     )
+    # Tier changes a recorded workup outcome causes; an outcome with no rule changes no tier.
+    outcome_rules: tuple[OutcomeRule, ...] = ()

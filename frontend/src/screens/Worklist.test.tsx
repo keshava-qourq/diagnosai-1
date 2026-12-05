@@ -66,6 +66,22 @@ describe("Worklist", () => {
     expect(screen.getByText("2 Dec 2026")).toBeTruthy();
   });
 
+  it("[AC-112] shows the revised status and outcome reason after a refresh", async () => {
+    renderScreen();
+    await screen.findByText("Marcus Hale");
+    get.mockResolvedValue({
+      data: {
+        ...body,
+        items: [{ ...row("p1", "Marcus Hale", "Low", "2026-12-05"), reason: "workup negative" }],
+        matching_count: 1,
+      },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Refresh scores" }));
+    await screen.findByText("workup negative");
+    expect(screen.queryByText("Reason for Marcus Hale")).toBeNull();
+    expect(screen.getAllByText("Low").length).toBeGreaterThan(0);
+  });
+
   it("[AC-077] searches and shows the matching count", async () => {
     renderScreen();
     await screen.findByText("Marcus Hale");

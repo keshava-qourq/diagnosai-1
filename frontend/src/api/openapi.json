@@ -775,6 +775,118 @@
         ]
       }
     },
+    "/api/patients/{patient_id}/outcomes": {
+      "post": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Record Outcome",
+        "operationId": "record_outcome_api_patients__patient_id__outcomes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutcomeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Record Outcome Api Patients  Patient Id  Outcomes Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patient_id}/referral-packet": {
+      "post": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Create Referral Packet",
+        "operationId": "create_referral_packet_api_patients__patient_id__referral_packet_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Create Referral Packet Api Patients  Patient Id  Referral Packet Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patient_id}/score": {
       "post": {
         "tags": [
@@ -884,118 +996,6 @@
           },
           "404": {
             "description": "No patient was found for this identifier."
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/patients/{patient_id}/outcomes": {
-      "post": {
-        "tags": [
-          "Clinical"
-        ],
-        "summary": "Record Outcome",
-        "operationId": "record_outcome_api_patients__patient_id__outcomes_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "patient_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Patient Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OutcomeRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Record Outcome Api Patients  Patient Id  Outcomes Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/patients/{patient_id}/referral-packet": {
-      "post": {
-        "tags": [
-          "Clinical"
-        ],
-        "summary": "Create Referral Packet",
-        "operationId": "create_referral_packet_api_patients__patient_id__referral_packet_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "patient_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Patient Id"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Create Referral Packet Api Patients  Patient Id  Referral Packet Post"
-                }
-              }
-            }
           },
           "422": {
             "description": "Validation Error",
@@ -1174,7 +1174,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PortalHealthStory"
+                  "$ref": "#/components/schemas/PortalStory"
                 }
               }
             }
@@ -1296,6 +1296,7 @@
           "Portal"
         ],
         "summary": "Visit Prep",
+        "description": "Plain-language history, patterns worth raising with dates, and questions to ask.",
         "operationId": "visit_prep_api_portal__token__visit_prep_get",
         "parameters": [
           {
@@ -1314,11 +1315,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "title": "Response Visit Prep Api Portal  Token  Visit Prep Get"
+                  "$ref": "#/components/schemas/VisitPrepSummary"
                 }
               }
             }
+          },
+          "410": {
+            "description": "This link is no longer valid."
           },
           "422": {
             "description": "Validation Error",
@@ -1357,14 +1360,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Share Api Portal  Token  Share Post"
+                  "$ref": "#/components/schemas/ShareResponse"
                 }
               }
             }
+          },
+          "410": {
+            "description": "This link is no longer valid."
           },
           "422": {
             "description": "Validation Error",
@@ -2019,6 +2021,46 @@
             "type": "array",
             "title": "Priordecisions",
             "default": []
+          },
+          "workupOutcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutcomeRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tierReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tierreason"
+          },
+          "previousTier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previoustier"
+          },
+          "tierHistory": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tierhistory",
+            "default": []
           }
         },
         "type": "object",
@@ -2344,6 +2386,46 @@
             },
             "type": "array",
             "title": "Priordecisions",
+            "default": []
+          },
+          "workupOutcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutcomeRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tierReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tierreason"
+          },
+          "previousTier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previoustier"
+          },
+          "tierHistory": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tierhistory",
             "default": []
           },
           "result": {
@@ -4062,6 +4144,211 @@
         "title": "ModelScoresLoadRequest",
         "description": "Which supplied file of pre-computed boosted-tree scores to import, read by its key.\n\nThe file holds one score per patient identifier. `model_name` and `model_version` are\nrecorded against every score; when omitted they are read from the file. Import only:\nnothing is trained (AC-036, AC-039)."
       },
+      "OutcomeCreateRequest": {
+        "properties": {
+          "hlaB27Result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative",
+                  "equivocal",
+                  "borderline"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hlab27Result"
+          },
+          "crpResult": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative",
+                  "equivocal",
+                  "borderline"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crpresult"
+          },
+          "crpValueMgL": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crpvaluemgl"
+          },
+          "siJointMriResult": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative",
+                  "equivocal",
+                  "borderline"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sijointmriresult"
+          },
+          "workupDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workupdate"
+          }
+        },
+        "type": "object",
+        "title": "OutcomeCreateRequest",
+        "description": "The results of a workup done outside the tool (AC-111, AC-113).\n\n`hla_b27_result`, `crp_result` and `si_joint_mri_result` are each required; a missing one\nis refused with the result named. `crp_value_mg_l` is the CRP value and `workup_date` the\nISO date the workup was done."
+      },
+      "OutcomeRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative",
+              "equivocal"
+            ],
+            "title": "Outcome"
+          },
+          "hlaB27Result": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative",
+              "equivocal",
+              "borderline"
+            ],
+            "title": "Hlab27Result"
+          },
+          "crpResult": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative",
+              "equivocal",
+              "borderline"
+            ],
+            "title": "Crpresult"
+          },
+          "crpValueMgL": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crpvaluemgl"
+          },
+          "siJointMriResult": {
+            "type": "string",
+            "enum": [
+              "positive",
+              "negative",
+              "equivocal",
+              "borderline"
+            ],
+            "title": "Sijointmriresult"
+          },
+          "workupDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workupdate"
+          },
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "previousTier": {
+            "type": "string",
+            "title": "Previoustier"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "appliedRule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appliedrule"
+          },
+          "patientUpdateText": {
+            "type": "string",
+            "title": "Patientupdatetext"
+          },
+          "recordedBy": {
+            "type": "string",
+            "title": "Recordedby"
+          },
+          "recordedAt": {
+            "type": "string",
+            "title": "Recordedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "patientId",
+          "outcome",
+          "hlaB27Result",
+          "crpResult",
+          "siJointMriResult",
+          "tier",
+          "previousTier",
+          "reason",
+          "patientUpdateText",
+          "recordedBy",
+          "recordedAt"
+        ],
+        "title": "OutcomeRead",
+        "description": "A recorded workup outcome and the tier change it caused.\n\n`outcome` is the overall result (positive, negative or equivocal). `tier` is the tier now\nshown and `previous_tier` the tier before the outcome, kept in the history. `reason` is\n'workup negative' for a negative outcome. `applied_rule` names the pack outcome rule that\nchanged the tier and is None when the pack defines no rule. `patient_update_text` is the\ngenerated patient update, with no tier or score in it."
+      },
       "OutcomeRequest": {
         "properties": {
           "outcome": {
@@ -4148,7 +4435,7 @@
         "title": "PackReloadRequest",
         "description": "The pack text to load, when it is sent rather than read from the pack file."
       },
-      "PortalHealthStory": {
+      "PortalStory": {
         "properties": {
           "label": {
             "type": "string",
@@ -4168,6 +4455,24 @@
             "type": "array",
             "title": "Gaps",
             "default": []
+          },
+          "workupUpdate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalWorkupUpdate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summaryLines": {
+            "items": {
+              "$ref": "#/components/schemas/PortalStorySummaryLine"
+            },
+            "type": "array",
+            "title": "Summarylines",
+            "default": []
           }
         },
         "type": "object",
@@ -4175,8 +4480,8 @@
           "label",
           "items"
         ],
-        "title": "PortalHealthStory",
-        "description": "The health story for the invite-link holder only, with the synthetic label."
+        "title": "PortalStory",
+        "description": "The story with `summary_lines`; the number in each line is the count of its items."
       },
       "PortalStoryGap": {
         "properties": {
@@ -4248,6 +4553,84 @@
         "title": "PortalStoryItem",
         "description": "One dated item of the patient's health story, in plain language.\n\n`source_tags` are the labels shown (\"Record\", \"Insurance claim\", \"You told us\");\n`detail_lines` are the expandable summary lines. No score, tier or disease name."
       },
+      "PortalStorySummaryLine": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PortalStoryItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "description",
+          "items"
+        ],
+        "title": "PortalStorySummaryLine",
+        "description": "One summary line and the dated items behind its number."
+      },
+      "PortalWorkupUpdate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "testsDone": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Testsdone"
+          },
+          "ruledOut": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ruledout"
+          },
+          "ifSymptomsChange": {
+            "type": "string",
+            "title": "Ifsymptomschange"
+          },
+          "recordedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recordedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "summary",
+          "testsDone",
+          "ruledOut",
+          "ifSymptomsChange"
+        ],
+        "title": "PortalWorkupUpdate",
+        "description": "The calm post-workup update, present only after a negative workup is recorded.\n\n`tests_done` names each test in plain words, `ruled_out` says what the tests did not\nfind and `if_symptoms_change` says what to do if symptoms change. No risk score, tier\nor named-disease statement (AC-115)."
+      },
       "QuoteOffset": {
         "properties": {
           "start": {
@@ -4266,6 +4649,45 @@
         ],
         "title": "QuoteOffset",
         "description": "The start and end character offsets of a quoted sentence in `text`, for highlighting."
+      },
+      "ReferralPacketResponse": {
+        "properties": {
+          "packetId": {
+            "type": "string",
+            "title": "Packetid"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "expiresAt": {
+            "type": "string",
+            "title": "Expiresat"
+          },
+          "packVersion": {
+            "type": "string",
+            "title": "Packversion"
+          },
+          "generatedAt": {
+            "type": "string",
+            "title": "Generatedat"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "packetId",
+          "url",
+          "expiresAt",
+          "packVersion",
+          "generatedAt",
+          "label"
+        ],
+        "title": "ReferralPacketResponse",
+        "description": "The generated referral packet: a time-limited link to its PDF (AC-117 to AC-119).\n\n`url` is the pre-signed link and `expires_at` the ISO time it stops working.\n`pack_version` and `generated_at` are the condition pack version and generation date\nprinted in the packet; `label` is the synthetic proof-of-concept marker it carries."
       },
       "ReplayResponse": {
         "properties": {
@@ -4621,6 +5043,45 @@
         ],
         "title": "SetPasswordResponse",
         "description": "Confirmation that the new password is stored."
+      },
+      "ShareResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "linkId": {
+            "type": "string",
+            "title": "Linkid"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "shareLink": {
+            "type": "string",
+            "title": "Sharelink"
+          },
+          "qrPayload": {
+            "type": "string",
+            "title": "Qrpayload"
+          },
+          "expiresAt": {
+            "type": "string",
+            "title": "Expiresat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "linkId",
+          "token",
+          "shareLink",
+          "qrPayload",
+          "expiresAt"
+        ],
+        "title": "ShareResponse",
+        "description": "The tokenised share link and the QR payload that encodes the same link.\n\n`token` is the share token (never the invite token) and `link_id` identifies the link\nfor DELETE /api/links/{link_id}. `share_link` is the link to hand to the clinician and\n`qr_payload` is the exact text the QR code encodes, equal to `share_link`. Nothing is\nsent by email or SMS."
       },
       "SignInRequest": {
         "properties": {
@@ -5069,6 +5530,82 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VisitPrepPattern": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "dates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dates",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "description"
+        ],
+        "title": "VisitPrepPattern",
+        "description": "One pattern worth raising at the visit; `dates` are the ISO dates behind it."
+      },
+      "VisitPrepQuestion": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "VisitPrepQuestion",
+        "description": "One suggested question to ask, for example 'Could this be inflammatory back pain?'."
+      },
+      "VisitPrepSummary": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "historyAccount": {
+            "type": "string",
+            "title": "Historyaccount"
+          },
+          "patterns": {
+            "items": {
+              "$ref": "#/components/schemas/VisitPrepPattern"
+            },
+            "type": "array",
+            "title": "Patterns"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/VisitPrepQuestion"
+            },
+            "type": "array",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "historyAccount",
+          "patterns",
+          "questions"
+        ],
+        "title": "VisitPrepSummary",
+        "description": "The visit-prep summary for the invite-link holder only.\n\n`history_account` is the plain-language account of the history, `patterns` the patterns\nworth raising and `questions` the suggested questions. No risk score, tier or named\ndisease statement (AC-068); all three parts are present with or without the wording pass."
       },
       "WorklistResponse": {
         "properties": {

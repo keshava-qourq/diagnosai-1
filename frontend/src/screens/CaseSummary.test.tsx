@@ -747,3 +747,111 @@ describe("CaseSummary decision form", () => {
     expect(screen.getByText("zzNeed an MRI")).toBeTruthy();
   });
 });
+
+describe("CaseSummary referral packet export", () => {
+  const open = (packet: unknown) => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: null } as never);
+    const post = vi
+      .spyOn(api, "POST")
+      .mockImplementation(((path: string) =>
+        Promise.resolve(
+          path.endsWith("/referral-packet") ? packet : { data: { detectedSignals: [] } },
+        )) as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    return post;
+  };
+
+  it("[AC-117] [AC-118] [AC-119] exports the packet and opens the returned link", async () => {
+    const win = vi.spyOn(window, "open").mockImplementation(() => null);
+    const post = open({
+      data: {
+        packetId: "p1",
+        url: "https://example.test/packet.pdf",
+        expiresAt: "2026-12-05T10:00:00Z",
+        packVersion: "1.0.0",
+        generatedAt: "2026-12-05",
+        label: "Synthetic data",
+      },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Export referral packet" }));
+    expect(await screen.findByText(/condition pack v1.0.0/)).toBeTruthy();
+    expect(win).toHaveBeenCalledWith("https://example.test/packet.pdf", "_blank", "noopener");
+    expect(post.mock.calls.some((c) => String(c[0]).endsWith("/referral-packet"))).toBe(true);
+  });
+
+  it("[AC-117] shows an error when the packet cannot be created", async () => {
+    const win = vi.spyOn(window, "open").mockImplementation(() => null);
+    open({ error: { detail: "x" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Export referral packet" }));
+    expect(await screen.findByText(/could not be created/)).toBeTruthy();
+    expect(win).not.toHaveBeenCalled();
+  });
+});
+
+describe("CaseSummary outcome form", () => {
+  const outcome = (over: Record<string, unknown>) => ({
+    id: "o1",
+    patient_id: "synth-hero-01",
+    outcome: "negative",
+    hla_b27_result: "negative",
+    crp_result: "negative",
+    si_joint_mri_result: "negative",
+    tier: "Low",
+    previous_tier: "High",
+    reason: "workup negative",
+    applied_rule: "OUTCOME-ALL-NEGATIVE",
+    patient_update_text: "x",
+    recorded_by: "u",
+    recorded_at: "2026-12-01T10:00:00Z",
+    ...over,
+  });
+  const run = async (data: Record<string, unknown>, value: string) => {
+    vi.spyOn(api, "GET").mockResolvedValue({ data: null } as never);
+    const post = vi
+      .spyOn(api, "POST")
+      .mockImplementation(((path: string) =>
+        Promise.resolve(
+          path.endsWith("/outcomes") ? { data } : { data: { detectedSignals: [] } },
+        )) as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    for (const l of ["HLA-B27", "CRP", "MRI of the SI joints"]) {
+      fireEvent.change(await screen.findByLabelText(l), { target: { value } });
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Record outcome" }));
+    return post;
+  };
+
+  it("[AC-111] records a negative outcome and shows the lowered tier, reason and previous tier", async () => {
+    const post = await run(outcome({}), "Negative");
+    expect(await screen.findByText(/Tier lowered from High to Low/)).toBeTruthy();
+    const call = post.mock.calls.find((c) => String(c[0]).endsWith("/outcomes"));
+    expect((call?.[1] as { body: unknown }).body).toEqual({
+      hla_b27_result: "negative",
+      crp_result: "negative",
+      si_joint_mri_result: "negative",
+    });
+    expect(screen.getAllByText(/Reason: workup negative/).length).toBeGreaterThan(0);
+  });
+
+  it("[AC-113] stores an equivocal outcome and names no rule when the pack has none", async () => {
+    await run(
+      outcome({
+        outcome: "equivocal",
+        tier: "High",
+        applied_rule: null,
+        reason: "workup equivocal",
+      }),
+      "Equivocal",
+    );
+    expect(await screen.findAllByText(/The pack defines no adjustment rule/)).toBeTruthy();
+    expect(screen.getAllByText("Equivocal").length).toBeGreaterThan(0);
+  });
+});

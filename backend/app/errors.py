@@ -149,6 +149,11 @@ BUNDLE_FILE_NOT_FOUND = ApiError(
     code="bundle_file_not_found",
     message="No bundle file was found for one of the supplied keys.",
 )
+BUNDLE_FILE_REQUIRED = ApiError(
+    status=422,
+    code="bundle_file_required",
+    message="A bundle file is required: supply at least one key.",
+)
 BUNDLE_NOT_PARSEABLE = ApiError(
     status=422,
     code="bundle_not_parseable",
@@ -179,6 +184,13 @@ INTAKE_QUESTION_UNKNOWN = ApiError(
     status=422,
     code="intake_question_unknown",
     message="This question is not part of the intake.",
+)
+
+# POST /api/patients/{patient_id}/outcomes (the message names the missing result)
+OUTCOME_RESULT_MISSING = ApiError(
+    status=422,
+    code="outcome_result_missing",
+    message="A result is missing: HLA-B27, CRP and SI-joint MRI results are all required.",
 )
 
 # POST /api/patients/{patient_id}/score

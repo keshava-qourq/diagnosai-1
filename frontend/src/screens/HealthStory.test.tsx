@@ -2,7 +2,15 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const get = vi.fn();
-vi.mock("@/api/client", () => ({ api: { GET: (...a: unknown[]) => get(...a) } }));
+const post = vi.fn();
+const del = vi.fn();
+vi.mock("@/api/client", () => ({
+  api: {
+    GET: (...a: unknown[]) => get(...a),
+    POST: (...a: unknown[]) => post(...a),
+    DELETE: (...a: unknown[]) => del(...a),
+  },
+}));
 
 import HealthStory from "./HealthStory";
 
@@ -49,6 +57,68 @@ describe("HealthStory", () => {
     expect(screen.getByText("Insurance claim")).toBeInTheDocument();
     expect(screen.getByText("Synthetic demonstration data")).toBeInTheDocument();
     expect(screen.queryByText(/risk|tier|score/i)).not.toBeInTheDocument();
+  });
+
+  it("[AC-071] [AC-074] [AC-073] shares a link with QR, says no email or SMS, and revokes", async () => {
+    get.mockResolvedValue({ data: story });
+    post.mockResolvedValue({
+      data: {
+        label: "x",
+        link_id: "L1",
+        token: "tok",
+        share_link: "http://h/share/tok",
+        qr_payload: "http://h/share/tok",
+        expires_at: "2030-01-01",
+      },
+    });
+    del.mockResolvedValue({ data: { link_id: "L1", revoked: true } });
+    const { container } = render(<HealthStory token="t" />);
+    await screen.findByText("Clinic visit for back pain.");
+    expect(screen.getByText(/Nothing is sent by email or SMS/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Share my case" }));
+    expect(await screen.findByText("http://h/share/tok")).toBeInTheDocument();
+    expect(container.querySelector("svg[aria-label='QR code for the share link']")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Revoke share" }));
+    expect(await screen.findByText("This share link is no longer valid.")).toBeInTheDocument();
+    expect(del.mock.calls[0][1]).toEqual({ params: { path: { link_id: "L1" } } });
+    expect(screen.queryByText("http://h/share/tok")).not.toBeInTheDocument();
+  });
+
+  it("[AC-071] shows an error when the share fails", async () => {
+    get.mockResolvedValue({ data: story });
+    post.mockResolvedValue({ data: undefined });
+    render(<HealthStory token="t" />);
+    await screen.findByText("Clinic visit for back pain.");
+    fireEvent.click(screen.getByRole("button", { name: "Share my case" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("We could not create a share link");
+  });
+
+  it("[AC-114] [AC-115] shows the workup update without score or tier", async () => {
+    get.mockResolvedValue({
+      data: {
+        ...story,
+        workupUpdate: {
+          title: "Your test results",
+          summary: "Your tests did not find a cause.",
+          testsDone: ["Blood test", "Spine scan"],
+          ruledOut: ["No signs of inflammation"],
+          ifSymptomsChange: "Contact your clinic if symptoms change.",
+        },
+      },
+    });
+    render(<HealthStory token="t" />);
+    expect(await screen.findByText("Your test results")).toBeInTheDocument();
+    expect(screen.getByText("Blood test")).toBeInTheDocument();
+    expect(screen.getByText("No signs of inflammation")).toBeInTheDocument();
+    expect(screen.getByText("Contact your clinic if symptoms change.")).toBeInTheDocument();
+    expect(screen.queryByText(/risk|tier|score/i)).not.toBeInTheDocument();
+  });
+
+  it("[AC-114] shows no update block when none is returned", async () => {
+    get.mockResolvedValue({ data: story });
+    render(<HealthStory token="t" />);
+    await screen.findByText("Clinic visit for back pain.");
+    expect(screen.queryByText("Tests done")).not.toBeInTheDocument();
   });
 
   it("[AC-060] expands a summary line to its dated items", async () => {

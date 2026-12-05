@@ -1,5 +1,5 @@
 import { createElement, useEffect, useState } from "react";
-import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { NavLink, Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 
 import { api } from "@/api/client";
 import { clearSessionToken } from "@/lib/api";
@@ -11,6 +11,7 @@ import PatientPortal from "@/screens/PatientPortal";
 import * as PortalModule from "@/screens/PatientPortal";
 import OdysseyReplay from "@/screens/OdysseyReplay";
 import DemoConsole from "@/screens/DemoConsole";
+import VisitPrep from "@/screens/VisitPrep";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   [
@@ -128,11 +129,17 @@ function InvitePortalRoute() {
   return createElement(PortalModule.InvitePortal);
 }
 
+function VisitPrepRoute() {
+  const { token } = useParams();
+  return <VisitPrep token={token ?? ""} />;
+}
+
 export default function App() {
   return (
     <Routes>
       <Route path="/sign-in" element={<SignIn />} />
       <Route path="/portal/:token" element={<InvitePortalRoute />} />
+      <Route path="/portal/:token/visit-prep" element={<VisitPrepRoute />} />
       <Route element={<Shell />}>
         <Route path="/worklist" element={<Worklist />} />
         <Route path="/case-summary" element={<CaseSummary />} />

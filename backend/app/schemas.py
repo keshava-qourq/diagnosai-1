@@ -228,6 +228,23 @@ class LinkRevokeResponse(ApiModel):
     revoked: bool
 
 
+class ShareResponse(ApiModel):
+    """The tokenised share link and the QR payload that encodes the same link.
+
+    `token` is the share token (never the invite token) and `link_id` identifies the link
+    for DELETE /api/links/{link_id}. `share_link` is the link to hand to the clinician and
+    `qr_payload` is the exact text the QR code encodes, equal to `share_link`. Nothing is
+    sent by email or SMS.
+    """
+
+    label: str
+    link_id: str
+    token: str
+    share_link: str
+    qr_payload: str
+    expires_at: str
+
+
 class PortalStoryItem(ApiModel):
     """One dated item of the patient's health story, in plain language.
 
@@ -250,12 +267,32 @@ class PortalStoryGap(ApiModel):
     message: str
 
 
+class PortalWorkupUpdate(ApiModel):
+    """The calm post-workup update, present only after a negative workup is recorded.
+
+    `tests_done` names each test in plain words, `ruled_out` says what the tests did not
+    find and `if_symptoms_change` says what to do if symptoms change. No risk score, tier
+    or named-disease statement (AC-115).
+    """
+
+    title: str
+    summary: str
+    tests_done: list[str]
+    ruled_out: list[str]
+    if_symptoms_change: str
+    recorded_at: str | None = None
+
+
 class PortalHealthStory(ApiModel):
-    """The health story for the invite-link holder only, with the synthetic label."""
+    """The health story for the invite-link holder only, with the synthetic label.
+
+    `workup_update` is None until a negative workup outcome is recorded.
+    """
 
     label: str
     items: list[PortalStoryItem]
     gaps: list[PortalStoryGap] = []
+    workup_update: PortalWorkupUpdate | None = None
 
 
 class IntakeQuestion(ApiModel):
@@ -312,6 +349,34 @@ class IntakeAnswerResponse(ApiModel):
     unknown: bool
     progress: IntakeProgress
     done: bool
+
+
+class VisitPrepPattern(ApiModel):
+    """One pattern worth raising at the visit; `dates` are the ISO dates behind it."""
+
+    title: str
+    description: str
+    dates: list[str] = []
+
+
+class VisitPrepQuestion(ApiModel):
+    """One suggested question to ask, for example 'Could this be inflammatory back pain?'."""
+
+    text: str
+
+
+class VisitPrepSummary(ApiModel):
+    """The visit-prep summary for the invite-link holder only.
+
+    `history_account` is the plain-language account of the history, `patterns` the patterns
+    worth raising and `questions` the suggested questions. No risk score, tier or named
+    disease statement (AC-068); all three parts are present with or without the wording pass.
+    """
+
+    label: str
+    history_account: str
+    patterns: list[VisitPrepPattern]
+    questions: list[VisitPrepQuestion]
 
 
 class DemoPersona(ApiModel):
@@ -882,6 +947,52 @@ class WorklistResponse(ApiModel):
     matching_count: int
 
 
+OutcomeResult = Literal["positive", "negative", "equivocal", "borderline"]
+OverallOutcome = Literal["positive", "negative", "equivocal"]
+
+
+class OutcomeCreateRequest(ApiModel):
+    """The results of a workup done outside the tool (AC-111, AC-113).
+
+    `hla_b27_result`, `crp_result` and `si_joint_mri_result` are each required; a missing one
+    is refused with the result named. `crp_value_mg_l` is the CRP value and `workup_date` the
+    ISO date the workup was done.
+    """
+
+    hla_b27_result: OutcomeResult | None = None
+    crp_result: OutcomeResult | None = None
+    crp_value_mg_l: float | None = None
+    si_joint_mri_result: OutcomeResult | None = None
+    workup_date: str | None = None
+
+
+class OutcomeRead(ApiModel):
+    """A recorded workup outcome and the tier change it caused.
+
+    `outcome` is the overall result (positive, negative or equivocal). `tier` is the tier now
+    shown and `previous_tier` the tier before the outcome, kept in the history. `reason` is
+    'workup negative' for a negative outcome. `applied_rule` names the pack outcome rule that
+    changed the tier and is None when the pack defines no rule. `patient_update_text` is the
+    generated patient update, with no tier or score in it.
+    """
+
+    id: str
+    patient_id: str
+    outcome: OverallOutcome
+    hla_b27_result: OutcomeResult
+    crp_result: OutcomeResult
+    crp_value_mg_l: float | None = None
+    si_joint_mri_result: OutcomeResult
+    workup_date: str | None = None
+    tier: str
+    previous_tier: str
+    reason: str
+    applied_rule: str | None = None
+    patient_update_text: str
+    recorded_by: str
+    recorded_at: str
+
+
 DecisionChoice = Literal["agree", "disagree", "need_more_info"]
 
 
@@ -928,3 +1039,19 @@ class DecisionExportResponse(ApiModel):
     exported_at: str
     count: int
     decisions: list[DecisionExportEntry]
+
+
+class ReferralPacketResponse(ApiModel):
+    """The generated referral packet: a time-limited link to its PDF (AC-117 to AC-119).
+
+    `url` is the pre-signed link and `expires_at` the ISO time it stops working.
+    `pack_version` and `generated_at` are the condition pack version and generation date
+    printed in the packet; `label` is the synthetic proof-of-concept marker it carries.
+    """
+
+    packet_id: str
+    url: str
+    expires_at: str
+    pack_version: str
+    generated_at: str
+    label: str

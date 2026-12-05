@@ -1,0 +1,7 @@
+patient_id,score,model_name,model_version
+synth-hero-01,0.95,axspa-gbt,1.0
+synth-hero-02,not-a-number,axspa-gbt,1.0
+synth-hero-03,0.7,axspa-gbt,1.0
+synth-hero-04,0.6,axspa-gbt,1.0
+synth-hero-05,0.2,axspa-gbt,1.0
+synth-hero-06,0.4,axspa-gbt,1.0

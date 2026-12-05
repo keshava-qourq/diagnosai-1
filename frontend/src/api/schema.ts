@@ -328,6 +328,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patient_id}/outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Outcome */
+        post: operations["record_outcome_api_patients__patient_id__outcomes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patient_id}/referral-packet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Referral Packet */
+        post: operations["create_referral_packet_api_patients__patient_id__referral_packet_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patient_id}/score": {
         parameters: {
             query?: never;
@@ -359,40 +393,6 @@ export interface paths {
         get: operations["replay_api_patients__patient_id__replay_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/patients/{patient_id}/outcomes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Record Outcome */
-        post: operations["record_outcome_api_patients__patient_id__outcomes_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/patients/{patient_id}/referral-packet": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create Referral Packet */
-        post: operations["create_referral_packet_api_patients__patient_id__referral_packet_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -520,7 +520,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Visit Prep */
+        /**
+         * Visit Prep
+         * @description Plain-language history, patterns worth raising with dates, and questions to ask.
+         */
         get: operations["visit_prep_api_portal__token__visit_prep_get"];
         put?: never;
         post?: never;
@@ -855,6 +858,16 @@ export interface components {
              * @default []
              */
             priorDecisions: components["schemas"]["DecisionRead"][];
+            workupOutcome?: components["schemas"]["OutcomeRead"] | null;
+            /** Tierreason */
+            tierReason?: string | null;
+            /** Previoustier */
+            previousTier?: string | null;
+            /**
+             * Tierhistory
+             * @default []
+             */
+            tierHistory: string[];
         };
         /**
          * CaseSummaryResponse
@@ -1003,6 +1016,16 @@ export interface components {
              * @default []
              */
             priorDecisions: components["schemas"]["DecisionRead"][];
+            workupOutcome?: components["schemas"]["OutcomeRead"] | null;
+            /** Tierreason */
+            tierReason?: string | null;
+            /** Previoustier */
+            previousTier?: string | null;
+            /**
+             * Tierhistory
+             * @default []
+             */
+            tierHistory: string[];
             /** Result */
             result?: Record<string, never> | null;
         };
@@ -1730,6 +1753,80 @@ export interface components {
             /** Datasetversion */
             datasetVersion?: string | null;
         };
+        /**
+         * OutcomeCreateRequest
+         * @description The results of a workup done outside the tool (AC-111, AC-113).
+         *
+         *     `hla_b27_result`, `crp_result` and `si_joint_mri_result` are each required; a missing one
+         *     is refused with the result named. `crp_value_mg_l` is the CRP value and `workup_date` the
+         *     ISO date the workup was done.
+         */
+        OutcomeCreateRequest: {
+            /** Hlab27Result */
+            hlaB27Result?: ("positive" | "negative" | "equivocal" | "borderline") | null;
+            /** Crpresult */
+            crpResult?: ("positive" | "negative" | "equivocal" | "borderline") | null;
+            /** Crpvaluemgl */
+            crpValueMgL?: number | null;
+            /** Sijointmriresult */
+            siJointMriResult?: ("positive" | "negative" | "equivocal" | "borderline") | null;
+            /** Workupdate */
+            workupDate?: string | null;
+        };
+        /**
+         * OutcomeRead
+         * @description A recorded workup outcome and the tier change it caused.
+         *
+         *     `outcome` is the overall result (positive, negative or equivocal). `tier` is the tier now
+         *     shown and `previous_tier` the tier before the outcome, kept in the history. `reason` is
+         *     'workup negative' for a negative outcome. `applied_rule` names the pack outcome rule that
+         *     changed the tier and is None when the pack defines no rule. `patient_update_text` is the
+         *     generated patient update, with no tier or score in it.
+         */
+        OutcomeRead: {
+            /** Id */
+            id: string;
+            /** Patientid */
+            patientId: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "positive" | "negative" | "equivocal";
+            /**
+             * Hlab27Result
+             * @enum {string}
+             */
+            hlaB27Result: "positive" | "negative" | "equivocal" | "borderline";
+            /**
+             * Crpresult
+             * @enum {string}
+             */
+            crpResult: "positive" | "negative" | "equivocal" | "borderline";
+            /** Crpvaluemgl */
+            crpValueMgL?: number | null;
+            /**
+             * Sijointmriresult
+             * @enum {string}
+             */
+            siJointMriResult: "positive" | "negative" | "equivocal" | "borderline";
+            /** Workupdate */
+            workupDate?: string | null;
+            /** Tier */
+            tier: string;
+            /** Previoustier */
+            previousTier: string;
+            /** Reason */
+            reason: string;
+            /** Appliedrule */
+            appliedRule?: string | null;
+            /** Patientupdatetext */
+            patientUpdateText: string;
+            /** Recordedby */
+            recordedBy: string;
+            /** Recordedat */
+            recordedAt: string;
+        };
         /** OutcomeRequest */
         OutcomeRequest: {
             /** Outcome */
@@ -1754,10 +1851,10 @@ export interface components {
             path?: string | null;
         };
         /**
-         * PortalHealthStory
-         * @description The health story for the invite-link holder only, with the synthetic label.
+         * PortalStory
+         * @description The story with `summary_lines`; the number in each line is the count of its items.
          */
-        PortalHealthStory: {
+        PortalStory: {
             /** Label */
             label: string;
             /** Items */
@@ -1767,6 +1864,12 @@ export interface components {
              * @default []
              */
             gaps: components["schemas"]["PortalStoryGap"][];
+            workupUpdate?: components["schemas"]["PortalWorkupUpdate"] | null;
+            /**
+             * Summarylines
+             * @default []
+             */
+            summaryLines: components["schemas"]["PortalStorySummaryLine"][];
         };
         /**
          * PortalStoryGap
@@ -1803,6 +1906,40 @@ export interface components {
             detailLines: string[];
         };
         /**
+         * PortalStorySummaryLine
+         * @description One summary line and the dated items behind its number.
+         */
+        PortalStorySummaryLine: {
+            /** Id */
+            id: string;
+            /** Description */
+            description: string;
+            /** Items */
+            items: components["schemas"]["PortalStoryItem"][];
+        };
+        /**
+         * PortalWorkupUpdate
+         * @description The calm post-workup update, present only after a negative workup is recorded.
+         *
+         *     `tests_done` names each test in plain words, `ruled_out` says what the tests did not
+         *     find and `if_symptoms_change` says what to do if symptoms change. No risk score, tier
+         *     or named-disease statement (AC-115).
+         */
+        PortalWorkupUpdate: {
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Testsdone */
+            testsDone: string[];
+            /** Ruledout */
+            ruledOut: string[];
+            /** Ifsymptomschange */
+            ifSymptomsChange: string;
+            /** Recordedat */
+            recordedAt?: string | null;
+        };
+        /**
          * QuoteOffset
          * @description The start and end character offsets of a quoted sentence in `text`, for highlighting.
          */
@@ -1811,6 +1948,28 @@ export interface components {
             start: number;
             /** End */
             end: number;
+        };
+        /**
+         * ReferralPacketResponse
+         * @description The generated referral packet: a time-limited link to its PDF (AC-117 to AC-119).
+         *
+         *     `url` is the pre-signed link and `expires_at` the ISO time it stops working.
+         *     `pack_version` and `generated_at` are the condition pack version and generation date
+         *     printed in the packet; `label` is the synthetic proof-of-concept marker it carries.
+         */
+        ReferralPacketResponse: {
+            /** Packetid */
+            packetId: string;
+            /** Url */
+            url: string;
+            /** Expiresat */
+            expiresAt: string;
+            /** Packversion */
+            packVersion: string;
+            /** Generatedat */
+            generatedAt: string;
+            /** Label */
+            label: string;
         };
         /**
          * ReplayResponse
@@ -1967,6 +2126,29 @@ export interface components {
         SetPasswordResponse: {
             /** Passwordchangerequired */
             passwordChangeRequired: boolean;
+        };
+        /**
+         * ShareResponse
+         * @description The tokenised share link and the QR payload that encodes the same link.
+         *
+         *     `token` is the share token (never the invite token) and `link_id` identifies the link
+         *     for DELETE /api/links/{link_id}. `share_link` is the link to hand to the clinician and
+         *     `qr_payload` is the exact text the QR code encodes, equal to `share_link`. Nothing is
+         *     sent by email or SMS.
+         */
+        ShareResponse: {
+            /** Label */
+            label: string;
+            /** Linkid */
+            linkId: string;
+            /** Token */
+            token: string;
+            /** Sharelink */
+            shareLink: string;
+            /** Qrpayload */
+            qrPayload: string;
+            /** Expiresat */
+            expiresAt: string;
         };
         /**
          * SignInRequest
@@ -2169,6 +2351,47 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * VisitPrepPattern
+         * @description One pattern worth raising at the visit; `dates` are the ISO dates behind it.
+         */
+        VisitPrepPattern: {
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /**
+             * Dates
+             * @default []
+             */
+            dates: string[];
+        };
+        /**
+         * VisitPrepQuestion
+         * @description One suggested question to ask, for example 'Could this be inflammatory back pain?'.
+         */
+        VisitPrepQuestion: {
+            /** Text */
+            text: string;
+        };
+        /**
+         * VisitPrepSummary
+         * @description The visit-prep summary for the invite-link holder only.
+         *
+         *     `history_account` is the plain-language account of the history, `patterns` the patterns
+         *     worth raising and `questions` the suggested questions. No risk score, tier or named
+         *     disease statement (AC-068); all three parts are present with or without the wording pass.
+         */
+        VisitPrepSummary: {
+            /** Label */
+            label: string;
+            /** Historyaccount */
+            historyAccount: string;
+            /** Patterns */
+            patterns: components["schemas"]["VisitPrepPattern"][];
+            /** Questions */
+            questions: components["schemas"]["VisitPrepQuestion"][];
         };
         /**
          * WorklistResponse
@@ -2816,6 +3039,76 @@ export interface operations {
             };
         };
     };
+    record_outcome_api_patients__patient_id__outcomes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutcomeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_referral_packet_api_patients__patient_id__referral_packet_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patient_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     score_api_patients__patient_id__score_post: {
         parameters: {
             query?: never;
@@ -2910,76 +3203,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    record_outcome_api_patients__patient_id__outcomes_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                patient_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OutcomeRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_referral_packet_api_patients__patient_id__referral_packet_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                patient_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
             };
             /** @description Validation Error */
             422: {
@@ -3104,7 +3327,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PortalHealthStory"];
+                    "application/json": components["schemas"]["PortalStory"];
                 };
             };
             /** @description This link is no longer valid. */
@@ -3220,8 +3443,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": components["schemas"]["VisitPrepSummary"];
                 };
+            };
+            /** @description This link is no longer valid. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -3251,10 +3481,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["ShareResponse"];
                 };
+            };
+            /** @description This link is no longer valid. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

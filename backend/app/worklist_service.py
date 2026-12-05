@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.condition_pack.schema import Pack
 from app.criteria_service import stored_scoring
 from app.models import CriteriaResultRow, IntakeAnswer, Patient
+from app.outcome_service import latest_outcome, outcome_reason
 from app.schemas import WorklistResponse, WorklistRow
 from app.services import SYNTHETIC_LABEL, pending_questions, score_patient
 from app.timeline_service import build_items, months_between
@@ -110,6 +111,7 @@ def build_row(session: Session, patient: Patient, pack: Pack) -> WorklistRow:
     stored = stored_scoring(session, patient, pack)
     scored = score_patient(session, patient, pack, stored[0] if stored else None)
     status = status_name(scored["tier"])
+    outcome = latest_outcome(session, patient)
     last = _last_scored(session, patient)
     answered = set(
         session.scalars(
@@ -117,11 +119,15 @@ def build_row(session: Session, patient: Patient, pack: Pack) -> WorklistRow:
         )
     )
     span, start = _span(session, patient, last)
+    reason = _reason(scored, status, patient.birth_date, span, start)
+    if outcome is not None:
+        status = status_name(outcome.tier)
+        reason = outcome_reason(outcome)
     return WorklistRow(
         patient_id=patient.dataset_patient_id,
         patient_name=patient.display_name,
         tier=status,
-        reason=_reason(scored, status, patient.birth_date, span, start),
+        reason=reason,
         history_span=span,
         earliest_reachable_date=start,
         intake_complete=not pending_questions(session, patient, answered),

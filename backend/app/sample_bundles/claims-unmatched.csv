@@ -1,0 +1,8 @@
+patient_id,claim_id,service_date,diagnosis_codes,procedure_codes,place_of_service,provider
+synth-hero-01,CLM-U-1,2023-01-10,M54.5,99213,office,Riverside Rheumatology Group
+synth-hero-01,CLM-U-2,2023-02-10,M54.5,99213,office,Riverside Rheumatology Group
+synth-hero-01,CLM-U-3,2023-03-10,M54.5,99213,office,Riverside Rheumatology Group
+synth-hero-01,CLM-U-4,2023-04-10,M54.5,99213,office,Riverside Rheumatology Group
+synth-hero-01,CLM-U-5,2023-05-10,M54.5,99213,office,Riverside Rheumatology Group
+synth-unknown-99,CLM-U-90,2023-04-05,M54.5,99213,office,Riverside Rheumatology Group
+synth-unknown-99,CLM-U-91,2023-05-09,,naproxen 500 mg,pharmacy,Corner Pharmacy
