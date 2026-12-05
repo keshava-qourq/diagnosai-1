@@ -253,6 +253,7 @@ def _build() -> dict[str, _Seed]:
         (
             ("morning-stiffness", "60 minutes", date(2024, 3, 30)),
             *_answers(date(2024, 4, 2), "Yes", *_INTAKE_IDS[1:5]),
+            ("chiropractic-care", "Cash-pay chiropractic care", date(2024, 4, 5)),
         ),
     )
     # Omar was flagged Moderate; none of the pack's counter-evidence rules fires for him.

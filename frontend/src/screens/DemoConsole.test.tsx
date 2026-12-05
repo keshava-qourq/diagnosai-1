@@ -49,6 +49,26 @@ describe("DemoConsole link-reached screen", () => {
   });
 });
 
+describe("DemoConsole fluency pass", () => {
+  it("[AC-150] is off by default, shows template text and no error", () => {
+    renderConsole();
+    expect(
+      screen.getByText("Fluency pass is off. Template-generated text is used."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("[AC-151] [AC-152] switches on and states the template fallback", async () => {
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: "Switch fluency pass on" }));
+    expect(
+      screen.getByText(
+        "Fluency pass is on. If the external call fails, the template text is used.",
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("DemoConsole condition pack", () => {
   it("[AC-019] [AC-021] reloads the pack and shows its name and version", async () => {
     get.mockImplementation((path: string) =>
@@ -257,6 +277,44 @@ describe("DemoConsole dataset load", () => {
     get.mockResolvedValue({ error: {} });
     renderConsole();
     expect(await screen.findByText("The ingest runs could not be loaded.")).toBeInTheDocument();
+  });
+});
+
+describe("DemoConsole persona picker", () => {
+  it("[AC-055] issues a valid invite link for the selected persona", async () => {
+    const token = crypto.randomUUID();
+    get.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === "/api/demo/personas"
+          ? {
+              data: {
+                label: "Synthetic demonstration data",
+                personas: [],
+                selectedPatientId: "synth-hero-02",
+                inviteLink: {
+                  linkId: "l1",
+                  patientId: "synth-hero-02",
+                  kind: "invite",
+                  token,
+                  expiresAt: "2026-12-12T00:00:00Z",
+                },
+              },
+            }
+          : { data: [] },
+      ),
+    );
+    renderConsole();
+    await userEvent.click(screen.getByRole("tab", { name: "Access links" }));
+    expect(screen.getAllByRole("option", { name: /synth-hero-0\d/ }).length).toBeGreaterThanOrEqual(
+      6,
+    );
+    await userEvent.selectOptions(screen.getByLabelText("Persona"), "synth-hero-02");
+    await userEvent.click(screen.getByRole("button", { name: /Issue link/ }));
+    const url = (await screen.findByLabelText(/Link, shown once/)) as HTMLInputElement;
+    expect(url.value).toContain("/portal/" + token);
+    expect(get).toHaveBeenCalledWith("/api/demo/personas", {
+      params: { query: { persona: "synth-hero-02" } },
+    });
   });
 });
 

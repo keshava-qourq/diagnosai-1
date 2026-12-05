@@ -1174,11 +1174,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "title": "Response Health Story Api Portal  Token  Health Story Get"
+                  "$ref": "#/components/schemas/PortalHealthStory"
                 }
               }
             }
+          },
+          "410": {
+            "description": "This link is no longer valid."
           },
           "422": {
             "description": "Validation Error",
@@ -1199,6 +1201,7 @@
           "Portal"
         ],
         "summary": "Next Question",
+        "description": "The next unanswered question with its progress position.",
         "operationId": "next_question_api_portal__token__intake_next_get",
         "parameters": [
           {
@@ -1217,11 +1220,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "title": "Response Next Question Api Portal  Token  Intake Next Get"
+                  "$ref": "#/components/schemas/IntakeNextResponse"
                 }
               }
             }
+          },
+          "410": {
+            "description": "This link is no longer valid."
           },
           "422": {
             "description": "Validation Error",
@@ -1242,6 +1247,7 @@
           "Portal"
         ],
         "summary": "Save Answer",
+        "description": "Saves one answer and re-scores the patient.",
         "operationId": "save_answer_api_portal__token__intake_answers_post",
         "parameters": [
           {
@@ -1270,21 +1276,16 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "title": "Response Save Answer Api Portal  Token  Intake Answers Post"
+                  "$ref": "#/components/schemas/IntakeAnswerResponse"
                 }
               }
             }
           },
+          "410": {
+            "description": "This link is no longer valid."
+          },
           "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
+            "description": "An answer is needed, or choose I'm not sure. / This question is not part of the intake."
           }
         }
       }
@@ -1517,6 +1518,57 @@
         ]
       }
     },
+    "/api/demo/personas": {
+      "get": {
+        "tags": [
+          "Demo"
+        ],
+        "summary": "List Personas",
+        "description": "List the six hero personas; with `persona` set, also issue an invite link for it.",
+        "operationId": "list_personas_api_demo_personas_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "persona",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Persona"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoPersonasResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in first."
+          },
+          "422": {
+            "description": "The persona must be one of synth-hero-01 to synth-hero-06."
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -1736,6 +1788,10 @@
         "title": "CardEvidenceItem",
         "description": "A top evidence item with the code(s) of the pack code set it matched, when it has any."
       },
+      "CardWorkupItem": {
+        "title": "CardWorkupItem",
+        "description": "A workup item that names a done date and result only when the test is already done."
+      },
       "CaseSummaryCard": {
         "properties": {
           "label": {
@@ -1793,12 +1849,14 @@
             "default": []
           },
           "evidenceAgainst": {
-            "items": {
-              "$ref": "#/components/schemas/CounterEvidenceRule"
-            },
-            "type": "array",
-            "title": "Evidenceagainst",
-            "default": []
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceAgainstSection"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "evidenceAgainstStatement": {
             "type": "string",
@@ -1856,7 +1914,7 @@
           },
           "alternatives": {
             "items": {
-              "$ref": "#/components/schemas/NamedAlternative"
+              "$ref": "#/components/schemas/ConfiguredAlternative"
             },
             "type": "array",
             "title": "Alternatives",
@@ -1891,7 +1949,7 @@
           },
           "workupItems": {
             "items": {
-              "$ref": "#/components/schemas/WorkupItem"
+              "$ref": "#/components/schemas/CardWorkupItem"
             },
             "type": "array",
             "title": "Workupitems",
@@ -1903,6 +1961,25 @@
             },
             "type": "array",
             "title": "Whatweneed",
+            "default": []
+          },
+          "asas": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asas"
+          },
+          "suggestedWorkup": {
+            "items": {
+              "$ref": "#/components/schemas/CardWorkupItem"
+            },
+            "type": "array",
+            "title": "Suggestedworkup",
             "default": []
           },
           "imagingFindings": {
@@ -1955,7 +2032,7 @@
           "evidenceAgainstStatement"
         ],
         "title": "CaseSummaryCard",
-        "description": "The summary page with the final score and the rules score the tier was read from."
+        "description": "The summary page with the final score and the rules score the tier was read from.\n\n`asas` holds the ASAS entry criterion and each flag; `suggested_workup` the workup items,\neach with its one-line reason."
       },
       "CaseSummaryResponse": {
         "properties": {
@@ -2040,6 +2117,259 @@
         ],
         "title": "CaseSummaryResponse",
         "description": "The one-page case summary, the same whether opened from the worklist or a shared link.\n\n`result` is the scoring as of the summary date (tier, as-of date, pack version, top\nevidence, evidence against, conflicting labels, named alternatives, workup or what we\nneed). `asas` holds the ASAS entry criterion and flags, `evidence_items` the stored\nevidence, `imaging_findings` the imaging access, `items` the record items behind the\ntimeline and labs. `label` is the synthetic-data label. A consideration, never a diagnosis."
+      },
+      "CaseSummaryWithResult": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "patientName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patientname"
+          },
+          "tier": {
+            "type": "string",
+            "title": "Tier"
+          },
+          "asOfDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asofdate"
+          },
+          "packName": {
+            "type": "string",
+            "title": "Packname"
+          },
+          "packVersion": {
+            "type": "string",
+            "title": "Packversion"
+          },
+          "statement": {
+            "type": "string",
+            "title": "Statement"
+          },
+          "topEvidence": {
+            "items": {
+              "$ref": "#/components/schemas/CardEvidenceItem"
+            },
+            "type": "array",
+            "title": "Topevidence",
+            "default": []
+          },
+          "evidenceAgainst": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvidenceAgainstSection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidenceAgainstStatement": {
+            "type": "string",
+            "title": "Evidenceagainststatement"
+          },
+          "conflictingLabels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Conflictinglabels",
+            "default": []
+          },
+          "evidenceAgainstItems": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceAgainstItem"
+            },
+            "type": "array",
+            "title": "Evidenceagainstitems",
+            "default": []
+          },
+          "conflictingLabelItems": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictingLabelItem"
+            },
+            "type": "array",
+            "title": "Conflictinglabelitems",
+            "default": []
+          },
+          "plainStatements": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Plainstatements",
+            "default": []
+          },
+          "criteria": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CriteriaResults"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "namedAlternatives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Namedalternatives",
+            "default": []
+          },
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/ConfiguredAlternative"
+            },
+            "type": "array",
+            "title": "Alternatives",
+            "default": []
+          },
+          "lookAlikes": {
+            "items": {
+              "$ref": "#/components/schemas/LookAlike"
+            },
+            "type": "array",
+            "title": "Lookalikes",
+            "default": []
+          },
+          "workup": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Workup",
+            "default": []
+          },
+          "workupReasoning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workupreasoning"
+          },
+          "workupItems": {
+            "items": {
+              "$ref": "#/components/schemas/CardWorkupItem"
+            },
+            "type": "array",
+            "title": "Workupitems",
+            "default": []
+          },
+          "whatWeNeed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Whatweneed",
+            "default": []
+          },
+          "asas": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asas"
+          },
+          "suggestedWorkup": {
+            "items": {
+              "$ref": "#/components/schemas/CardWorkupItem"
+            },
+            "type": "array",
+            "title": "Suggestedworkup",
+            "default": []
+          },
+          "imagingFindings": {
+            "items": {
+              "$ref": "#/components/schemas/ImagingFindingItem"
+            },
+            "type": "array",
+            "title": "Imagingfindings",
+            "default": []
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "rulesScore": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rulesscore"
+          },
+          "priorDecisions": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionRead"
+            },
+            "type": "array",
+            "title": "Priordecisions",
+            "default": []
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "patientId",
+          "tier",
+          "packName",
+          "packVersion",
+          "statement",
+          "evidenceAgainstStatement"
+        ],
+        "title": "CaseSummaryWithResult",
+        "description": "The summary card plus `result`: the tier shown, the pack version and the as-of date."
       },
       "ClaimsLoadReport": {
         "properties": {
@@ -2158,6 +2488,68 @@
         ],
         "title": "ConditionPackReloadResponse",
         "description": "The outcome of a successful reload: the pack now in force.\n\n`changed` says whether it differs from the pack that was in force before."
+      },
+      "ConfiguredAlternative": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "supportingItems": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceMatch"
+            },
+            "type": "array",
+            "title": "Supportingitems",
+            "default": []
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          },
+          "suggestedNextStep": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestednextstep"
+          },
+          "statement": {
+            "type": "string",
+            "title": "Statement"
+          },
+          "packName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packname"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "statement"
+        ],
+        "title": "ConfiguredAlternative",
+        "description": "A named alternative with the condition pack whose look-alike rule configures it."
       },
       "ConflictingLabelItem": {
         "properties": {
@@ -2605,6 +2997,79 @@
         ],
         "title": "DecisionRequest"
       },
+      "DemoPersona": {
+        "properties": {
+          "patientId": {
+            "type": "string",
+            "title": "Patientid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "patientId",
+          "name"
+        ],
+        "title": "DemoPersona",
+        "description": "One hero persona (synth-hero-01..06) of the demo persona picker."
+      },
+      "DemoPersonasResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "personas": {
+            "items": {
+              "$ref": "#/components/schemas/DemoPersona"
+            },
+            "type": "array",
+            "title": "Personas"
+          },
+          "selectedPatientId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selectedpatientid"
+          },
+          "inviteLink": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkIssueResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "personas"
+        ],
+        "title": "DemoPersonasResponse",
+        "description": "The six hero personas; `invite_link` is set only when a persona was selected."
+      },
       "DetectedSignal": {
         "properties": {
           "key": {
@@ -2866,6 +3331,36 @@
         "title": "EvidenceAgainstItem",
         "description": "One item of evidence against the flag, with its date and the source that opens it.\n\n`source_type` and `source_ref_id` are what GET /api/sources/{source_type}/{source_ref_id}\nresolves: a record, claim line, intake answer or quoted report sentence (AC-091, AC-092)."
       },
+      "EvidenceAgainstSection": {
+        "properties": {
+          "statement": {
+            "type": "string",
+            "title": "Statement"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceAgainstItem"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          },
+          "counterEvidence": {
+            "items": {
+              "$ref": "#/components/schemas/CounterEvidenceRule"
+            },
+            "type": "array",
+            "title": "Counterevidence",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "statement"
+        ],
+        "title": "EvidenceAgainstSection",
+        "description": "The evidence against section: what weighs against the consideration, never hidden.\n\n`statement` says how many items weigh against it or, when the engine found none, states\nexplicitly that no counter-evidence was found. `items` are the dated, sourced items and\n`counter_evidence` the pack rules that fired, each with its adjustment."
+      },
       "EvidenceMatch": {
         "properties": {
           "code": {
@@ -3118,16 +3613,168 @@
             "title": "Questionid"
           },
           "answer": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Answer"
+          },
+          "unknown": {
+            "type": "boolean",
+            "title": "Unknown",
+            "default": false
+          },
+          "bodyMapAreas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bodymapareas",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "questionId"
+        ],
+        "title": "IntakeAnswerRequest",
+        "description": "One answer. Send `unknown` true for \"I'm not sure\" (stored as unknown, not as a No).\n\n`answer` is the value for every other question; `body_map_areas` holds the affected areas\nof the body map question."
+      },
+      "IntakeAnswerResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved"
+          },
+          "unknown": {
+            "type": "boolean",
+            "title": "Unknown"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/IntakeProgress"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "saved",
+          "unknown",
+          "progress",
+          "done"
+        ],
+        "title": "IntakeAnswerResponse",
+        "description": "Confirmation that the answer is saved; `unknown` says it was stored as unknown."
+      },
+      "IntakeNextResponse": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntakeQuestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "progress": {
+            "$ref": "#/components/schemas/IntakeProgress"
+          },
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "progress",
+          "done"
+        ],
+        "title": "IntakeNextResponse",
+        "description": "The next unanswered question, or none with `done` true when the intake is complete."
+      },
+      "IntakeProgress": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "answered": {
+            "type": "integer",
+            "title": "Answered"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "position",
+          "answered",
+          "remaining",
+          "total"
+        ],
+        "title": "IntakeProgress",
+        "description": "Where the patient is in the intake: `position` is the 1-based number of the current\nquestion (or `total` when done), `answered` and `remaining` count the questions."
+      },
+      "IntakeQuestion": {
+        "properties": {
+          "questionId": {
+            "type": "string",
+            "title": "Questionid"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "whyWeAsk": {
+            "type": "string",
+            "title": "Whyweask"
+          },
+          "answerType": {
+            "type": "string",
+            "title": "Answertype"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Options",
+            "default": []
           }
         },
         "type": "object",
         "required": [
           "questionId",
-          "answer"
+          "text",
+          "whyWeAsk",
+          "answerType"
         ],
-        "title": "IntakeAnswerRequest"
+        "title": "IntakeQuestion",
+        "description": "One intake question with its 'why we ask' note.\n\n`answer_type` is \"duration\", \"yes_no\", \"choice\", \"text\" or \"body_map\"; `options` lists the\nchoices when there are any. Every question can be answered \"I'm not sure\"."
       },
       "LinkIssueRequest": {
         "properties": {
@@ -3415,57 +4062,6 @@
         "title": "ModelScoresLoadRequest",
         "description": "Which supplied file of pre-computed boosted-tree scores to import, read by its key.\n\nThe file holds one score per patient identifier. `model_name` and `model_version` are\nrecorded against every score; when omitted they are read from the file. Import only:\nnothing is trained (AC-036, AC-039)."
       },
-      "NamedAlternative": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "supportingItems": {
-            "items": {
-              "$ref": "#/components/schemas/EvidenceMatch"
-            },
-            "type": "array",
-            "title": "Supportingitems",
-            "default": []
-          },
-          "sourceLinks": {
-            "items": {
-              "$ref": "#/components/schemas/SourceLink"
-            },
-            "type": "array",
-            "title": "Sourcelinks",
-            "default": []
-          },
-          "suggestedNextStep": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Suggestednextstep"
-          },
-          "statement": {
-            "type": "string",
-            "title": "Statement"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "statement"
-        ],
-        "title": "NamedAlternative",
-        "description": "A look-alike pattern to consider, from the pack's configured look-alikes only (AC-096 to AC-098).\n\n`name` is the pattern as worded, for example \"pattern consistent with osteitis condensans\nilii\". `supporting_items` are the evidence behind it, `suggested_next_step` is the review\nsuggested (never an order or treatment change) and `statement` says it is a pattern to\nconsider and not a diagnosis."
-      },
       "OutcomeRequest": {
         "properties": {
           "outcome": {
@@ -3551,6 +4147,106 @@
         "type": "object",
         "title": "PackReloadRequest",
         "description": "The pack text to load, when it is sent rather than read from the pack file."
+      },
+      "PortalHealthStory": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PortalStoryItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/PortalStoryGap"
+            },
+            "type": "array",
+            "title": "Gaps",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "items"
+        ],
+        "title": "PortalHealthStory",
+        "description": "The health story for the invite-link holder only, with the synthetic label."
+      },
+      "PortalStoryGap": {
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "title": "Startdate"
+          },
+          "endDate": {
+            "type": "string",
+            "title": "Enddate"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "startDate",
+          "endDate",
+          "message"
+        ],
+        "title": "PortalStoryGap",
+        "description": "A stretch of history worded as records we could not reach."
+      },
+      "PortalStoryItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "sourceTags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sourcetags"
+          },
+          "detailLines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Detaillines",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "description",
+          "sourceTags"
+        ],
+        "title": "PortalStoryItem",
+        "description": "One dated item of the patient's health story, in plain language.\n\n`source_tags` are the labels shown (\"Record\", \"Insurance claim\", \"You told us\");\n`detail_lines` are the expandable summary lines. No score, tier or disease name."
       },
       "QuoteOffset": {
         "properties": {
@@ -4472,60 +5168,6 @@
         ],
         "title": "WorklistRow",
         "description": "One patient row of the worklist, at the tier of the latest scoring (AC-075, AC-078).\n\n`tier` is the current tier and `last_scored_date` the date it was last scored, so a\nchanged tier shows with its new date. `reason` is the one-line reason for the tier,\n`history_span` the reachable history span and `intake_complete` whether the patient's\nintake is complete."
-      },
-      "WorkupItem": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "status": {
-            "type": "string",
-            "title": "Status"
-          },
-          "reason": {
-            "type": "string",
-            "title": "Reason"
-          },
-          "doneDate": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Donedate"
-          },
-          "doneResult": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Doneresult"
-          },
-          "sourceLinks": {
-            "items": {
-              "$ref": "#/components/schemas/SourceLink"
-            },
-            "type": "array",
-            "title": "Sourcelinks",
-            "default": []
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "status",
-          "reason"
-        ],
-        "title": "WorkupItem",
-        "description": "One suggested test or referral with its one-line reason, or a test already done.\n\n`status` is \"suggested\" or \"done\". `reason` ties the item to the patient's own evidence\nor to the criterion it would resolve. A done item carries `done_date` and `done_result`\nand is not suggested again. A suggestion only: nothing here orders, prescribes,\nschedules or bills (AC-099 to AC-101)."
       }
     },
     "securitySchemes": {

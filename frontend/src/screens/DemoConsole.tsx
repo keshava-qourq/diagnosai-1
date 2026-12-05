@@ -5,6 +5,7 @@ import React from "react";
 import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
+import { useNavigate as useRouterNavigate } from "react-router-dom";
 import { useNavigate } from "@/lib/navigate";
 import { api } from "@/api/client";
 
@@ -1011,6 +1012,7 @@ function Spinner() {
 
 export default function Screen() {
   const navigate = useNavigate();
+  const routerNavigate = useRouterNavigate();
   const linkInvalid = ["revoked", "expired", "invalid"].includes(
     new URLSearchParams(window.location.search).get("link") ?? "",
   );
@@ -1069,6 +1071,7 @@ export default function Screen() {
   const [activePack, setActivePack] = React.useState(null);
   const [packError, setPackError] = React.useState("");
   const [packBusy, setPackBusy] = React.useState(false);
+  const [fluencyOn, setFluencyOn] = React.useState(false);
   React.useEffect(() => {
     let live = true;
     api
@@ -1629,12 +1632,26 @@ export default function Screen() {
   };
 
   /* ---------- links ---------- */
-  const issueLink = (e) => {
+  const issueLink = async (e) => {
     e.preventDefault();
     const persona = PERSONAS.find((p) => p.id === linkForm.pid);
     const id = "lnk-00" + linkNo.current++;
     const exp = new Date(2026, 11, 3 + Number(linkForm.days));
-    const token = makeToken();
+    let token = makeToken();
+    let real = "";
+    if (linkForm.kind === "Patient invite") {
+      try {
+        const { data } = await api.GET("/api/demo/personas", {
+          params: { query: { persona: persona.id } },
+        });
+        if (data && data.inviteLink) {
+          real = data.inviteLink.token;
+          token = real;
+        }
+      } catch {
+        // Falls back to the local sample link.
+      }
+    }
     const row = {
       id,
       name: persona.name,
@@ -1645,7 +1662,11 @@ export default function Screen() {
       status: "Active",
     };
     setLinks((l) => [row, ...l]);
-    setIssued({ ...row, url: "diagnosai.example/portal/" + token });
+    setIssued({
+      ...row,
+      realToken: real,
+      url: real ? window.location.origin + "/portal/" + real : "diagnosai.example/portal/" + token,
+    });
     setCopied("");
     setAnnounce(
       linkForm.kind + " issued for " + persona.name + ". It expires " + fmtDate(exp) + ".",
@@ -1936,6 +1957,23 @@ export default function Screen() {
         </div>
         <button className="dc-btn sec" disabled={packBusy} onClick={reloadActivePack}>
           {packBusy ? "Reloading…" : "Reload condition pack"}
+        </button>
+      </div>
+      <div className="dc-card flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <h3 style={{ fontSize: 15, fontWeight: 600 }}>Narrative fluency pass</h3>
+          <p className="dc-muted" style={{ fontSize: 13 }}>
+            {fluencyOn
+              ? "Fluency pass is on. If the external call fails, the template text is used."
+              : "Fluency pass is off. Template-generated text is used."}
+          </p>
+        </div>
+        <button
+          className="dc-btn sec"
+          aria-pressed={fluencyOn}
+          onClick={() => setFluencyOn((v) => !v)}
+        >
+          {fluencyOn ? "Switch fluency pass off" : "Switch fluency pass on"}
         </button>
       </div>
       {packError ? (
@@ -2420,7 +2458,14 @@ export default function Screen() {
                   Copy link
                 </button>
                 {issued.kind === "Patient invite" ? (
-                  <button className="dc-btn sec" onClick={() => navigate("patient-portal")}>
+                  <button
+                    className="dc-btn sec"
+                    onClick={() =>
+                      issued.realToken
+                        ? routerNavigate("/portal/" + issued.realToken)
+                        : navigate("patient-portal")
+                    }
+                  >
                     Open as the patient
                     <Ic n="ArrowRight" />
                   </button>

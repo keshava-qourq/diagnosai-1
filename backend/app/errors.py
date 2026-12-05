@@ -92,6 +92,13 @@ LINK_NO_LONGER_VALID = ApiError(
     message="This link is no longer valid.",
 )
 
+# GET /api/demo/personas (a selected persona that is not one of the six heroes)
+DEMO_PERSONA_UNKNOWN = ApiError(
+    status=422,
+    code="demo_persona_unknown",
+    message="The persona must be one of synth-hero-01 to synth-hero-06.",
+)
+
 # POST /api/condition-pack/reload (the message names the offending field and line;
 # the previously loaded pack stays in force)
 CONDITION_PACK_INVALID = ApiError(
@@ -160,6 +167,18 @@ DECISION_REASON_REQUIRED = ApiError(
     status=422,
     code="decision_reason_required",
     message="A reason is required for disagree and need more info.",
+)
+
+# POST /api/portal/{token}/intake/answers
+INTAKE_ANSWER_REQUIRED = ApiError(
+    status=422,
+    code="intake_answer_required",
+    message="An answer is needed, or choose I'm not sure.",
+)
+INTAKE_QUESTION_UNKNOWN = ApiError(
+    status=422,
+    code="intake_question_unknown",
+    message="This question is not part of the intake.",
 )
 
 # POST /api/patients/{patient_id}/score

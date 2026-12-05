@@ -5,6 +5,7 @@ A criterion whose underlying data is absent is "unknown" with the reason
 """
 
 import re
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from uuid import uuid4
 
@@ -24,6 +25,7 @@ from app.schemas import (
 )
 from app.signals.base import TAGS, Evidence, Item, matching_code
 from app.signals.diagnosis import BACK_PAIN, _age_on
+from app.signals.intake import UNKNOWN_ANSWERS
 from app.signals.labs import detect_labs
 
 MET = "met"
@@ -89,6 +91,9 @@ RESOLUTIONS = {
     "sacroiliac-imaging": "Sacroiliac imaging never done",
     "uveitis": "No eye care or uveitis history on file; ask about eye inflammation",
     "morning-stiffness": "Morning stiffness duration not asked",
+    "night-pain": "Night pain not asked",
+    "improvement-with-exercise": "Response to exercise not asked",
+    "alternating-buttock-pain": "Alternating buttock pain not asked",
     "back_pain": "Back pain history with dates and the date of birth not on file",
     "hla_b27": "HLA-B27 never ordered",
     "raised_crp": "CRP never measured",
@@ -123,6 +128,67 @@ def stiffness_flag(evidence: Evidence) -> CriterionResult:
         return _result(key, name, MET, reason, [latest])
     reason = f"Patient reported morning stiffness of only {latest.answer}"
     return _result(key, name, NOT_MET, reason, [latest])
+
+
+def _not_sure(answer: str | None) -> bool:
+    text = (answer or "").strip().lower().replace("’", "'")
+    return not text or any(u in text for u in UNKNOWN_ANSWERS)
+
+
+def _yes_no(text: str) -> bool | None:
+    word = text.strip()
+    if word.startswith("yes"):
+        return True
+    return False if word.startswith("no") else None
+
+
+def _helps_with_exercise(text: str) -> bool | None:
+    if "exercise" in text or "both" in text:
+        return True
+    return False if "rest" in text or "neither" in text else None
+
+
+def _answer_flag(
+    evidence: Evidence, key: str, name: str, judge: Callable[[str], bool | None]
+) -> CriterionResult:
+    """A flag read from the patient's own answer to the intake question of the same key.
+
+    No answer, "not sure" or an answer that cannot be read is unknown, never not_met.
+    """
+    answers = [a for a in evidence.answers if a.question_id == key]
+    if not answers:
+        return _unknown(key, name)
+    latest = answers[-1]
+    if _not_sure(latest.answer):
+        reason = f"{NO_DATA}; the patient was not sure"
+        return CriterionResult(
+            key=key,
+            name=name,
+            status=UNKNOWN,
+            reason=reason,
+            resolution="The patient was not sure; ask again at the visit",
+        )
+    verdict = judge((latest.answer or "").lower())
+    if verdict is None:
+        return _unknown(key, name)
+    reason = f"Patient reported: {latest.answer}"
+    return _result(key, name, MET if verdict else NOT_MET, reason, [latest])
+
+
+def intake_flags(evidence: Evidence) -> dict[str, CriterionResult]:
+    """The symptom flags the patient answers in the intake."""
+    return {
+        "night-pain": _answer_flag(evidence, "night-pain", "Night pain", _yes_no),
+        "improvement-with-exercise": _answer_flag(
+            evidence,
+            "improvement-with-exercise",
+            "Pain improves with exercise",
+            _helps_with_exercise,
+        ),
+        "alternating-buttock-pain": _answer_flag(
+            evidence, "alternating-buttock-pain", "Alternating buttock pain", _yes_no
+        ),
+    }
 
 
 def _all(evidence: Evidence) -> list[Item]:
@@ -402,6 +468,7 @@ def evaluate_criteria(evidence: Evidence, pack: Pack) -> CriteriaResults:
     }
     spartan_result = spartan(evidence, pack, flags)
     flags["morning-stiffness"] = stiffness_flag(evidence)
+    flags.update(intake_flags(evidence))
     return CriteriaResults(
         asas_entry=entry,
         asas_flags=list(flags.values()),

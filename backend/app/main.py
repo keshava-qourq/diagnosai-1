@@ -25,6 +25,7 @@ from app.routers import (
     clinical,
     condition_pack,
     decisions,
+    demo,
     ingest,
     links,
     portal,
@@ -118,6 +119,7 @@ app.include_router(clinical.router)
 app.include_router(portal.router)
 app.include_router(sources.router)
 app.include_router(condition_pack.router)
+app.include_router(demo.router)
 
 
 @app.get("/health")

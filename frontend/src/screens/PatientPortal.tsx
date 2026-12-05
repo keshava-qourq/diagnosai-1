@@ -1,11 +1,16 @@
 // @ts-nocheck -- generated from the approved design under its JS runtime contract; not hand-written TypeScript.
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import React from "react";
+import { useParams } from "react-router-dom";
+
+import { api } from "@/api/client";
 
 import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
+import HealthStory from "./HealthStory";
+import SymptomIntake from "./SymptomIntake";
 
 const { Select } = UI;
 
@@ -676,6 +681,17 @@ function qrCells(seed) {
       if (dark) out.push([r, c]);
     }
   return out;
+}
+
+// The patient side opened from an invite link: no sign-in, one patient, small-screen layout.
+export function InvitePortal() {
+  const { token } = useParams();
+  return (
+    <>
+      <HealthStory token={token || ""} />
+      <SymptomIntake token={token || ""} />
+    </>
+  );
 }
 
 export default function Screen() {

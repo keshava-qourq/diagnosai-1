@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app import errors
 from app.auth import current_user
+from app.cohort_dataset import ensure_patient
 from app.database import get_db
 from app.models import AccessLink, User
 from app.schemas import LinkIssueRequest, LinkIssueResponse, LinkRevokeResponse
@@ -39,6 +40,7 @@ def issue_link(
     """Issue a high-entropy invite or share link for one patient; the token is shown once."""
     if body.kind not in LINK_KINDS or not 1 <= body.expires_in_hours <= MAX_LINK_HOURS:
         raise HTTPException(422, "Kind must be invite or share, with an expiry of 1 hour or more.")
+    ensure_patient(session, patient_id)
     patient = find_patient(session, patient_id)
     if patient is None:
         raise HTTPException(errors.PATIENT_NOT_FOUND.status, errors.PATIENT_NOT_FOUND.message)

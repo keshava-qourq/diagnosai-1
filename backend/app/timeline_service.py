@@ -8,7 +8,10 @@ from sqlalchemy.orm import Session
 
 from app.imaging_extraction import detect_modality, report_text, store_findings
 from app.models import ClaimLine, FhirResource, IntakeAnswer, Patient
+from app.portal_story_models import PortalStory, PortalStorySummaryLine
 from app.schemas import (
+    PortalStoryGap,
+    PortalStoryItem,
     SourceLink,
     TimelineGap,
     TimelineHeader,
@@ -255,6 +258,93 @@ def _span_label(items: list[TimelineItem]) -> str:
     months = months_between(date.fromisoformat(items[0].date), date.fromisoformat(items[-1].date))
     years, rest = divmod(months, 12)
     return f"{years} years {rest} months"
+
+
+GAP_MESSAGE = "We could not reach records for this period."
+
+
+_BACK_PAIN_CODES = ("M54",)
+
+
+def _back_pain_summary(
+    session: Session, patient: Patient, items: list[TimelineItem], by_id: dict[str, PortalStoryItem]
+) -> list[PortalStorySummaryLine]:
+    """The summary line for back-pain visits, with the dated items it counts.
+
+    A visit is a record that names back pain, or a claim line with a back-pain diagnosis code.
+    """
+    resources = {
+        r.id: r
+        for r in session.scalars(select(FhirResource).where(FhirResource.patient_id == patient.id))
+    }
+    claims = {
+        c.id: c
+        for c in session.scalars(select(ClaimLine).where(ClaimLine.patient_id == patient.id))
+    }
+    visits: list[PortalStoryItem] = []
+    providers: set[str] = set()
+    for item in items:
+        record = resources.get(item.id)
+        claim = claims.get(item.id)
+        if claim is None:
+            claim = next(
+                (
+                    claims[link.source_ref_id]
+                    for link in item.source_links
+                    if link.source_type == "claim" and link.source_ref_id in claims
+                ),
+                None,
+            )
+        is_back_pain = (record is not None and "back pain" in item.description.lower()) or (
+            claim is not None
+            and any(str(c).upper().startswith(_BACK_PAIN_CODES) for c in claim.diagnosis_codes)
+        )
+        if not is_back_pain or item.id not in by_id:
+            continue
+        visits.append(by_id[item.id])
+        if record is not None and record.resource_type == "Encounter":
+            providers.add(_encounter_provider(record.resource))
+        if claim is not None:
+            providers.add(_norm(claim.provider))
+    providers.discard("")
+    if len(visits) < 2:
+        return []
+    across = f" across {len(providers)} provider{'' if len(providers) == 1 else 's'}"
+    text = f"{len(visits)} back-pain visits{across if providers else ''}"
+    return [PortalStorySummaryLine(id="back-pain-visits", description=text, items=visits)]
+
+
+def build_portal_story(session: Session, patient: Patient) -> PortalStory:
+    """The patient's own story in plain words: no score, tier or disease name is added."""
+    items = build_items(session, patient)
+    story_items = []
+    for i in items:
+        tags = list(dict.fromkeys(SOURCE_TAGS[s] for s in i.sources))
+        description = i.description
+        if "intake" in i.sources:
+            question, _, answer = description.removeprefix("Intake: ").partition(": ")
+            label = question.replace("-", " ").capitalize()
+            description = f"{label}: {answer}" if answer else label
+        lines = [f"Source: {t}" for t in tags]
+        if i.annotation:
+            lines.append("Not shown in your records or claims.")
+        story_items.append(
+            PortalStoryItem(
+                id=i.id,
+                date=i.date,
+                description=description,
+                source_tags=tags,
+                detail_lines=lines,
+            )
+        )
+    gaps = [
+        PortalStoryGap(start_date=g.start_date, end_date=g.end_date, message=GAP_MESSAGE)
+        for g in find_gaps(items, patient.birth_date)
+    ]
+    summary_lines = _back_pain_summary(session, patient, items, {s.id: s for s in story_items})
+    return PortalStory(
+        label=SYNTHETIC_LABEL, items=story_items, gaps=gaps, summary_lines=summary_lines
+    )
 
 
 def build_timeline(

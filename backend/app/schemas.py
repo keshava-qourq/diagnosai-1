@@ -228,6 +228,109 @@ class LinkRevokeResponse(ApiModel):
     revoked: bool
 
 
+class PortalStoryItem(ApiModel):
+    """One dated item of the patient's health story, in plain language.
+
+    `source_tags` are the labels shown ("Record", "Insurance claim", "You told us");
+    `detail_lines` are the expandable summary lines. No score, tier or disease name.
+    """
+
+    id: str
+    date: str | None = None
+    description: str
+    source_tags: list[str]
+    detail_lines: list[str] = []
+
+
+class PortalStoryGap(ApiModel):
+    """A stretch of history worded as records we could not reach."""
+
+    start_date: str
+    end_date: str
+    message: str
+
+
+class PortalHealthStory(ApiModel):
+    """The health story for the invite-link holder only, with the synthetic label."""
+
+    label: str
+    items: list[PortalStoryItem]
+    gaps: list[PortalStoryGap] = []
+
+
+class IntakeQuestion(ApiModel):
+    """One intake question with its 'why we ask' note.
+
+    `answer_type` is "duration", "yes_no", "choice", "text" or "body_map"; `options` lists the
+    choices when there are any. Every question can be answered "I'm not sure".
+    """
+
+    question_id: str
+    text: str
+    why_we_ask: str
+    answer_type: str
+    options: list[str] = []
+
+
+class IntakeProgress(ApiModel):
+    """Where the patient is in the intake: `position` is the 1-based number of the current
+    question (or `total` when done), `answered` and `remaining` count the questions."""
+
+    position: int
+    answered: int
+    remaining: int
+    total: int
+
+
+class IntakeNextResponse(ApiModel):
+    """The next unanswered question, or none with `done` true when the intake is complete."""
+
+    label: str
+    question: IntakeQuestion | None = None
+    progress: IntakeProgress
+    done: bool
+
+
+class IntakeAnswerRequest(ApiModel):
+    """One answer. Send `unknown` true for "I'm not sure" (stored as unknown, not as a No).
+
+    `answer` is the value for every other question; `body_map_areas` holds the affected areas
+    of the body map question.
+    """
+
+    question_id: str
+    answer: str | None = None
+    unknown: bool = False
+    body_map_areas: list[str] = []
+
+
+class IntakeAnswerResponse(ApiModel):
+    """Confirmation that the answer is saved; `unknown` says it was stored as unknown."""
+
+    label: str
+    saved: bool
+    unknown: bool
+    progress: IntakeProgress
+    done: bool
+
+
+class DemoPersona(ApiModel):
+    """One hero persona (synth-hero-01..06) of the demo persona picker."""
+
+    patient_id: str
+    name: str
+    summary: str | None = None
+
+
+class DemoPersonasResponse(ApiModel):
+    """The six hero personas; `invite_link` is set only when a persona was selected."""
+
+    label: str
+    personas: list[DemoPersona]
+    selected_patient_id: str | None = None
+    invite_link: LinkIssueResponse | None = None
+
+
 class IngestRunRead(ApiModel):
     """One entry of the ingest run log."""
 
