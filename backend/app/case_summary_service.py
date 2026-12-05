@@ -27,6 +27,7 @@ from app.schemas import (
     LookAlike,
     NamedAlternative,
     SourceLink,
+    WorkupItem,
 )
 from app.services import INSUFFICIENT_TIER, SYNTHETIC_LABEL, describe_resource, score_patient
 from app.signals.base import TAGS
@@ -338,6 +339,101 @@ def named_alternatives_from(looks: list[LookAlike]) -> list[NamedAlternative]:
     return out
 
 
+_LABS = (
+    ("HLA-B27", ("hla-b27", "hla b27"), "the HLA-B27 item of the ASAS entry criterion"),
+    ("CRP", ("crp", "c-reactive"), "the raised-CRP inflammatory-marker item of the criteria"),
+    ("ESR", ("esr", "sedimentation"), "the inflammatory-marker item of the criteria"),
+)
+_MRI_NAME = "MRI of the sacroiliac joints"
+_REFERRAL_NAME = "Rheumatology referral"
+
+
+def _result_text(r: FhirResource) -> str:
+    raw = r.resource
+    if raw.get("valueString"):
+        return str(raw["valueString"])
+    qty = raw.get("valueQuantity")
+    if isinstance(qty, dict) and qty.get("value") is not None:
+        return f"{qty['value']} {qty.get('unit') or ''}".strip()
+    return describe_resource(raw)
+
+
+def _latest(
+    records: list[FhirResource], words: tuple[str, ...], kinds: tuple[str, ...]
+) -> FhirResource | None:
+    found = None
+    for r in records:
+        text = describe_resource(r.resource).lower()
+        if r.resource_type in kinds and any(w in text for w in words):
+            found = r
+    return found
+
+
+def _is_mri(r: FhirResource) -> bool:
+    text = describe_resource(r.resource).lower()
+    return ("mri" in text or "magnetic resonance" in text) and (
+        "sacroiliac" in text or "si joint" in text
+    )
+
+
+def _evidence_phrase(top: list[CardEvidenceItem]) -> str:
+    names = [i.name for i in top[:2]]
+    return " and ".join(names)
+
+
+def workup_items(
+    tier: str, records: list[FhirResource], top: list[CardEvidenceItem]
+) -> list[WorkupItem]:
+    """The workup as suggestions with a one-line reason; tests on record come back as done.
+
+    Moderate considers laboratory tests; High adds imaging and a specialist referral.
+    """
+    if tier == INSUFFICIENT_TIER:
+        return []
+    own = _evidence_phrase(top)
+    own_text = f" given this patient's {own}" if own else ""
+    items: list[WorkupItem] = []
+    high = tier.lower() == "high"
+    for name, words, criterion in _LABS:
+        if name == "HLA-B27" and not high:
+            continue
+        r = _latest(records, words, ("Observation",))
+        items.append(_item(name, r, f"Would resolve {criterion}{own_text}."))
+    if high:
+        mri = next((r for r in reversed(records) if _is_mri(r)), None)
+        items.append(
+            _item(
+                _MRI_NAME,
+                mri,
+                "Would show whether sacroiliitis is present, the imaging arm of the "
+                f"criteria{own_text}.",
+            )
+        )
+        items.append(
+            WorkupItem(
+                name=_REFERRAL_NAME,
+                status="suggested",
+                reason=f"Specialist input to consider on the pattern of evidence{own_text}.",
+            )
+        )
+    return items
+
+
+def _item(name: str, record: FhirResource | None, reason: str) -> WorkupItem:
+    if record is None:
+        return WorkupItem(name=name, status="suggested", reason=reason)
+    link = _link(record)
+    day = record.effective_date.isoformat() if record.effective_date else None
+    return WorkupItem(
+        name=name,
+        status="done",
+        reason=f"Already done on {day or 'an undated record'}; not suggested again.",
+        done_date=day,
+        done_result=_result_text(record),
+        source_links=[link],
+    )
+
+
 def _statement(tier: str) -> str:
     if tier == INSUFFICIENT_TIER:
         return (
@@ -410,6 +506,7 @@ def assemble(
         alternatives=named_alternatives_from(looks),
         workup=workup,
         workup_reasoning=reasoning,
+        workup_items=workup_items(tier, rows, top),
         what_we_need=needs if insufficient else [],
     )
 

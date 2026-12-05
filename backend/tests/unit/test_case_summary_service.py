@@ -152,3 +152,49 @@ def test_ac098_alternative_is_a_pattern_not_a_diagnosis() -> None:
     assert [a.id for a in out] == ["osteitis_condensans_ilii"]
     assert "not a diagnosis" in out[0].statement
     assert "no treatment change" in (out[0].suggested_next_step or "")
+
+
+def _record(rid: str, resource_type: str, resource: dict, day: str):
+    from datetime import date
+
+    return SimpleNamespace(
+        id=rid,
+        resource_type=resource_type,
+        resource=resource,
+        effective_date=date.fromisoformat(day),
+    )
+
+
+def test_ac099_every_workup_item_has_a_reason() -> None:
+    page = assemble(_pack(), _patient(), _result(2), None, [])
+    names = [i.name for i in page.workup_items]
+    assert "MRI of the sacroiliac joints" in names
+    assert "Rheumatology referral" in names
+    assert all(i.reason.strip() for i in page.workup_items)
+
+
+def test_ac099_moderate_lists_inflammatory_markers() -> None:
+    page = assemble(_pack(), _patient(), _result(2, "moderate"), None, [])
+    assert {"CRP", "ESR"} <= {i.name for i in page.workup_items}
+    assert all(i.status == "suggested" for i in page.workup_items)
+
+
+def test_ac100_performed_test_is_done_with_date_and_result() -> None:
+    rec = _record(
+        "r1",
+        "Observation",
+        {"code": {"text": "HLA-B27"}, "valueString": "positive"},
+        "2022-03-14",
+    )
+    page = assemble(_pack(), _patient(), _result(2), None, [rec])
+    items = {i.name: i for i in page.workup_items}
+    assert items["HLA-B27"].status == "done"
+    assert items["HLA-B27"].done_date == "2022-03-14"
+    assert items["HLA-B27"].done_result == "positive"
+    assert items["MRI of the sacroiliac joints"].status == "suggested"
+
+
+def test_ac102_insufficient_history_has_no_workup_items() -> None:
+    page = assemble(_pack(), _patient(), _result(0, "Insufficient history"), None, [])
+    assert page.workup_items == []
+    assert page.what_we_need

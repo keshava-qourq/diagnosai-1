@@ -261,3 +261,147 @@ def test_tc249_look_alike_alternative_is_worded_as_a_possibility(
     alternatives = _find(summary, "alternatives", "lookAlikes", "look_alikes")
     assert "pattern consistent with osteitis condensans ilii" in _text(alternatives)
     _assert_consideration(summary)
+
+
+PRIYA = "synth-hero-02"
+ACTION_WORDS = ("prescri", "schedul", "bill", "appointment", "placeorder", "ordertest")
+
+
+def _sign_in_role(client: TestClient, db_session: Session, role: str) -> dict[str, str]:
+    email = f"{role}-{uuid4().hex[:10]}@example.com"
+    pw = secrets.token_urlsafe(16)
+    ensure_user(db_session, email=email, password=pw, role=role)
+    response = client.post("/api/auth/login", json={"email": email, "password": pw})
+    assert response.status_code == 200, response.text
+    tok = response.json()["token"]
+    assert tok
+    return {"Authorization": f"Bearer {tok}"}
+
+
+def _score_at(client: TestClient, headers: dict[str, str], patient: str, as_of: str) -> None:
+    scored = client.post(
+        f"/api/patients/{patient}/score",
+        headers=headers,
+        json={"asOf": as_of, "asOfDate": as_of},
+    )
+    assert scored.status_code in (200, 201), scored.text
+
+
+def _workup(summary: Any) -> Any:
+    workup = _find(summary, "suggestedWorkup", "workup")
+    assert workup, summary
+    return workup
+
+
+def _reasons(workup: Any) -> list[Any]:
+    found = []
+    for item in _walk(workup):
+        if isinstance(item, dict):
+            for key, value in item.items():
+                if "reason" in key.lower():
+                    found.append(value)
+    return found
+
+
+def _assert_reasons(workup: Any) -> None:
+    reasons = _reasons(workup)
+    assert len(reasons) >= 2, workup
+    for reason in reasons:
+        assert isinstance(reason, str) and reason.strip(), workup
+
+
+def test_tc286_high_patient_workup_items_each_have_a_reason(
+    client: TestClient, db_session: Session
+) -> None:
+    headers = _sign_in(client, db_session)
+    _score_at(client, headers, MARCUS, "2022-06-14")
+    summary = _summary(client, headers, MARCUS)
+    assert str(_find(summary, "tier")).strip().lower() == "high"
+    workup = _workup(summary)
+    text = _text(workup)
+    assert "magnetic resonance" in text or "mri" in text
+    assert "sacroiliac" in text
+    assert "rheumatology" in text
+    _assert_reasons(workup)
+
+
+def test_tc288_moderate_patient_workup_items_each_have_a_reason(
+    client: TestClient, db_session: Session
+) -> None:
+    headers = _sign_in(client, db_session)
+    _load(client, headers, PRIYA)
+    summary = _summary(client, headers, PRIYA)
+    assert str(_find(summary, "tier")).strip().lower() == "moderate"
+    workup = _workup(summary)
+    text = _text(workup)
+    assert "crp" in text
+    assert "esr" in text
+    _assert_reasons(workup)
+
+
+def test_tc289_demo_viewer_cannot_read_the_suggested_workup(
+    client: TestClient, db_session: Session
+) -> None:
+    headers = _sign_in_role(client, db_session, "demo-viewer")
+    response = client.get(f"/api/patients/{MARCUS}/case-summary", headers=headers)
+    assert response.status_code in (401, 403), response.text
+    body = response.text.lower()
+    assert "workup" not in body
+    assert "reason" not in body
+    assert "high" not in body
+    assert "tier" not in body
+
+
+def _entries_about(node: Any, needle: str, path: tuple[str, ...] = ()) -> list[Any]:
+    found = []
+    if isinstance(node, dict):
+        own = " ".join(str(v) for v in node.values() if not isinstance(v, (dict, list))).lower()
+        if needle in own:
+            found.append((path, node))
+        for key, value in node.items():
+            found.extend(_entries_about(value, needle, (*path, str(key).lower())))
+    elif isinstance(node, list):
+        for value in node:
+            found.extend(_entries_about(value, needle, path))
+    return found
+
+
+def test_tc290_performed_test_is_shown_as_done_with_date_and_result(
+    client: TestClient, db_session: Session
+) -> None:
+    headers = _sign_in(client, db_session)
+    _score_at(client, headers, MARCUS, "2022-06-14")
+    summary = _summary(client, headers, MARCUS)
+    workup = _workup(summary)
+
+    hla = _entries_about(workup, "hla-b27")
+    assert hla, workup
+    for path, entry in hla:
+        text = _text(entry)
+        marker = " ".join(path) + text
+        assert any(w in marker for w in ("done", "already", "performed", "completed")), entry
+        assert "2022-03-14" in text or "14 march 2022" in text, entry
+        assert "positive" in text, entry
+
+    mri = _entries_about(workup, "sacroiliac")
+    assert mri, workup
+    assert any(
+        not any(w in " ".join(p) + _text(e) for w in ("done", "already", "performed"))
+        for p, e in mri
+    ), mri
+
+
+def test_tc292_workup_is_a_suggestion_with_no_order_or_billing_action(
+    client: TestClient, db_session: Session
+) -> None:
+    headers = _sign_in(client, db_session)
+    _score_at(client, headers, MARCUS, "2022-06-14")
+    summary = _summary(client, headers, MARCUS)
+    _workup(summary)
+    _assert_consideration(summary)
+    for item in _walk(summary):
+        if isinstance(item, dict):
+            for key in item:
+                flat = key.lower().replace("_", "")
+                for word in ACTION_WORDS:
+                    assert word not in flat, key

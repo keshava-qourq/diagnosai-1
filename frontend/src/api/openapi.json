@@ -1889,6 +1889,14 @@
             ],
             "title": "Workupreasoning"
           },
+          "workupItems": {
+            "items": {
+              "$ref": "#/components/schemas/WorkupItem"
+            },
+            "type": "array",
+            "title": "Workupitems",
+            "default": []
+          },
           "whatWeNeed": {
             "items": {
               "type": "string"
@@ -4274,6 +4282,60 @@
         ],
         "title": "WorklistRow",
         "description": "One patient row of the worklist, at the tier of the latest scoring (AC-075, AC-078).\n\n`tier` is the current tier and `last_scored_date` the date it was last scored, so a\nchanged tier shows with its new date. `reason` is the one-line reason for the tier,\n`history_span` the reachable history span and `intake_complete` whether the patient's\nintake is complete."
+      },
+      "WorkupItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "doneDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Donedate"
+          },
+          "doneResult": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doneresult"
+          },
+          "sourceLinks": {
+            "items": {
+              "$ref": "#/components/schemas/SourceLink"
+            },
+            "type": "array",
+            "title": "Sourcelinks",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "status",
+          "reason"
+        ],
+        "title": "WorkupItem",
+        "description": "One suggested test or referral with its one-line reason, or a test already done.\n\n`status` is \"suggested\" or \"done\". `reason` ties the item to the patient's own evidence\nor to the criterion it would resolve. A done item carries `done_date` and `done_result`\nand is not suggested again. A suggestion only: nothing here orders, prescribes,\nschedules or bills (AC-099 to AC-101)."
       }
     },
     "securitySchemes": {

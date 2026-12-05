@@ -75,3 +75,29 @@ def test_ac098_alternatives_are_patterns_not_diagnoses(
         assert alt["id"] in configured
         assert "pattern to consider" in alt["statement"]
         assert "not a diagnosis" in alt["statement"]
+
+
+def test_ac101_summary_exposes_no_order_or_billing_action(
+    client: TestClient, db_session: Session
+) -> None:
+    h = _headers(client, db_session, CLINICIAN_ROLE)
+    r = client.get("/api/patients/synth-hero-01/case-summary", headers=h)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["workupItems"]
+    assert all(i["reason"] for i in body["workupItems"])
+    keys = " ".join(body).lower() + " ".join(k for i in body["workupItems"] for k in i).lower()
+    for word in ("orderurl", "prescribe", "schedule", "billing", "checkout"):
+        assert word not in keys
+
+
+def test_ac102_insufficient_history_has_what_we_need_not_workup(
+    client: TestClient, db_session: Session
+) -> None:
+    h = _headers(client, db_session, CLINICIAN_ROLE)
+    r = client.get("/api/patients/synth-hero-05/case-summary", headers=h)
+    body = r.json()
+    assert body["tier"] == "Insufficient history"
+    assert body["whatWeNeed"]
+    assert body["workupItems"] == []
+    assert body["workup"] == []

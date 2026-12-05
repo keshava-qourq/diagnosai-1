@@ -689,6 +689,23 @@ class NamedAlternative(ApiModel):
     statement: str
 
 
+class WorkupItem(ApiModel):
+    """One suggested test or referral with its one-line reason, or a test already done.
+
+    `status` is "suggested" or "done". `reason` ties the item to the patient's own evidence
+    or to the criterion it would resolve. A done item carries `done_date` and `done_result`
+    and is not suggested again. A suggestion only: nothing here orders, prescribes,
+    schedules or bills (AC-099 to AC-101).
+    """
+
+    name: str
+    status: str
+    reason: str
+    done_date: str | None = None
+    done_result: str | None = None
+    source_links: list[SourceLink] = []
+
+
 class CaseSummaryPageResponse(ApiModel):
     """The one-page case summary: every section a clinician needs for a decision (AC-085 to AC-088).
 
@@ -723,6 +740,7 @@ class CaseSummaryPageResponse(ApiModel):
     look_alikes: list[LookAlike] = []
     workup: list[str] = []
     workup_reasoning: str | None = None
+    workup_items: list[WorkupItem] = []
     what_we_need: list[str] = []
 
 

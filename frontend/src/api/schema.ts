@@ -795,6 +795,11 @@ export interface components {
             /** Workupreasoning */
             workupReasoning?: string | null;
             /**
+             * Workupitems
+             * @default []
+             */
+            workupItems: components["schemas"]["WorkupItem"][];
+            /**
              * Whatweneed
              * @default []
              */
@@ -1809,6 +1814,32 @@ export interface components {
             intakeComplete: boolean;
             /** Lastscoreddate */
             lastScoredDate?: string | null;
+        };
+        /**
+         * WorkupItem
+         * @description One suggested test or referral with its one-line reason, or a test already done.
+         *
+         *     `status` is "suggested" or "done". `reason` ties the item to the patient's own evidence
+         *     or to the criterion it would resolve. A done item carries `done_date` and `done_result`
+         *     and is not suggested again. A suggestion only: nothing here orders, prescribes,
+         *     schedules or bills (AC-099 to AC-101).
+         */
+        WorkupItem: {
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Reason */
+            reason: string;
+            /** Donedate */
+            doneDate?: string | null;
+            /** Doneresult */
+            doneResult?: string | null;
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
         };
     };
     responses: never;

@@ -1722,6 +1722,8 @@ export default function Screen() {
   const apiAg = cs && Array.isArray(cs.evidence_against_items) ? cs.evidence_against_items : [];
   const apiConf = cs && Array.isArray(cs.conflicting_label_items) ? cs.conflicting_label_items : [];
   const apiAlt = cs && Array.isArray(cs.alternatives) ? cs.alternatives : [];
+  const apiWork = cs && Array.isArray(cs.workup_items) ? cs.workup_items : [];
+  const apiNeed = cs && Array.isArray(cs.what_we_need) ? cs.what_we_need : [];
   const apiPlain = cs && Array.isArray(cs.plain_statements) ? cs.plain_statements : [];
   const [order, setOrder] = React.useState("asc");
   const [panel, setPanel] = React.useState(null);
@@ -2864,7 +2866,7 @@ export default function Screen() {
             >
               {tier === "Insufficient history" ? (
                 <ol className="dx-num">
-                  {needs.map((n, i) => (
+                  {(apiNeed.length > 0 ? apiNeed : needs).map((n, i) => (
                     <li key={i} className="dx-row" style={{ flexWrap: "nowrap", gap: 12 }}>
                       <Pill v="dashed">{i + 1}</Pill>
                       <span>{n}</span>
@@ -2876,6 +2878,35 @@ export default function Screen() {
                   Low means no flag was raised from the data on hand. The absence of a flag is not a
                   negative finding. Complete any missing intake or labs to sharpen it.
                 </Note>
+              ) : apiWork.length > 0 ? (
+                <ul data-api-list="workup">
+                  {apiWork.map((w, i) => (
+                    <li
+                      key={`${w.name}-${i}`}
+                      className="dx-row"
+                      style={{ flexDirection: "column", gap: 8 }}
+                    >
+                      <div
+                        style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}
+                      >
+                        <span style={{ fontWeight: 600 }}>{w.name}</span>
+                        {w.status === "done" ? (
+                          <Pill v="solid" icon="CheckCircle">
+                            Already done
+                          </Pill>
+                        ) : (
+                          <Pill v="outline">Suggested</Pill>
+                        )}
+                      </div>
+                      <p>{w.reason}</p>
+                      {w.status === "done" && (
+                        <p className="dx-lab dx-num">
+                          {w.done_date} · {w.done_result}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               ) : (
                 <ul>
                   {wk.map((w) => (

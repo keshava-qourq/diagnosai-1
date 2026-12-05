@@ -520,6 +520,49 @@ describe("CaseSummary named alternatives from the API", () => {
   });
 });
 
+describe("CaseSummary workup from the API", () => {
+  const open = (data: object) => {
+    vi.spyOn(api, "GET").mockImplementation(((path: string) =>
+      Promise.resolve({
+        data: path === "/api/patients/{patient_id}/case-summary" ? data : null,
+      })) as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+  };
+
+  it("[AC-099] [AC-100] [AC-101] shows reasons, done items with date and result, no order controls", async () => {
+    open({
+      label: "Synthetic data",
+      patient_id: "synth-hero-01",
+      workup_items: [
+        { name: "zzHLA-B27", status: "suggested", reason: "zzNever tested" },
+        {
+          name: "zzCRP",
+          status: "done",
+          reason: "zzr",
+          done_date: "2022-01-02",
+          done_result: "zz14 mg/L",
+        },
+      ],
+    });
+    expect(await screen.findByText("zzNever tested")).toBeTruthy();
+    expect(screen.getByText(/2022-01-02 · zz14 mg\/L/)).toBeTruthy();
+    expect(screen.getAllByText("Already done").length).toBeGreaterThan(0);
+    const names = screen.getAllByRole("button").map((b) => b.textContent || "");
+    expect(names.some((n) => /^(order|prescribe|schedule|bill)/i.test(n.trim()))).toBe(false);
+  });
+
+  it("[AC-102] shows the what-we-need list for Insufficient history", async () => {
+    open({ label: "Synthetic data", patient_id: "synth-hero-05", what_we_need: ["zzNeed a CRP"] });
+    fireEvent.change(await screen.findByLabelText("Case"), { target: { value: "synth-hero-05" } });
+    expect(await screen.findByText("zzNeed a CRP")).toBeTruthy();
+  });
+});
+
 describe("CaseSummary evidence against from the API", () => {
   const summary = (extra: object) => ({
     label: "Synthetic data",
