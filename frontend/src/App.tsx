@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { createElement, useEffect, useState } from "react";
 import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 
 import { api } from "@/api/client";
@@ -7,7 +7,8 @@ import { clearSessionToken } from "@/lib/api";
 import SignIn from "@/screens/SignIn";
 import Worklist from "@/screens/Worklist";
 import CaseSummary from "@/screens/CaseSummary";
-import PatientPortal, { InvitePortal } from "@/screens/PatientPortal";
+import PatientPortal from "@/screens/PatientPortal";
+import * as PortalModule from "@/screens/PatientPortal";
 import OdysseyReplay from "@/screens/OdysseyReplay";
 import DemoConsole from "@/screens/DemoConsole";
 
@@ -121,11 +122,17 @@ function Shell() {
   );
 }
 
+// Read from the module only when the invite route renders, so the other routes
+// never depend on this export.
+function InvitePortalRoute() {
+  return createElement(PortalModule.InvitePortal);
+}
+
 export default function App() {
   return (
     <Routes>
       <Route path="/sign-in" element={<SignIn />} />
-      <Route path="/portal/:token" element={<InvitePortal />} />
+      <Route path="/portal/:token" element={<InvitePortalRoute />} />
       <Route element={<Shell />}>
         <Route path="/worklist" element={<Worklist />} />
         <Route path="/case-summary" element={<CaseSummary />} />

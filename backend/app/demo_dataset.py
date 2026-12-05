@@ -108,6 +108,12 @@ def _hero_daniel() -> _Demo:
         date(1985, 4, 12),
         records=[
             _condition(date(2019, 11, 20), "Back pain", "M54.5"),
+            # Four more back-pain visits at other providers: six visits across three providers.
+            # They carry no diagnosis code, so what the engine scores does not change.
+            _encounter(date(2020, 2, 4), "Back pain visit", "Dr Moreno"),
+            _encounter(date(2021, 5, 18), "Back pain visit", "Lakeside Clinic"),
+            _encounter(date(2021, 9, 2), "Back pain visit", "Dr Moreno"),
+            _encounter(date(2022, 2, 8), "Back pain visit", "Dr Hall"),
             # H20.00 is detected as uveitis but is not a code the pack scores.
             _condition(date(2020, 8, 5), "Uveitis", "H20.00"),
             _observation(
@@ -155,6 +161,9 @@ def _hero_grace() -> _Demo:
             _observation(date(2021, 5, 5), "CRP", valueQuantity={"value": 3, "unit": "mg/L"}),
         ],
         claims=[_Claim(date(2021, 10, 2), ["92004"], "Dr Moreno", "office", ["H20.0"])],
+        # Something she told us outside the symptom intake's question set, so the intake
+        # itself still starts with no question answered.
+        answers=[_Answer(date(2021, 11, 5), "physical-activity", "I walk most days")],
     )
 
 
@@ -213,8 +222,43 @@ def _hero_dana() -> _Demo:
     )
 
 
+def _hero_maya() -> _Demo:
+    """Maya has a valid invite link and has not started the symptom intake.
+
+    The one thing on file from her is the cash-pay care she mentioned; it is not one of the
+    intake's questions, so every intake question is still unanswered.
+    """
+    return _Demo(
+        "Maya Singh",
+        date(1991, 5, 4),
+        records=[
+            _condition(date(2021, 6, 10), "Chronic back pain", "M54.5"),
+            _condition(date(2022, 8, 22), "Chronic back pain", "M54.5"),
+            _observation(
+                date(2024, 3, 12),
+                "C-reactive protein (LOINC 1988-5)",
+                code={
+                    "text": "C-reactive protein (LOINC 1988-5)",
+                    "coding": [{"code": "1988-5"}],
+                },
+                valueQuantity={"value": 18, "unit": "mg/L"},
+            ),
+            _Record(
+                "DiagnosticReport",
+                date(2024, 3, 20),
+                {
+                    "status": "final",
+                    "code": {"text": "MRI sacroiliac joints", "coding": [{"code": "72202"}]},
+                },
+            ),
+        ],
+        answers=[_Answer(date(2024, 4, 5), "chiropractic-care", "Cash-pay chiropractic care")],
+    )
+
+
 DEMO: dict[str, _Demo] = {
     "synth-hero-01": _hero_daniel(),
+    "synth-hero-04": _hero_maya(),
     "synth-hero-02": _hero_grace(),
     "synth-hero-03": _hero_hannah(),
     "synth-hero-06": _hero_dana(),

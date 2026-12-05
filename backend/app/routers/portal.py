@@ -16,11 +16,11 @@ from app.criteria_service import store_criteria
 from app.database import get_db
 from app.evidence_service import attach_source_refs, store_evidence
 from app.models import AccessLink, IntakeAnswer, Patient
+from app.portal_story_models import PortalStory
 from app.schemas import (
     IntakeAnswerRequest,
     IntakeAnswerResponse,
     IntakeNextResponse,
-    PortalHealthStory,
 )
 from app.services import (
     SHARE_LINK_HOURS,
@@ -60,12 +60,12 @@ def _answers(session: Session, patient: Patient) -> dict[str, str]:
 
 @router.get(
     "/{token}/health-story",
-    response_model=PortalHealthStory,
+    response_model=PortalStory,
     responses={
         errors.LINK_NO_LONGER_VALID.status: {"description": errors.LINK_NO_LONGER_VALID.message},
     },
 )
-def health_story(token: str, session: Annotated[Session, Depends(get_db)]) -> PortalHealthStory:
+def health_story(token: str, session: Annotated[Session, Depends(get_db)]) -> PortalStory:
     _, patient = _open(session, token)
     story = build_portal_story(session, patient)
     session.commit()  # imaging findings extracted while merging stay
