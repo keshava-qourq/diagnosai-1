@@ -1666,20 +1666,29 @@ const EvList = ({ items, p, open, against, empty }) =>
 
 const srcHref = (t, r) => `/api/sources/${t}/${r}`;
 
-const ApiItems = ({ items, testId }) => (
+const ApiItems = ({ items, testId, openApi }) => (
   <ul data-api-list={testId}>
     {items.map((it, i) => {
       const text = it.name || it.label;
-      const href =
+      const ref =
         it.source_type && it.source_ref_id
-          ? srcHref(it.source_type, it.source_ref_id)
+          ? it
           : it.source_links && it.source_links[0]
-            ? srcHref(it.source_links[0].source_type, it.source_links[0].source_ref_id)
+            ? it.source_links[0]
             : null;
+      const href = ref ? srcHref(ref.source_type, ref.source_ref_id) : null;
       return (
         <li key={`${text}-${i}`} className="dx-row">
           <div style={{ flex: "1 1 200px" }}>
-            <div style={{ fontWeight: 600 }}>{href ? <a href={href}>{text}</a> : text}</div>
+            <div style={{ fontWeight: 600 }}>
+              {href ? (
+                <a href={href} onClick={openApi(ref.source_type, ref.source_ref_id)}>
+                  {text}
+                </a>
+              ) : (
+                text
+              )}
+            </div>
             {it.statement && <div className="dx-lab">{it.statement}</div>}
             {it.date && <div className="dx-lab dx-num">{it.date}</div>}
           </div>
@@ -1727,6 +1736,7 @@ export default function Screen() {
   const apiPlain = cs && Array.isArray(cs.plain_statements) ? cs.plain_statements : [];
   const [order, setOrder] = React.useState("asc");
   const [panel, setPanel] = React.useState(null);
+  const [apiSrc, setApiSrc] = React.useState(null);
   const [decisions, setDecisions] = React.useState({
     "synth-hero-02": [
       {
@@ -1919,6 +1929,34 @@ export default function Screen() {
     }
   };
   const closePanel = () => setPanel(null);
+  const openApi = (type, ref) => (ev) => {
+    ev.preventDefault();
+    const trigger = ev.currentTarget;
+    setApiSrc({ type, ref, y: window.scrollY, trigger, state: "loading", data: null });
+    Promise.resolve()
+      .then(() =>
+        api.GET("/api/sources/{source_type}/{source_ref_id}", {
+          params: { path: { source_type: type, source_ref_id: ref } },
+        }),
+      )
+      .then((res) => {
+        const d = res && res.data;
+        setApiSrc((cur) =>
+          cur && cur.ref === ref ? { ...cur, state: d ? "ready" : "error", data: d || null } : cur,
+        );
+      })
+      .catch(() => {
+        setApiSrc((cur) => (cur && cur.ref === ref ? { ...cur, state: "error" } : cur));
+      });
+  };
+  const closeApi = () => {
+    const cur = apiSrc;
+    setApiSrc(null);
+    if (cur) {
+      window.scrollTo(0, cur.y);
+      if (cur.trigger && cur.trigger.focus) cur.trigger.focus({ preventScroll: true });
+    }
+  };
   const onPanelKey = (e) => {
     if (e.key === "Escape") {
       e.stopPropagation();
@@ -2604,7 +2642,7 @@ export default function Screen() {
                   )
                 }
               />
-              {apiAg.length > 0 && <ApiItems items={apiAg} testId="against" />}
+              {apiAg.length > 0 && <ApiItems items={apiAg} testId="against" openApi={openApi} />}
               {apiPlain.map((s) => (
                 <p key={s} style={{ marginTop: 8 }}>
                   {s}
@@ -2622,7 +2660,9 @@ export default function Screen() {
               title="Conflicting labels"
               sub="Labels already in the record that point away from axSpA."
             >
-              {apiConf.length > 0 && <ApiItems items={apiConf} testId="conflicting" />}
+              {apiConf.length > 0 && (
+                <ApiItems items={apiConf} testId="conflicting" openApi={openApi} />
+              )}
               {apiConf.length > 0 ? null : p.conf.filter((c) => c.d <= asOf).length === 0 ? (
                 <Note title="No conflicting labels in the record">
                   Nothing on the problem list or in the claims contradicts the flag as of{" "}
@@ -2672,7 +2712,10 @@ export default function Screen() {
                           <div style={{ flex: "1 1 160px" }}>
                             <div>
                               {s.source_type && s.source_ref_id ? (
-                                <a href={srcHref(s.source_type, s.source_ref_id)}>
+                                <a
+                                  href={srcHref(s.source_type, s.source_ref_id)}
+                                  onClick={openApi(s.source_type, s.source_ref_id)}
+                                >
                                   {s.description}
                                 </a>
                               ) : (
@@ -2974,7 +3017,10 @@ export default function Screen() {
                         {s.items.map((it) => (
                           <div key={it.sourceType + it.sourceRefId} className="dx-lab">
                             {it.date ? it.date + " · " : ""}
-                            <a href={`/api/sources/${it.sourceType}/${it.sourceRefId}`}>
+                            <a
+                              href={`/api/sources/${it.sourceType}/${it.sourceRefId}`}
+                              onClick={openApi(it.sourceType, it.sourceRefId)}
+                            >
                               {it.description}
                             </a>
                           </div>
@@ -2983,6 +3029,7 @@ export default function Screen() {
                           <a
                             key={l.sourceType + l.sourceRefId}
                             href={`/api/sources/${l.sourceType}/${l.sourceRefId}`}
+                            onClick={openApi(l.sourceType, l.sourceRefId)}
                             style={{ marginRight: 8 }}
                           >
                             {l.tag}
@@ -3019,7 +3066,16 @@ export default function Screen() {
                         {(c.items || []).map((it) => (
                           <div key={it.sourceType + it.sourceRefId} className="dx-lab">
                             {it.date ? it.date + " · " : ""}
-                            {it.description}
+                            {it.sourceType && it.sourceRefId ? (
+                              <a
+                                href={srcHref(it.sourceType, it.sourceRefId)}
+                                onClick={openApi(it.sourceType, it.sourceRefId)}
+                              >
+                                {it.description}
+                              </a>
+                            ) : (
+                              it.description
+                            )}
                           </div>
                         ))}
                         {c.reason && c.status !== "met" && <div className="dx-lab">{c.reason}</div>}
@@ -3048,7 +3104,16 @@ export default function Screen() {
                           {(i.items || []).map((it) => (
                             <div key={it.sourceType + it.sourceRefId}>
                               {it.date ? it.date + " · " : ""}
-                              {it.description}
+                              {it.sourceType && it.sourceRefId ? (
+                                <a
+                                  href={srcHref(it.sourceType, it.sourceRefId)}
+                                  onClick={openApi(it.sourceType, it.sourceRefId)}
+                                >
+                                  {it.description}
+                                </a>
+                              ) : (
+                                it.description
+                              )}
                             </div>
                           ))}
                         </li>
@@ -3647,6 +3712,90 @@ export default function Screen() {
             </span>
           </footer>
         </main>
+      )}
+
+      {apiSrc && (
+        <div
+          className="dx-panel"
+          style={{ position: "fixed", inset: 0, zIndex: 60 }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") closeApi();
+          }}
+        >
+          <div
+            onClick={closeApi}
+            style={{ position: "absolute", inset: 0, background: "var(--brand-bg)", opacity: 0.7 }}
+            aria-hidden="true"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Source detail"
+            style={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              bottom: 0,
+              width: "min(560px,100%)",
+              overflowY: "auto",
+              background: brand.primaryColor,
+              borderLeft: `1px solid ${STRONG}`,
+              padding: 40,
+              color: "var(--brand-fg)",
+            }}
+          >
+            <button type="button" className="dx-btn2" onClick={closeApi} autoFocus>
+              Close
+            </button>
+            {apiSrc.state === "loading" && <p role="status">Loading source…</p>}
+            {apiSrc.state === "error" && <p role="alert">This source could not be opened.</p>}
+            {apiSrc.state === "ready" && apiSrc.data && (
+              <div style={{ marginTop: 16 }}>
+                <h2 className="dx-h2">{apiSrc.data.source_tag}</h2>
+                {apiSrc.data.date && <p className="dx-num">{apiSrc.data.date}</p>}
+                {apiSrc.data.question && <p>{apiSrc.data.question}</p>}
+                {apiSrc.data.answer && <p>{apiSrc.data.answer}</p>}
+                <h3 style={{ fontSize: 15, fontWeight: 600, margin: "16px 0 8px" }}>Raw values</h3>
+                <dl className="dx-num" style={{ fontSize: 13 }}>
+                  {Object.entries(apiSrc.data.raw_values || {}).map(([k, v]) => (
+                    <React.Fragment key={k}>
+                      <dt style={{ color: MUTED }}>{k}</dt>
+                      <dd style={{ margin: 0, wordBreak: "break-word" }}>
+                        {typeof v === "string" ? v : JSON.stringify(v)}
+                      </dd>
+                    </React.Fragment>
+                  ))}
+                </dl>
+                {typeof apiSrc.data.text === "string" && (
+                  <div style={{ marginTop: 24 }}>
+                    <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 8 }}>Report text</h3>
+                    <p style={{ lineHeight: 1.7 }}>
+                      {(() => {
+                        const text = apiSrc.data.text;
+                        const parts = [];
+                        let at = 0;
+                        [...(apiSrc.data.quote_offsets || [])]
+                          .sort((a, b) => a.start - b.start)
+                          .forEach((o, i) => {
+                            if (o.start < at) return;
+                            if (o.start > at) parts.push(text.slice(at, o.start));
+                            parts.push(
+                              <mark key={i} className="dx-mark">
+                                {text.slice(o.start, o.end)}
+                              </mark>,
+                            );
+                            at = o.end;
+                          });
+                        parts.push(text.slice(at));
+                        return parts;
+                      })()}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       {panel && pItem && (

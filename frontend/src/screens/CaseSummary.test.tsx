@@ -300,6 +300,70 @@ describe("CaseSummary imaging findings", () => {
   });
 });
 
+describe("CaseSummary drill-down panel", () => {
+  const openItem = async () => {
+    vi.spyOn(api, "GET").mockImplementation(((path: string) =>
+      Promise.resolve(
+        path.startsWith("/api/sources")
+          ? {
+              data: {
+                source_type: "record",
+                source_ref_id: "r9",
+                date: "2022-01-02",
+                source_tag: "zzTagRecord",
+                raw_values: { code: "zzCode" },
+                text: "Intro. Edema seen.",
+                quote_offsets: [{ start: 7, end: 18 }],
+              },
+            }
+          : { data: null },
+      )) as never);
+    vi.spyOn(api, "POST").mockResolvedValue({
+      data: {
+        detectedSignals: [
+          {
+            key: "crp",
+            name: "zzCRP signal",
+            category: "Laboratory",
+            tag: "Record",
+            items: [
+              {
+                sourceType: "record",
+                sourceRefId: "r9",
+                date: "2022-01-02",
+                description: "zzItem",
+              },
+            ],
+            sourceLinks: [],
+          },
+        ],
+      },
+    } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByText("zzItem"));
+  };
+
+  it("[AC-103] [AC-104] opens date, tag, raw values and highlighted quote in one click", async () => {
+    await openItem();
+    expect(await screen.findByText("zzTagRecord")).toBeTruthy();
+    expect(screen.getAllByText("2022-01-02").length).toBeGreaterThan(0);
+    expect(screen.getByText("zzCode")).toBeTruthy();
+    expect(document.querySelector("mark.dx-mark")?.textContent).toBe("Edema seen.");
+  });
+
+  it("[AC-105] closes the panel and keeps the scroll position", async () => {
+    const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    await openItem();
+    fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+    expect(screen.queryByText("zzTagRecord")).toBeNull();
+    expect(scroll).toHaveBeenCalledWith(0, window.scrollY);
+  });
+});
+
 describe("CaseSummary entry by address", () => {
   it("[AC-082] [AC-083] opens the patient named in the address", async () => {
     vi.spyOn(api, "GET").mockResolvedValue({ data: null } as never);
