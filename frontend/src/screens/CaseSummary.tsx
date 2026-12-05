@@ -1664,6 +1664,31 @@ const EvList = ({ items, p, open, against, empty }) =>
     </ul>
   );
 
+const srcHref = (t, r) => `/api/sources/${t}/${r}`;
+
+const ApiItems = ({ items, testId }) => (
+  <ul data-api-list={testId}>
+    {items.map((it, i) => {
+      const text = it.name || it.label;
+      const href =
+        it.source_type && it.source_ref_id
+          ? srcHref(it.source_type, it.source_ref_id)
+          : it.source_links && it.source_links[0]
+            ? srcHref(it.source_links[0].source_type, it.source_links[0].source_ref_id)
+            : null;
+      return (
+        <li key={`${text}-${i}`} className="dx-row">
+          <div style={{ flex: "1 1 200px" }}>
+            <div style={{ fontWeight: 600 }}>{href ? <a href={href}>{text}</a> : text}</div>
+            {it.statement && <div className="dx-lab">{it.statement}</div>}
+            {it.date && <div className="dx-lab dx-num">{it.date}</div>}
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+);
+
 const Note = ({ title, children }) => (
   <div style={{ border: `1px dashed ${STRONG}`, borderRadius: 40, padding: 20 }}>
     <p style={{ fontWeight: 600 }}>{title}</p>
@@ -1693,6 +1718,10 @@ export default function Screen() {
   const [scoredAsOf, setScoredAsOf] = React.useState("");
   const [criteria, setCriteria] = React.useState(null);
   const [adjust, setAdjust] = React.useState({ counter: [], alikes: [], before: "", alts: [] });
+  const [cs, setCs] = React.useState(null);
+  const apiAg = cs && Array.isArray(cs.evidence_against_items) ? cs.evidence_against_items : [];
+  const apiConf = cs && Array.isArray(cs.conflicting_label_items) ? cs.conflicting_label_items : [];
+  const apiPlain = cs && Array.isArray(cs.plain_statements) ? cs.plain_statements : [];
   const [order, setOrder] = React.useState("asc");
   const [panel, setPanel] = React.useState(null);
   const [decisions, setDecisions] = React.useState({
@@ -1746,6 +1775,24 @@ export default function Screen() {
       live = false;
     };
   }, [pid, cats]);
+  React.useEffect(() => {
+    let live = true;
+    Promise.resolve()
+      .then(() =>
+        api.GET("/api/patients/{patient_id}/case-summary", {
+          params: { path: { patient_id: pid }, query: { asOf } },
+        }),
+      )
+      .then((res) => {
+        if (live) setCs((res && res.data) || null);
+      })
+      .catch(() => {
+        if (live) setCs(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [pid, asOf]);
   React.useEffect(() => {
     let live = true;
     Promise.resolve()
@@ -2545,12 +2592,21 @@ export default function Screen() {
                 open={openSrc}
                 against
                 empty={
-                  <Note title="No counter-evidence was found">
-                    No counter-evidence rule fired on data available as of {fmt(asOf)}. This section
-                    stays visible so its absence is clear.
-                  </Note>
+                  apiAg.length > 0 ? null : (
+                    <Note title="No counter-evidence was found">
+                      {cs && typeof cs.evidence_against_statement === "string"
+                        ? cs.evidence_against_statement
+                        : `No counter-evidence rule fired on data available as of ${fmt(asOf)}. This section stays visible so its absence is clear.`}
+                    </Note>
+                  )
                 }
               />
+              {apiAg.length > 0 && <ApiItems items={apiAg} testId="against" />}
+              {apiPlain.map((s) => (
+                <p key={s} style={{ marginTop: 8 }}>
+                  {s}
+                </p>
+              ))}
               {res.agEv.length > 0 && (
                 <p className="dx-lab dx-num" style={{ marginTop: 8 }}>
                   Total adjustment: −{res.minus} rules points.
@@ -2563,7 +2619,8 @@ export default function Screen() {
               title="Conflicting labels"
               sub="Labels already in the record that point away from axSpA."
             >
-              {p.conf.filter((c) => c.d <= asOf).length === 0 ? (
+              {apiConf.length > 0 && <ApiItems items={apiConf} testId="conflicting" />}
+              {apiConf.length > 0 ? null : p.conf.filter((c) => c.d <= asOf).length === 0 ? (
                 <Note title="No conflicting labels in the record">
                   Nothing on the problem list or in the claims contradicts the flag as of{" "}
                   {fmt(asOf)}.

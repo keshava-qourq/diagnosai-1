@@ -8,6 +8,7 @@ import re
 from datetime import date
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.case_summary_models import CardEvidenceItem, CaseSummaryCard, ImagingFindingItem
@@ -15,16 +16,18 @@ from app.condition_pack.schema import Pack
 from app.criteria_service import stored_scoring
 from app.evidence_service import attach_source_refs
 from app.imaging_extraction import patient_findings
-from app.models import Patient
+from app.models import FhirResource, IntakeAnswer, Patient
 from app.replay_service import history_dates
 from app.schemas import (
+    ConflictingLabelItem,
     CounterEvidenceRule,
     CriteriaResults,
     DetectedSignal,
+    EvidenceAgainstItem,
     LookAlike,
     SourceLink,
 )
-from app.services import INSUFFICIENT_TIER, SYNTHETIC_LABEL, score_patient
+from app.services import INSUFFICIENT_TIER, SYNTHETIC_LABEL, describe_resource, score_patient
 from app.signals.base import TAGS
 
 MAX_TOP_EVIDENCE = 5
@@ -162,6 +165,144 @@ def conflicting_labels(pack: Pack, result: dict[str, Any]) -> list[str]:
     ]
 
 
+# Plain wording of the pack's counter-evidence rules, for the clinician reading the summary.
+_RULE_WORDING = {
+    "postpartum_onset": "Onset five months after delivery",
+    "iliac_side_only_sclerosis": "Sclerosis on the iliac side of the joint only",
+    "no_erosions": "No erosions on imaging",
+    "normal_crp": "Normal CRP",
+    "pain_worse_standing": "Pain worse with standing",
+}
+# Words that make a condition an existing label that conflicts with an axSpA flag.
+CONFLICTING_LABEL_WORDS = ("fibromyalgia", "anxiety")
+_NORMAL_CRP_MAX = 5.0
+_NSAID_WORDS = ("nsaid", "naproxen", "ibuprofen", "diclofenac", "celecoxib", "indometacin")
+RULE_OUT_STATEMENT = "A negative HLA-B27 and a normal CRP do not rule out axSpA."
+FIBROMYALGIA_FIT_STATEMENT = (
+    "The heel pain and the NSAID response in the record fit fibromyalgia poorly."
+)
+
+
+def against_statement(count: int) -> str:
+    """The sentence above the evidence-against list; explicit when nothing was found."""
+    return f"{count} item(s) weigh against the consideration." if count else NO_EVIDENCE_AGAINST
+
+
+def _against_from_rule(rule: CounterEvidenceRule) -> EvidenceAgainstItem:
+    card = _from_rule(rule.model_dump(by_alias=True) | {"label": rule.name}, with_code=False)
+    first = card.source_links[0] if card.source_links else None
+    return EvidenceAgainstItem(
+        key=card.key,
+        name=_RULE_WORDING.get(card.key, card.name),
+        statement=rule.statement,
+        date=card.date,
+        source_tag=card.source_tag,
+        source_type=first.source_type if first else None,
+        source_ref_id=first.source_ref_id if first else None,
+        source_links=card.source_links,
+    )
+
+
+def _records(session: Session, patient: Patient, as_of: str | None) -> list[FhirResource]:
+    rows = session.scalars(
+        select(FhirResource).where(
+            FhirResource.patient_id == patient.id, FhirResource.resource_type != "Patient"
+        )
+    ).all()
+    kept = [
+        r
+        for r in rows
+        if as_of is None or (r.effective_date and r.effective_date.isoformat() <= as_of)
+    ]
+    return sorted(kept, key=lambda r: (r.effective_date is None, r.effective_date, r.id))
+
+
+def _link(r: FhirResource) -> SourceLink:
+    return SourceLink(tag=_tag("record"), source_type="record", source_ref_id=r.id)
+
+
+def _lab_value(raw: dict[str, Any]) -> tuple[str, float | None]:
+    qty = raw.get("valueQuantity")
+    number = None
+    if isinstance(qty, dict) and isinstance(qty.get("value"), int | float):
+        number = float(qty["value"])
+    return str(raw.get("valueString") or "").lower(), number
+
+
+def _lab_item(r: FhirResource, key: str, name: str, statement: str) -> EvidenceAgainstItem:
+    link = _link(r)
+    return EvidenceAgainstItem(
+        key=key,
+        name=name,
+        statement=statement,
+        date=r.effective_date.isoformat() if r.effective_date else None,
+        source_tag=link.tag,
+        source_type=link.source_type,
+        source_ref_id=link.source_ref_id,
+        source_links=[link],
+    )
+
+
+def lab_evidence_against(records: list[FhirResource]) -> list[EvidenceAgainstItem]:
+    """The latest negative HLA-B27 and the latest normal CRP in the records, when present."""
+    found: dict[str, EvidenceAgainstItem] = {}
+    for r in records:
+        if r.resource_type != "Observation":
+            continue
+        text = describe_resource(r.resource).lower()
+        word, number = _lab_value(r.resource)
+        if "hla-b27" in text or "hla b27" in text:
+            found.pop("hla_b27_negative", None)
+            if "negative" in word or "negative" in text:
+                found["hla_b27_negative"] = _lab_item(
+                    r, "hla_b27_negative", "HLA-B27 negative", RULE_OUT_STATEMENT
+                )
+        elif "crp" in text or "c-reactive" in text:
+            found.pop("normal_crp", None)
+            if number is not None and number <= _NORMAL_CRP_MAX:
+                found["normal_crp"] = _lab_item(r, "normal_crp", "Normal CRP", RULE_OUT_STATEMENT)
+    return list(found.values())
+
+
+def conflicting_label_items(records: list[FhirResource]) -> list[ConflictingLabelItem]:
+    """The conditions in the record whose label conflicts with the flag, with dates."""
+    items = []
+    for r in records:
+        label = describe_resource(r.resource)
+        if r.resource_type == "Condition" and any(
+            w in label.lower() for w in CONFLICTING_LABEL_WORDS
+        ):
+            link = _link(r)
+            items.append(
+                ConflictingLabelItem(
+                    label=label,
+                    date=r.effective_date.isoformat() if r.effective_date else None,
+                    source_type=link.source_type,
+                    source_ref_id=link.source_ref_id,
+                    source_links=[link],
+                )
+            )
+    return items
+
+
+def plain_statements(
+    labels: list[ConflictingLabelItem],
+    against: list[EvidenceAgainstItem],
+    records: list[FhirResource],
+) -> list[str]:
+    """Plain statements that keep a negative lab or a conflicting label from over-weighing."""
+    statements: list[str] = []
+    if any(i.key in ("hla_b27_negative", "normal_crp") for i in against):
+        statements.append(RULE_OUT_STATEMENT)
+    texts = [describe_resource(r.resource).lower() for r in records]
+    fibro = any("fibromyalgia" in item.label.lower() for item in labels)
+    heel = any("heel pain" in t for t in texts)
+    nsaid = any(w in t for t in texts for w in _NSAID_WORDS)
+    if fibro and heel and nsaid:
+        statements.append(FIBROMYALGIA_FIT_STATEMENT)
+    return statements
+
+
 def _statement(tier: str) -> str:
     if tier == INSUFFICIENT_TIER:
         return (
@@ -183,6 +324,7 @@ def assemble(
     patient: Patient,
     result: dict[str, Any],
     criteria: dict[str, Any] | None = None,
+    records: list[FhirResource] | None = None,
 ) -> CaseSummaryCard:
     """The summary page from one scoring result; `criteria` overrides the result's criteria."""
     tier = str(result["tier"])
@@ -201,6 +343,11 @@ def assemble(
     against = [CounterEvidenceRule.model_validate(c) for c in result.get("counterEvidence") or []]
     raw_criteria = criteria or result.get("criteriaResults")
     looks = [LookAlike.model_validate(item) for item in result.get("lookAlikes") or []]
+    rows = records or []
+    items_against = [_against_from_rule(r) for r in against]
+    present = {i.key for i in items_against}
+    items_against += [i for i in lab_evidence_against(rows) if i.key not in present]
+    label_items = conflicting_label_items(rows)
     return CaseSummaryCard(
         label=SYNTHETIC_LABEL,
         patient_id=patient.dataset_patient_id,
@@ -214,12 +361,14 @@ def assemble(
         statement=_statement(tier),
         top_evidence=top,
         evidence_against=against,
-        evidence_against_statement=(
-            f"{len(against)} item(s) weigh against the consideration."
-            if against
-            else NO_EVIDENCE_AGAINST
-        ),
-        conflicting_labels=conflicting_labels(pack, result),
+        evidence_against_statement=against_statement(len(items_against)),
+        evidence_against_items=items_against,
+        conflicting_label_items=label_items,
+        plain_statements=plain_statements(label_items, items_against, rows),
+        conflicting_labels=[
+            *(f"{c.label} ({c.date})" if c.date else c.label for c in label_items),
+            *conflicting_labels(pack, result),
+        ],
         criteria=CriteriaResults.model_validate(raw_criteria) if raw_criteria else None,
         named_alternatives=[str(n) for n in result.get("namedAlternatives") or []],
         look_alikes=looks,
@@ -227,6 +376,29 @@ def assemble(
         workup_reasoning=reasoning,
         what_we_need=needs if insufficient else [],
     )
+
+
+ONSET_QUESTION = "onset-after-delivery"
+
+
+def _prefer_intake_source(
+    session: Session, patient: Patient, card: CaseSummaryCard, as_of: date | None
+) -> None:
+    """The onset item opens the patient's own intake answer when she gave one."""
+    answer = session.scalars(
+        select(IntakeAnswer)
+        .where(IntakeAnswer.patient_id == patient.id, IntakeAnswer.question_id == ONSET_QUESTION)
+        .order_by(IntakeAnswer.answered_at.desc())
+    ).first()
+    if answer is None or (as_of and answer.answered_at.date() > as_of):
+        return
+    for item in card.evidence_against_items:
+        if item.key == "postpartum_onset":
+            link = SourceLink(tag=_tag("intake"), source_type="intake", source_ref_id=answer.id)
+            item.source_links = [link, *item.source_links]
+            item.source_type, item.source_ref_id = "intake", answer.id
+            item.source_tag = link.tag
+            item.date = answer.answered_at.date().isoformat()
 
 
 def build_case_summary(
@@ -247,7 +419,14 @@ def build_case_summary(
             result["asOfDate"] = days[-1].isoformat()
     attach_source_refs(session, patient, result)
     criteria = stored[1] if stored is not None and stored[0] == as_of else None
-    card = assemble(pack, patient, result, criteria)
+    card = assemble(
+        pack,
+        patient,
+        result,
+        criteria,
+        _records(session, patient, result.get("asOfDate") if as_of else None),
+    )
+    _prefer_intake_source(session, patient, card, as_of)
     card.imaging_findings = [
         ImagingFindingItem(
             sentence=f.sentence,

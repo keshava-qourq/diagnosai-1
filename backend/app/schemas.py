@@ -637,6 +637,33 @@ class TopEvidenceItem(ApiModel):
     source_links: list[SourceLink] = []
 
 
+class EvidenceAgainstItem(ApiModel):
+    """One item of evidence against the flag, with its date and the source that opens it.
+
+    `source_type` and `source_ref_id` are what GET /api/sources/{source_type}/{source_ref_id}
+    resolves: a record, claim line, intake answer or quoted report sentence (AC-091, AC-092).
+    """
+
+    key: str
+    name: str
+    statement: str | None = None
+    date: str | None = None
+    source_tag: str | None = None
+    source_type: str | None = None
+    source_ref_id: str | None = None
+    source_links: list[SourceLink] = []
+
+
+class ConflictingLabelItem(ApiModel):
+    """An existing label in the record that conflicts with the flag, with its date and source (AC-090)."""
+
+    label: str
+    date: str | None = None
+    source_type: str | None = None
+    source_ref_id: str | None = None
+    source_links: list[SourceLink] = []
+
+
 class CaseSummaryPageResponse(ApiModel):
     """The one-page case summary: every section a clinician needs for a decision (AC-085 to AC-088).
 
@@ -662,6 +689,9 @@ class CaseSummaryPageResponse(ApiModel):
     evidence_against: list[CounterEvidenceRule] = []
     evidence_against_statement: str
     conflicting_labels: list[str] = []
+    evidence_against_items: list[EvidenceAgainstItem] = []
+    conflicting_label_items: list[ConflictingLabelItem] = []
+    plain_statements: list[str] = []
     criteria: CriteriaResults | None = None
     named_alternatives: list[str] = []
     look_alikes: list[LookAlike] = []

@@ -429,3 +429,74 @@ describe("CaseSummary timeline", () => {
     expect(screen.getByRole("status").textContent).toContain("3 hidden by");
   });
 });
+
+describe("CaseSummary evidence against from the API", () => {
+  const summary = (extra: object) => ({
+    label: "Synthetic data",
+    patient_id: "synth-hero-01",
+    evidence_against_statement: "zzNo counter-evidence was found",
+    evidence_against_items: [],
+    conflicting_label_items: [],
+    plain_statements: [],
+    ...extra,
+  });
+  const open = (data: object) => {
+    vi.spyOn(api, "GET").mockImplementation(((path: string) =>
+      Promise.resolve({
+        data: path === "/api/patients/{patient_id}/case-summary" ? data : null,
+      })) as never);
+    vi.spyOn(api, "POST").mockResolvedValue({ data: { detectedSignals: [] } } as never);
+    render(
+      <MemoryRouter>
+        <CaseSummary />
+      </MemoryRouter>,
+    );
+  };
+
+  it("[AC-089] states explicitly that no counter-evidence was found", async () => {
+    open(summary({}));
+    expect(await screen.findByText("zzNo counter-evidence was found")).toBeTruthy();
+    expect(screen.getByText("Evidence against")).toBeTruthy();
+  });
+
+  it("[AC-090] lists conflicting labels with dates and the plain statements", async () => {
+    open(
+      summary({
+        conflicting_label_items: [
+          {
+            label: "zzFibromyalgia",
+            date: "2021-04-05",
+            source_type: "record",
+            source_ref_id: "r1",
+          },
+        ],
+        plain_statements: ["zzA negative HLA-B27 does not rule out axSpA"],
+      }),
+    );
+    expect(await screen.findByText("zzFibromyalgia")).toBeTruthy();
+    expect(screen.getByText("2021-04-05")).toBeTruthy();
+    expect(screen.getByText("zzA negative HLA-B27 does not rule out axSpA")).toBeTruthy();
+  });
+
+  it("[AC-091] [AC-092] lists each evidence-against item linked to its source", async () => {
+    open(
+      summary({
+        evidence_against_items: [
+          {
+            key: "k",
+            name: "zzNormal CRP",
+            date: "2022-01-02",
+            source_type: "claim",
+            source_ref_id: "c5",
+          },
+          { key: "k2", name: "zzNo erosions", source_type: "finding", source_ref_id: "f2" },
+        ],
+      }),
+    );
+    const a = await screen.findByText("zzNormal CRP");
+    expect(a.closest("a")?.getAttribute("href")).toBe("/api/sources/claim/c5");
+    expect(screen.getByText("zzNo erosions").closest("a")?.getAttribute("href")).toBe(
+      "/api/sources/finding/f2",
+    );
+  });
+});

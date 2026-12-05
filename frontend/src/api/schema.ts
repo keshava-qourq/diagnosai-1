@@ -698,19 +698,31 @@ export interface components {
             elapsedMs: number;
         };
         /**
-         * CaseSummaryPageResponse
-         * @description The one-page case summary: every section a clinician needs for a decision (AC-085 to AC-088).
-         *
-         *     `tier`, `as_of_date`, `pack_name` and `pack_version` form the top card, with at most five
-         *     `top_evidence` items. `evidence_against` lists the counter-evidence rules that fired and
-         *     `evidence_against_statement` says explicitly when none was found. `conflicting_labels`
-         *     names labels that disagree. `criteria` holds ASAS and SPARTAN, each met, not met or
-         *     unknown. `named_alternatives` are worded as considerations. `workup` is suggested
-         *     reasoning, never an order, and `workup_reasoning` explains it; `what_we_need` lists the
-         *     missing inputs when the tier is Insufficient history. `statement` words the result as a
-         *     consideration, never a diagnosis. `label` is the synthetic-data label.
+         * CardEvidenceItem
+         * @description A top evidence item with the code(s) of the pack code set it matched, when it has any.
          */
-        CaseSummaryPageResponse: {
+        CardEvidenceItem: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Date */
+            date?: string | null;
+            /** Sourcetag */
+            sourceTag: string;
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+            /** Code */
+            code?: string | null;
+        };
+        /**
+         * CaseSummaryCard
+         * @description The summary page with the final score and the rules score the tier was read from.
+         */
+        CaseSummaryCard: {
             /** Label */
             label: string;
             /** Patientid */
@@ -731,7 +743,7 @@ export interface components {
              * Topevidence
              * @default []
              */
-            topEvidence: components["schemas"]["TopEvidenceItem"][];
+            topEvidence: components["schemas"]["CardEvidenceItem"][];
             /**
              * Evidenceagainst
              * @default []
@@ -744,6 +756,21 @@ export interface components {
              * @default []
              */
             conflictingLabels: string[];
+            /**
+             * Evidenceagainstitems
+             * @default []
+             */
+            evidenceAgainstItems: components["schemas"]["EvidenceAgainstItem"][];
+            /**
+             * Conflictinglabelitems
+             * @default []
+             */
+            conflictingLabelItems: components["schemas"]["ConflictingLabelItem"][];
+            /**
+             * Plainstatements
+             * @default []
+             */
+            plainStatements: string[];
             criteria?: components["schemas"]["CriteriaResults"] | null;
             /**
              * Namedalternatives
@@ -767,6 +794,15 @@ export interface components {
              * @default []
              */
             whatWeNeed: string[];
+            /**
+             * Imagingfindings
+             * @default []
+             */
+            imagingFindings: components["schemas"]["ImagingFindingItem"][];
+            /** Score */
+            score?: number | null;
+            /** Rulesscore */
+            rulesScore?: number | null;
         };
         /**
          * CaseSummaryResponse
@@ -872,6 +908,25 @@ export interface components {
             changed: boolean;
         };
         /**
+         * ConflictingLabelItem
+         * @description An existing label in the record that conflicts with the flag, with its date and source (AC-090).
+         */
+        ConflictingLabelItem: {
+            /** Label */
+            label: string;
+            /** Date */
+            date?: string | null;
+            /** Sourcetype */
+            sourceType?: string | null;
+            /** Sourcerefid */
+            sourceRefId?: string | null;
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+        };
+        /**
          * CounterEvidenceRule
          * @description A counter-evidence rule from the condition pack that fired for this patient.
          *
@@ -964,6 +1019,8 @@ export interface components {
         DecisionRequest: {
             /** Decision */
             decision: string;
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * DetectedSignal
@@ -1021,6 +1078,34 @@ export interface components {
             threshold: number;
         };
         /**
+         * EvidenceAgainstItem
+         * @description One item of evidence against the flag, with its date and the source that opens it.
+         *
+         *     `source_type` and `source_ref_id` are what GET /api/sources/{source_type}/{source_ref_id}
+         *     resolves: a record, claim line, intake answer or quoted report sentence (AC-091, AC-092).
+         */
+        EvidenceAgainstItem: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Statement */
+            statement?: string | null;
+            /** Date */
+            date?: string | null;
+            /** Sourcetag */
+            sourceTag?: string | null;
+            /** Sourcetype */
+            sourceType?: string | null;
+            /** Sourcerefid */
+            sourceRefId?: string | null;
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
+        };
+        /**
          * EvidenceMatch
          * @description One record, claim line or intake answer that triggered a rule.
          *
@@ -1055,6 +1140,29 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * ImagingFindingItem
+         * @description A configured phrase found in a radiology report: its verbatim sentence, date, modality.
+         */
+        ImagingFindingItem: {
+            /** Sentence */
+            sentence: string;
+            /** Date */
+            date?: string | null;
+            /** Modality */
+            modality: string;
+            /** Phrase */
+            phrase: string;
+            /** Sourcetype */
+            sourceType: string;
+            /** Sourcerefid */
+            sourceRefId: string;
+            /**
+             * Sourcelinks
+             * @default []
+             */
+            sourceLinks: components["schemas"]["SourceLink"][];
         };
         /**
          * IngestRunRead
@@ -1567,28 +1675,6 @@ export interface components {
             thresholdReached?: boolean | null;
             /** Statement */
             statement: string;
-        };
-        /**
-         * TopEvidenceItem
-         * @description One top evidence item of the case summary card, with its date and source tag.
-         *
-         *     `source_tag` is "Record", "Insurance claim" or "You told us"; `source_links` resolve
-         *     to the underlying sources.
-         */
-        TopEvidenceItem: {
-            /** Key */
-            key: string;
-            /** Name */
-            name: string;
-            /** Date */
-            date?: string | null;
-            /** Sourcetag */
-            sourceTag: string;
-            /**
-             * Sourcelinks
-             * @default []
-             */
-            sourceLinks: components["schemas"]["SourceLink"][];
         };
         /**
          * UnconnectedFact

@@ -132,9 +132,18 @@ def _hero_daniel() -> _Demo:
 def _hero_grace() -> _Demo:
     """Moderate is first reached on 2 Oct 2021; High never; no simulated diagnosis date."""
     return _Demo(
-        "Grace",
+        "Priya",
         date(1990, 7, 3),
-        records=[_condition(date(2019, 3, 1), "Back pain", "M54.5")],
+        records=[
+            _condition(date(2019, 3, 1), "Back pain", "M54.5"),
+            # Labels and results that conflict with the flag; no pack code, so scoring is as before.
+            _condition(date(2019, 3, 14), "Fibromyalgia"),
+            _condition(date(2020, 2, 10), "Heel pain"),
+            _medication(date(2020, 3, 1), "Naproxen"),
+            _condition(date(2020, 9, 2), "Anxiety"),
+            _observation(date(2021, 5, 5), "HLA-B27 negative", valueString="Negative"),
+            _observation(date(2021, 5, 5), "CRP", valueQuantity={"value": 3, "unit": "mg/L"}),
+        ],
         claims=[_Claim(date(2021, 10, 2), ["92004"], "Dr Moreno", "office", ["H20.0"])],
     )
 
@@ -166,6 +175,7 @@ def _hero_hannah() -> _Demo:
             _report(date(2024, 1, 10), "Pelvis imaging: iliac-side-only sclerosis"),
             _report(date(2024, 1, 10), "Pelvis imaging: no erosions"),
         ],
+        answers=[_Answer(date(2023, 9, 1), "onset-after-delivery", "Five months after delivery")],
     )
 
 
