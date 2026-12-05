@@ -49,6 +49,16 @@ describe("DemoConsole link-reached screen", () => {
   });
 });
 
+describe("DemoConsole loading guide pointer", () => {
+  it("[AC-144] points to the loading guide and states the load status", () => {
+    renderConsole();
+    expect(
+      screen.getByText(/Loading guide: docs\/sdlc\/development\/developer-guide\.md/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/hero personas/, { selector: "p[data-guide]" })).toBeInTheDocument();
+  });
+});
+
 describe("DemoConsole fluency pass", () => {
   it("[AC-150] is off by default, shows template text and no error", () => {
     renderConsole();

@@ -149,6 +149,11 @@ BUNDLE_FILE_NOT_FOUND = ApiError(
     code="bundle_file_not_found",
     message="No bundle file was found for one of the supplied keys.",
 )
+BUNDLE_FILE_REQUIRED = ApiError(
+    status=422,
+    code="bundle_file_required",
+    message="A bundle file is required: supply at least one key.",
+)
 BUNDLE_NOT_PARSEABLE = ApiError(
     status=422,
     code="bundle_not_parseable",

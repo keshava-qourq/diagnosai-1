@@ -3358,6 +3358,13 @@ export default function Screen() {
           </div>
         </header>
 
+        <p className="dc-muted" data-guide="loading" style={{ fontSize: 13 }}>
+          {Math.min(6, PERSONAS.filter((p) => loaded[p.id]).length) === 6
+            ? "The six hero personas and the look-alike cohort are loaded."
+            : "The hero personas are not all loaded yet."}{" "}
+          Loading guide: docs/sdlc/development/developer-guide.md, section Loading the dataset.
+        </p>
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <StatCard
             label="Patients loaded"

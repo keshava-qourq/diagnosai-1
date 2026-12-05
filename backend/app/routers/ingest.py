@@ -55,7 +55,7 @@ def load_bundles(
 ) -> BundleLoadResponse:
     """Load one or more synthetic FHIR R4 bundle files, one report per file."""
     if not body.s3_keys:
-        raise HTTPException(422, "A bundle file is required: supply at least one key.")
+        raise HTTPException(errors.BUNDLE_FILE_REQUIRED.status, errors.BUNDLE_FILE_REQUIRED.message)
     started_at = datetime.now(UTC)
     started = time.monotonic()
     single = len(body.s3_keys) == 1

@@ -32,6 +32,40 @@ Loading synthetic FHIR R4 bundles: put the bundle files in the folder named by
 (signed in). `GET /api/ingest/runs` returns the run log. Reloading a file replaces its
 records rather than duplicating them.
 
+## Loading the dataset from scratch
+
+Copy `.env.example` to `.env` and replace each `<placeholder>` (for example
+`<database-password>`, `<your-anthropic-api-key>`). Seeded accounts: `clinician@example.com`
+(set its password with `POST /api/auth/password`; shown as `<clinician-password>`) and
+`chen@example.com` (password `<set-at-first-login>` until changed).
+
+1. Start the stack (`docker compose up`); migrations run at start.
+2. Put `axspa-pack.yaml`, `hero-bundles.json`, `lookalike-bundles.json`, `claims-all.csv` and
+   `model-scores.csv` in `BUNDLE_STORAGE_DIR`.
+3. `POST /api/auth/login`; send the token as `Authorization: Bearer <session-token>`.
+4. `POST /api/condition-pack/reload`; check `GET /api/condition-pack/active`.
+5. `POST /api/ingest/bundles` with `{"s3Keys": ["hero-bundles.json", "lookalike-bundles.json"]}`
+   (26 patients, no rejected resource expected).
+6. `POST /api/ingest/claims` with `{"s3Key": "claims-all.csv"}` (every line linked).
+7. `POST /api/ingest/model-scores` with `{"s3Key": "model-scores.csv"}` (26 scores, model name and
+   version recorded; import only, nothing is trained).
+8. `GET /api/ingest/runs` shows the three loads; `GET /api/worklist` lists all 26 patients
+   (six hero personas and 20 look-alikes) with tier and last-scored date.
+
+Load bundles before claims, and claims before scores.
+
+Errors and corrective actions:
+
+| What the operator sees | Corrective action |
+|---|---|
+| `bundle_file_required`: "A bundle file is required: supply at least one key." | Send at least one key in `s3Keys`. |
+| `bundle_file_not_found` / `claims_file_not_found` / `model_scores_file_not_found` | Copy the supplied file into `BUNDLE_STORAGE_DIR`, use its exact name. |
+| `bundle_not_parseable`, `claims_not_parseable`, `model_scores_not_parseable` | Replace the file with the supplied copy and load again. |
+| A resource listed as skipped with its identifier (for example `obs-hero03-007`) and reason; the rest of the file loads | Replace the file with the supplied copy and load again (reloading replaces, never duplicates). |
+| Claims error "no loaded FHIR Patient matches this patient identifier" for an identifier | Load that patient's bundle first, or correct the identifier, and load the claims again. |
+| Patient listed in `patientsWithoutScore` (for example a non-numeric score) | Replace the score file with the supplied copy and import again. |
+| `condition_pack_invalid` naming a field and line | Fix that line (or use the supplied pack) and reload; the previous pack stays in force. |
+
 ```bash
 cd backend
 pip install -r requirements.txt
