@@ -313,10 +313,8 @@ def spartan(evidence: Evidence, pack: Pack, flags: dict[str, CriterionResult]) -
             reason = source.reason
         else:
             reason = f"Back pain began at age {age}" if age is not None else None
-        evidence_items = source.items if source is not None else []
         links = source.source_links if source is not None else []
         if source is None and status != UNKNOWN:
-            evidence_items = [_signal_item(i) for i in back_items]
             links = _links(back_items)
         items.append(
             SpartanItemPoints(
@@ -327,7 +325,6 @@ def spartan(evidence: Evidence, pack: Pack, flags: dict[str, CriterionResult]) -
                 status=status,
                 reason=reason,
                 resolution=_resolution(key) if status == UNKNOWN else None,
-                items=evidence_items,
                 source_links=links,
             )
         )
