@@ -1071,6 +1071,7 @@ export default function Screen() {
   const [activePack, setActivePack] = React.useState(null);
   const [packError, setPackError] = React.useState("");
   const [packBusy, setPackBusy] = React.useState(false);
+  const [fluencyOn, setFluencyOn] = React.useState(false);
   React.useEffect(() => {
     let live = true;
     api
@@ -1956,6 +1957,23 @@ export default function Screen() {
         </div>
         <button className="dc-btn sec" disabled={packBusy} onClick={reloadActivePack}>
           {packBusy ? "Reloading…" : "Reload condition pack"}
+        </button>
+      </div>
+      <div className="dc-card flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <h3 style={{ fontSize: 15, fontWeight: 600 }}>Narrative fluency pass</h3>
+          <p className="dc-muted" style={{ fontSize: 13 }}>
+            {fluencyOn
+              ? "Fluency pass is on. If the external call fails, the template text is used."
+              : "Fluency pass is off. Template-generated text is used."}
+          </p>
+        </div>
+        <button
+          className="dc-btn sec"
+          aria-pressed={fluencyOn}
+          onClick={() => setFluencyOn((v) => !v)}
+        >
+          {fluencyOn ? "Switch fluency pass off" : "Switch fluency pass on"}
         </button>
       </div>
       {packError ? (

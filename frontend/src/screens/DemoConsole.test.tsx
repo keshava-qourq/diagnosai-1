@@ -49,6 +49,26 @@ describe("DemoConsole link-reached screen", () => {
   });
 });
 
+describe("DemoConsole fluency pass", () => {
+  it("[AC-150] is off by default, shows template text and no error", () => {
+    renderConsole();
+    expect(
+      screen.getByText("Fluency pass is off. Template-generated text is used."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("[AC-151] [AC-152] switches on and states the template fallback", async () => {
+    renderConsole();
+    await userEvent.click(screen.getByRole("button", { name: "Switch fluency pass on" }));
+    expect(
+      screen.getByText(
+        "Fluency pass is on. If the external call fails, the template text is used.",
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("DemoConsole condition pack", () => {
   it("[AC-019] [AC-021] reloads the pack and shows its name and version", async () => {
     get.mockImplementation((path: string) =>
