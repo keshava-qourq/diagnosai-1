@@ -3,14 +3,14 @@
 > Maintained by QuorQ AI SDLC. Text between `sdlc:auto` markers is regenerated; anything outside them is yours and is kept.
 
 <!-- sdlc:auto:start narrative -->
-### DEP-7323fa200664 · approved · source: deployment:7323fa200664
+### DEPLOY-59bdef4afc73 · approved · source: deployment:59bdef4afc73
 
-Version 7323fa200664 of DiagnosAI is live. The frontend is hosted on AWS Amplify and the backend is served via an sslip.io HTTPS endpoint. The deployment input does not state which requirements this release covers.
+Version 59bdef4afc73 of DiagnosAI (Diagnostic Odyssey Copilot, axSpA proof of concept) is live. The frontend and backend are each reachable at the URLs below.
 
 - Status: live
-- Version: 7323fa200664
+- Version: 59bdef4afc73
 - Frontend URL: https://pa1ddfb82df57.d3j61xaup4zgrx.amplifyapp.com
 - Backend URL: https://54-70-20-27.sslip.io/apps/a1ddfb82df57/
-- Not provided in input: deployment date, deploying actor, approvals, environment name, rollback plan, health-check or smoke-test results, and the mapping of this release to specific requirements (US-001 to US-043 are known project keys, but none are tied to this deployment).
-- Note: the 'approved' status reflects that the deployment is live. The input gives no explicit approval record.
+- Not provided in the input: deployment date/time, deploying agent or person, target environment label, build or test gate results, rollback plan, health-check outcomes, and which user stories this release covers.
+- related_ids is left empty because the input does not say which requirements this deployment covers.
 <!-- sdlc:auto:end narrative -->

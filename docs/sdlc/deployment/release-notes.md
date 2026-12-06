@@ -3,6 +3,16 @@
 > Maintained by QuorQ AI SDLC. Text between `sdlc:auto` markers is regenerated; anything outside them is yours and is kept.
 
 <!-- sdlc:auto:start releases -->
+## 59bdef4afc73 — 2026-12-06
+
+**Commit:** `59bdef4`
+
+**Delivered:**
+- US-034: Watch the odyssey replay for a persona
+- US-035: Run the engine across the labelled cohort and see the PRD metrics
+- US-041: Run the demo from a runbook covering the seven journeys
+- US-043: Meet the proof-of-concept scale and responsiveness targets
+
 ## 7323fa200664 — 2026-12-05
 
 **Commit:** `7323fa2`
