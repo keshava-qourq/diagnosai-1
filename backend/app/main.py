@@ -26,6 +26,7 @@ from app.routers import (
     condition_pack,
     decisions,
     demo_open,
+    evaluation,
     ingest,
     links,
     outcomes,
@@ -119,6 +120,7 @@ app.include_router(case_summary.router)
 app.include_router(decisions.router)
 app.include_router(outcomes.router)
 app.include_router(referral_packet.router)
+app.include_router(evaluation.router)
 app.include_router(clinical.router)
 app.include_router(portal.router)
 app.include_router(sources.router)

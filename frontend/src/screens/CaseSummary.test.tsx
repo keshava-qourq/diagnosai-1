@@ -620,6 +620,14 @@ describe("CaseSummary workup from the API", () => {
     expect(names.some((n) => /^(order|prescribe|schedule|bill)/i.test(n.trim()))).toBe(false);
   });
 
+  it("[AC-154] [AC-155] shows synthetic label and the energy-sector assumption flag", async () => {
+    open({ label: "Synthetic data", patient_id: "synth-hero-01" });
+    await screen.findByLabelText("Case");
+    expect(screen.getAllByText(/Synthetic demonstration data/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/No energy-sector rule/)).toBeTruthy();
+    expect(screen.getByText(/awaiting the human to confirm or correct/)).toBeTruthy();
+  });
+
   it("[AC-102] shows the what-we-need list for Insufficient history", async () => {
     open({ label: "Synthetic data", patient_id: "synth-hero-05", what_we_need: ["zzNeed a CRP"] });
     fireEvent.change(await screen.findByLabelText("Case"), { target: { value: "synth-hero-05" } });

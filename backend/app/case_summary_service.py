@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.case_summary_models import (
+    DOMAIN_ASSUMPTION,
     CardEvidenceItem,
     CaseSummaryCard,
     ConfiguredAlternative,
@@ -540,6 +541,7 @@ def assemble(
     statement_against = against_statement(len(items_against))
     return CaseSummaryCard(
         label=SYNTHETIC_LABEL,
+        domain_assumption=DOMAIN_ASSUMPTION,
         patient_id=patient.dataset_patient_id,
         patient_name=patient.display_name,
         tier=tier_label(tier),

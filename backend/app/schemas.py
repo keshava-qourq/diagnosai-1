@@ -770,12 +770,15 @@ class ReplayResponse(ApiModel):
     """
 
     label: str
+    domain_assumption: str | None = None
     patient_id: str
     steps: list[dict[str, object]]
     earliest_tiers: list[ReplayTier]
     earliest_qualifying_date: str | None = None
     simulated_diagnosis_date: str | None = None
     lead_time_days: int | None = None
+    lead_time_years: int | None = None
+    lead_time_months: int | None = None
     lead_time_statement: str
     unconnected_facts: list[UnconnectedFact] = []
 
@@ -890,6 +893,7 @@ class CaseSummaryPageResponse(ApiModel):
     """
 
     label: str
+    domain_assumption: str | None = None
     patient_id: str
     patient_name: str | None = None
     tier: str
@@ -942,6 +946,7 @@ class WorklistResponse(ApiModel):
     """
 
     label: str
+    domain_assumption: str | None = None
     ordering_rule: str
     items: list[WorklistRow]
     matching_count: int
@@ -1055,3 +1060,120 @@ class ReferralPacketResponse(ApiModel):
     pack_version: str
     generated_at: str
     label: str
+
+
+class EvaluationRunRequest(ApiModel):
+    """Start a full-cohort evaluation at the chosen operating threshold (0 to 1)."""
+
+    threshold: float
+
+
+class EvaluationRunAccepted(ApiModel):
+    """The run is accepted; its figures are read by polling with `run_id`."""
+
+    run_id: str
+    threshold: float
+    status: str
+
+
+class ConfusionCell(ApiModel):
+    """One cell of the confusion matrix: its patient count and the patients behind it."""
+
+    count: int
+    patient_ids: list[str] = []
+
+
+class ConfusionMatrix(ApiModel):
+    """Flagged and not flagged against labelled positive and labelled negative, at `threshold`."""
+
+    threshold: float
+    true_positive: ConfusionCell
+    false_positive: ConfusionCell
+    false_negative: ConfusionCell
+    true_negative: ConfusionCell
+    total_scored: int
+
+
+class MedianLeadTime(ApiModel):
+    """Median lead time in days between the first flag and the simulated diagnosis date."""
+
+    threshold: float
+    median_days: float | None = None
+    patients_counted: int = 0
+
+
+class JourneySensitivity(ApiModel):
+    """Sensitivity for one journey type: "strong", "weak" or "side_door"."""
+
+    journey: str
+    threshold: float
+    sensitivity: float | None = None
+    positives: int
+    detected: int
+
+
+class LookAlikeFalseHighRate(ApiModel):
+    """The share of one look-alike type (for example fibromyalgia) that scored High."""
+
+    look_alike_type: str
+    threshold: float
+    rate: float | None = None
+    patients: int
+    false_high: int
+
+
+class ReweightedPpv(ApiModel):
+    """Positive predictive value re-weighted to the stated prevalence (5%)."""
+
+    threshold: float
+    prevalence: float = 0.05
+    ppv: float | None = None
+
+
+class InsufficientHistoryCoverage(ApiModel):
+    """How many patients with too little history were given 'Insufficient history'."""
+
+    threshold: float
+    coverage: float | None = None
+    thin_patients: int
+    labelled_insufficient: int
+
+
+class EvidenceLinkCompletenessMetric(ApiModel):
+    """The share of evidence items with a resolvable source link."""
+
+    total: int
+    resolvable: int
+    percentage: float | None = None
+
+
+class EvaluationMetrics(ApiModel):
+    """Every PRD metric, each computed at the threshold in force."""
+
+    median_lead_time: MedianLeadTime
+    journey_sensitivity: list[JourneySensitivity]
+    false_high_rates: list[LookAlikeFalseHighRate]
+    ppv_at_prevalence: ReweightedPpv
+    insufficient_history: InsufficientHistoryCoverage
+    evidence_link_completeness: EvidenceLinkCompletenessMetric
+
+
+class EvaluationRunRead(ApiModel):
+    """A polled evaluation run.
+
+    `status` is "queued", "running", "complete" or "failed". `metrics` and
+    `confusion_matrix` are None until the run is complete. `synthetic_label` and
+    `clinical_note` label every result (synthetic data; mechanical behaviour, not
+    clinical accuracy); `dataset_version` and `pack_version` trace it.
+    """
+
+    run_id: str
+    status: str
+    threshold: float
+    synthetic_label: str
+    clinical_note: str
+    dataset_version: str
+    pack_version: str
+    created_at: str
+    metrics: EvaluationMetrics | None = None
+    confusion_matrix: ConfusionMatrix | None = None

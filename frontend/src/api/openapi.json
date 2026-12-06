@@ -887,6 +887,102 @@
         }
       }
     },
+    "/api/evaluation/runs": {
+      "post": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Start Evaluation",
+        "description": "Accept an evaluation run and return its identifier; its result is read from the run.",
+        "operationId": "start_evaluation_api_evaluation_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluationStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Start Evaluation Api Evaluation Runs Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/evaluation/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "Clinical"
+        ],
+        "summary": "Read Evaluation",
+        "operationId": "read_evaluation_api_evaluation_runs__run_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Read Evaluation Api Evaluation Runs  Run Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patient_id}/score": {
       "post": {
         "tags": [
@@ -1037,102 +1133,6 @@
                 "schema": {
                   "type": "object",
                   "title": "Response Open Referral Packet Api Referral Packets  Token  Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/evaluation/runs": {
-      "post": {
-        "tags": [
-          "Clinical"
-        ],
-        "summary": "Start Evaluation",
-        "description": "Accept an evaluation run and return its identifier; its result is read from the run.",
-        "operationId": "start_evaluation_api_evaluation_runs_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EvaluationStartRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "title": "Response Start Evaluation Api Evaluation Runs Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/evaluation/runs/{run_id}": {
-      "get": {
-        "tags": [
-          "Clinical"
-        ],
-        "summary": "Read Evaluation",
-        "operationId": "read_evaluation_api_evaluation_runs__run_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "run_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Run Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "title": "Response Read Evaluation Api Evaluation Runs  Run Id  Get"
                 }
               }
             }
@@ -1562,9 +1562,6 @@
               }
             }
           },
-          "401": {
-            "description": "Sign in first."
-          },
           "422": {
             "description": "The persona must be one of synth-hero-01 to synth-hero-06."
           }
@@ -1799,6 +1796,17 @@
           "label": {
             "type": "string",
             "title": "Label"
+          },
+          "domainAssumption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domainassumption"
           },
           "patientId": {
             "type": "string",
@@ -2165,6 +2173,17 @@
           "label": {
             "type": "string",
             "title": "Label"
+          },
+          "domainAssumption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domainassumption"
           },
           "patientId": {
             "type": "string",
@@ -2687,6 +2706,63 @@
         ],
         "title": "ConflictingLabelItem",
         "description": "An existing label in the record that conflicts with the flag, with its date and source (AC-090)."
+      },
+      "ConfusionCell": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "patientIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Patientids",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "title": "ConfusionCell",
+        "description": "One cell of the confusion matrix: its patient count and the patients behind it."
+      },
+      "ConfusionMatrix": {
+        "properties": {
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "truePositive": {
+            "$ref": "#/components/schemas/ConfusionCell"
+          },
+          "falsePositive": {
+            "$ref": "#/components/schemas/ConfusionCell"
+          },
+          "falseNegative": {
+            "$ref": "#/components/schemas/ConfusionCell"
+          },
+          "trueNegative": {
+            "$ref": "#/components/schemas/ConfusionCell"
+          },
+          "totalScored": {
+            "type": "integer",
+            "title": "Totalscored"
+          }
+        },
+        "type": "object",
+        "required": [
+          "threshold",
+          "truePositive",
+          "falsePositive",
+          "falseNegative",
+          "trueNegative",
+          "totalScored"
+        ],
+        "title": "ConfusionMatrix",
+        "description": "Flagged and not flagged against labelled positive and labelled negative, at `threshold`."
       },
       "CounterEvidenceRule": {
         "properties": {
@@ -3318,6 +3394,154 @@
         "title": "DetectedSignal",
         "description": "A signal-map signal found across records, claims and intake answers, counted once.\n\n`tag` is \"Record\", \"Insurance claim\" or \"You told us\". `date` is the earliest\nqualifying date. `items` lists the contributing items and `source_links` links each\none to its source. The optional fields are set by the signals that carry them:\nlaboratory (`value`, `units`, `reference_range`, `result_date`), care-seeking\n(`visit_count`, `provider_type_count`, `period_start`, `period_end`) and\npatient-reported (`question`, `answer`) (AC-023 to AC-028)."
       },
+      "EvaluationMetrics": {
+        "properties": {
+          "medianLeadTime": {
+            "$ref": "#/components/schemas/MedianLeadTime"
+          },
+          "journeySensitivity": {
+            "items": {
+              "$ref": "#/components/schemas/JourneySensitivity"
+            },
+            "type": "array",
+            "title": "Journeysensitivity"
+          },
+          "falseHighRates": {
+            "items": {
+              "$ref": "#/components/schemas/LookAlikeFalseHighRate"
+            },
+            "type": "array",
+            "title": "Falsehighrates"
+          },
+          "ppvAtPrevalence": {
+            "$ref": "#/components/schemas/ReweightedPpv"
+          },
+          "insufficientHistory": {
+            "$ref": "#/components/schemas/InsufficientHistoryCoverage"
+          },
+          "evidenceLinkCompleteness": {
+            "$ref": "#/components/schemas/EvidenceLinkCompletenessMetric"
+          }
+        },
+        "type": "object",
+        "required": [
+          "medianLeadTime",
+          "journeySensitivity",
+          "falseHighRates",
+          "ppvAtPrevalence",
+          "insufficientHistory",
+          "evidenceLinkCompleteness"
+        ],
+        "title": "EvaluationMetrics",
+        "description": "Every PRD metric, each computed at the threshold in force."
+      },
+      "EvaluationRunAccepted": {
+        "properties": {
+          "runId": {
+            "type": "string",
+            "title": "Runid"
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runId",
+          "threshold",
+          "status"
+        ],
+        "title": "EvaluationRunAccepted",
+        "description": "The run is accepted; its figures are read by polling with `run_id`."
+      },
+      "EvaluationRunRead": {
+        "properties": {
+          "runId": {
+            "type": "string",
+            "title": "Runid"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "syntheticLabel": {
+            "type": "string",
+            "title": "Syntheticlabel"
+          },
+          "clinicalNote": {
+            "type": "string",
+            "title": "Clinicalnote"
+          },
+          "datasetVersion": {
+            "type": "string",
+            "title": "Datasetversion"
+          },
+          "packVersion": {
+            "type": "string",
+            "title": "Packversion"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluationMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confusionMatrix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfusionMatrix"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "runId",
+          "status",
+          "threshold",
+          "syntheticLabel",
+          "clinicalNote",
+          "datasetVersion",
+          "packVersion",
+          "createdAt"
+        ],
+        "title": "EvaluationRunRead",
+        "description": "A polled evaluation run.\n\n`status` is \"queued\", \"running\", \"complete\" or \"failed\". `metrics` and\n`confusion_matrix` are None until the run is complete. `synthetic_label` and\n`clinical_note` label every result (synthetic data; mechanical behaviour, not\nclinical accuracy); `dataset_version` and `pack_version` trace it."
+      },
+      "EvaluationRunRequest": {
+        "properties": {
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          }
+        },
+        "type": "object",
+        "required": [
+          "threshold"
+        ],
+        "title": "EvaluationRunRequest",
+        "description": "Start a full-cohort evaluation at the chosen operating threshold (0 to 1)."
+      },
       "EvaluationStartRequest": {
         "properties": {
           "threshold": {
@@ -3442,6 +3666,36 @@
         ],
         "title": "EvidenceAgainstSection",
         "description": "The evidence against section: what weighs against the consideration, never hidden.\n\n`statement` says how many items weigh against it or, when the engine found none, states\nexplicitly that no counter-evidence was found. `items` are the dated, sourced items and\n`counter_evidence` the pack rules that fired, each with its adjustment."
+      },
+      "EvidenceLinkCompletenessMetric": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "resolvable": {
+            "type": "integer",
+            "title": "Resolvable"
+          },
+          "percentage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "resolvable"
+        ],
+        "title": "EvidenceLinkCompletenessMetric",
+        "description": "The share of evidence items with a resolvable source link."
       },
       "EvidenceMatch": {
         "properties": {
@@ -3688,6 +3942,41 @@
         "title": "IngestRunRead",
         "description": "One entry of the ingest run log."
       },
+      "InsufficientHistoryCoverage": {
+        "properties": {
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage"
+          },
+          "thinPatients": {
+            "type": "integer",
+            "title": "Thinpatients"
+          },
+          "labelledInsufficient": {
+            "type": "integer",
+            "title": "Labelledinsufficient"
+          }
+        },
+        "type": "object",
+        "required": [
+          "threshold",
+          "thinPatients",
+          "labelledInsufficient"
+        ],
+        "title": "InsufficientHistoryCoverage",
+        "description": "How many patients with too little history were given 'Insufficient history'."
+      },
       "IntakeAnswerRequest": {
         "properties": {
           "questionId": {
@@ -3857,6 +4146,46 @@
         ],
         "title": "IntakeQuestion",
         "description": "One intake question with its 'why we ask' note.\n\n`answer_type` is \"duration\", \"yes_no\", \"choice\", \"text\" or \"body_map\"; `options` lists the\nchoices when there are any. Every question can be answered \"I'm not sure\"."
+      },
+      "JourneySensitivity": {
+        "properties": {
+          "journey": {
+            "type": "string",
+            "title": "Journey"
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "sensitivity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sensitivity"
+          },
+          "positives": {
+            "type": "integer",
+            "title": "Positives"
+          },
+          "detected": {
+            "type": "integer",
+            "title": "Detected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "journey",
+          "threshold",
+          "positives",
+          "detected"
+        ],
+        "title": "JourneySensitivity",
+        "description": "Sensitivity for one journey type: \"strong\", \"weak\" or \"side_door\"."
       },
       "LinkIssueRequest": {
         "properties": {
@@ -4039,6 +4368,76 @@
         "title": "LookAlike",
         "description": "A look-alike pattern the patient's data fits, naming the alternative (AC-050).\n\n`alternative` is the named alternative, for example \"pattern consistent with osteitis\ncondensans ilii\". `statement` words it as a consideration, not a diagnosis.\n`tier_cap` is the highest tier the pattern still allows, when it caps one."
       },
+      "LookAlikeFalseHighRate": {
+        "properties": {
+          "lookAlikeType": {
+            "type": "string",
+            "title": "Lookaliketype"
+          },
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "patients": {
+            "type": "integer",
+            "title": "Patients"
+          },
+          "falseHigh": {
+            "type": "integer",
+            "title": "Falsehigh"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lookAlikeType",
+          "threshold",
+          "patients",
+          "falseHigh"
+        ],
+        "title": "LookAlikeFalseHighRate",
+        "description": "The share of one look-alike type (for example fibromyalgia) that scored High."
+      },
+      "MedianLeadTime": {
+        "properties": {
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "medianDays": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mediandays"
+          },
+          "patientsCounted": {
+            "type": "integer",
+            "title": "Patientscounted",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "threshold"
+        ],
+        "title": "MedianLeadTime",
+        "description": "Median lead time in days between the first flag and the simulated diagnosis date."
+      },
       "ModelScoresLoadReport": {
         "properties": {
           "ingestRunId": {
@@ -4144,7 +4543,7 @@
         "title": "ModelScoresLoadRequest",
         "description": "Which supplied file of pre-computed boosted-tree scores to import, read by its key.\n\nThe file holds one score per patient identifier. `model_name` and `model_version` are\nrecorded against every score; when omitted they are read from the file. Import only:\nnothing is trained (AC-036, AC-039)."
       },
-      "OutcomeCreateRequest": {
+      "OutcomeCreate": {
         "properties": {
           "hlaB27Result": {
             "anyOf": [
@@ -4218,11 +4617,39 @@
               }
             ],
             "title": "Workupdate"
+          },
+          "esrResult": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative",
+                  "equivocal",
+                  "borderline"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esrresult"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
           }
         },
         "type": "object",
-        "title": "OutcomeCreateRequest",
-        "description": "The results of a workup done outside the tool (AC-111, AC-113).\n\n`hla_b27_result`, `crp_result` and `si_joint_mri_result` are each required; a missing one\nis refused with the result named. `crp_value_mg_l` is the CRP value and `workup_date` the\nISO date the workup was done."
+        "title": "OutcomeCreate",
+        "description": "The workup results; `esr_result` is optional and, when given, is named in the update.\n\nA clinician may also state the overall outcome in words (`outcome`, for example 'negative\nworkup result'). That applies to all three results only when none of them is given; a\nrequest that gives some results but not all is still refused with the missing one named."
       },
       "OutcomeRead": {
         "properties": {
@@ -4695,6 +5122,17 @@
             "type": "string",
             "title": "Label"
           },
+          "domainAssumption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domainassumption"
+          },
           "patientId": {
             "type": "string",
             "title": "Patientid"
@@ -4745,6 +5183,28 @@
               }
             ],
             "title": "Leadtimedays"
+          },
+          "leadTimeYears": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leadtimeyears"
+          },
+          "leadTimeMonths": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leadtimemonths"
           },
           "leadTimeStatement": {
             "type": "string",
@@ -4812,6 +5272,36 @@
         ],
         "title": "ReplayTier",
         "description": "The earliest date one tier (\"Moderate\" or \"High\") would first have been reached.\n\n`reached` is false when the history never reaches the tier; `date` is then None and no\ndate is invented. `evidence` is what was present on `date` and nothing dated later."
+      },
+      "ReweightedPpv": {
+        "properties": {
+          "threshold": {
+            "type": "number",
+            "title": "Threshold"
+          },
+          "prevalence": {
+            "type": "number",
+            "title": "Prevalence",
+            "default": 0.05
+          },
+          "ppv": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ppv"
+          }
+        },
+        "type": "object",
+        "required": [
+          "threshold"
+        ],
+        "title": "ReweightedPpv",
+        "description": "Positive predictive value re-weighted to the stated prevalence (5%)."
       },
       "ScoreRequest": {
         "properties": {
@@ -5612,6 +6102,17 @@
           "label": {
             "type": "string",
             "title": "Label"
+          },
+          "domainAssumption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domainassumption"
           },
           "orderingRule": {
             "type": "string",

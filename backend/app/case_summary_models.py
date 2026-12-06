@@ -21,6 +21,12 @@ from app.schemas import (
     WorkupItem,
 )
 
+DOMAIN_ASSUMPTION = (
+    "Assumption to confirm: the discovery intake tagged this project 'Energy & Utilities', but "
+    "the product is digital health. No energy-sector rule (NERC CIP, IEC 62443, meter data "
+    "handling) has been applied. Please confirm or correct."
+)
+
 
 class CardEvidenceItem(TopEvidenceItem):
     """A top evidence item with the code(s) of the pack code set it matched, when it has any."""

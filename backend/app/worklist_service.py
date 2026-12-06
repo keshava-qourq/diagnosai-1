@@ -2,12 +2,21 @@
 
 from datetime import date
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.case_summary_models import DOMAIN_ASSUMPTION
 from app.condition_pack.schema import Pack
 from app.criteria_service import stored_scoring
-from app.models import CriteriaResultRow, IntakeAnswer, Patient
+from app.models import (
+    ClaimLine,
+    CriteriaResultRow,
+    FhirResource,
+    IntakeAnswer,
+    ModelScore,
+    Patient,
+    WorkupOutcome,
+)
 from app.outcome_service import latest_outcome, outcome_reason
 from app.schemas import WorklistResponse, WorklistRow
 from app.services import SYNTHETIC_LABEL, pending_questions, score_patient
@@ -135,6 +144,47 @@ def build_row(session: Session, patient: Patient, pack: Pack) -> WorklistRow:
     )
 
 
+_ROW_CACHE: dict[str, tuple[tuple[object, ...], WorklistRow]] = {}
+
+
+def _fingerprints(session: Session, pack: Pack) -> dict[str, tuple[object, ...]]:
+    """For each patient, a summary of everything its worklist row is built from.
+
+    Six grouped queries cover the whole cohort, so an unchanged patient's row is reused.
+    """
+    prints: dict[str, list[object]] = {}
+    for table, stamp in (
+        (FhirResource, FhirResource.loaded_at),
+        (ClaimLine, ClaimLine.loaded_at),
+        (IntakeAnswer, IntakeAnswer.answered_at),
+        (ModelScore, ModelScore.loaded_at),
+        (WorkupOutcome, WorkupOutcome.recorded_at),
+        (CriteriaResultRow, CriteriaResultRow.scored_at),
+    ):
+        column = table.patient_id
+        for pid, count, latest in session.execute(
+            select(column, func.count(), func.max(stamp)).group_by(column)
+        ):
+            prints.setdefault(pid, []).extend((table.__name__, count, latest))
+    return {k: (pack.checksum, *v) for k, v in prints.items()}
+
+
+def _cached_row(
+    session: Session, patient: Patient, pack: Pack, prints: dict[str, tuple[object, ...]]
+) -> WorklistRow:
+    key = (
+        *prints.get(patient.id, (pack.checksum,)),
+        patient.display_name,
+        patient.birth_date,
+    )
+    hit = _ROW_CACHE.get(patient.id)
+    if hit is not None and hit[0] == key:
+        return hit[1]
+    row = build_row(session, patient, pack)
+    _ROW_CACHE[patient.id] = (key, row)
+    return row
+
+
 def build_worklist(
     session: Session, pack: Pack | None, status: str | None = None, search: str | None = None
 ) -> WorklistResponse:
@@ -152,14 +202,16 @@ def build_worklist(
         )
     rows: list[WorklistRow] = []
     if pack is not None:
+        prints = _fingerprints(session, pack)
         for patient in session.scalars(query):
-            row = build_row(session, patient, pack)
+            row = _cached_row(session, patient, pack, prints)
             if wanted is None or row.tier == wanted:
                 rows.append(row)
     rank = {s: i for i, s in enumerate(STATUS_ORDER)}
     rows.sort(key=lambda r: rank.get(r.tier, len(rank)))
     return WorklistResponse(
         label=SYNTHETIC_LABEL,
+        domain_assumption=DOMAIN_ASSUMPTION,
         ordering_rule=ORDERING_RULE,
         items=rows,
         matching_count=len(rows),

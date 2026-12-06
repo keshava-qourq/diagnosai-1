@@ -8,6 +8,7 @@ import { brand } from "@/lib/brand";
 import { useNavigate as useRouterNavigate } from "react-router-dom";
 import { useNavigate } from "@/lib/navigate";
 import { api } from "@/api/client";
+import EvaluationPanel from "./EvaluationPanel";
 
 const { Select } = UI;
 
@@ -1946,6 +1947,7 @@ export default function Screen() {
         </button>
       </div>
 
+      <EvaluationPanel />
       <div className="dc-card flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="flex flex-col gap-2">
           <h3 style={{ fontSize: 15, fontWeight: 600 }}>Condition pack</h3>

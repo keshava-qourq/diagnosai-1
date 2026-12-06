@@ -10,6 +10,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.case_summary_models import DOMAIN_ASSUMPTION
 from app.condition_pack.schema import Pack
 from app.models import FhirResource, Patient
 from app.schemas import DetectedSignal, ReplayResponse, ReplayTier, UnconnectedFact
@@ -107,6 +108,7 @@ def replay_patient(session: Session, patient: Patient, pack: Pack | None) -> Rep
             )
     return ReplayResponse(
         label=SYNTHETIC_LABEL,
+        domain_assumption=DOMAIN_ASSUMPTION,
         patient_id=patient.dataset_patient_id,
         steps=[dict(i) for i in patient_items(session, patient)],
         earliest_tiers=tiers,

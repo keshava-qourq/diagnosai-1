@@ -362,6 +362,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/evaluation/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Evaluation
+         * @description Accept an evaluation run and return its identifier; its result is read from the run.
+         */
+        post: operations["start_evaluation_api_evaluation_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/evaluation/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Evaluation */
+        get: operations["read_evaluation_api_evaluation_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patient_id}/score": {
         parameters: {
             query?: never;
@@ -411,43 +448,6 @@ export interface paths {
          * @description The packet behind a time-limited link; an unknown or expired token reveals nothing.
          */
         get: operations["open_referral_packet_api_referral_packets__token__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/evaluation/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Start Evaluation
-         * @description Accept an evaluation run and return its identifier; its result is read from the run.
-         */
-        post: operations["start_evaluation_api_evaluation_runs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/evaluation/runs/{run_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Evaluation */
-        get: operations["read_evaluation_api_evaluation_runs__run_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -762,6 +762,8 @@ export interface components {
         CaseSummaryCard: {
             /** Label */
             label: string;
+            /** Domainassumption */
+            domainAssumption?: string | null;
             /** Patientid */
             patientId: string;
             /** Patientname */
@@ -920,6 +922,8 @@ export interface components {
         CaseSummaryWithResult: {
             /** Label */
             label: string;
+            /** Domainassumption */
+            domainAssumption?: string | null;
             /** Patientid */
             patientId: string;
             /** Patientname */
@@ -1132,6 +1136,33 @@ export interface components {
              * @default []
              */
             sourceLinks: components["schemas"]["SourceLink"][];
+        };
+        /**
+         * ConfusionCell
+         * @description One cell of the confusion matrix: its patient count and the patients behind it.
+         */
+        ConfusionCell: {
+            /** Count */
+            count: number;
+            /**
+             * Patientids
+             * @default []
+             */
+            patientIds: string[];
+        };
+        /**
+         * ConfusionMatrix
+         * @description Flagged and not flagged against labelled positive and labelled negative, at `threshold`.
+         */
+        ConfusionMatrix: {
+            /** Threshold */
+            threshold: number;
+            truePositive: components["schemas"]["ConfusionCell"];
+            falsePositive: components["schemas"]["ConfusionCell"];
+            falseNegative: components["schemas"]["ConfusionCell"];
+            trueNegative: components["schemas"]["ConfusionCell"];
+            /** Totalscored */
+            totalScored: number;
         };
         /**
          * CounterEvidenceRule
@@ -1385,6 +1416,69 @@ export interface components {
             /** Answer */
             answer?: string | null;
         };
+        /**
+         * EvaluationMetrics
+         * @description Every PRD metric, each computed at the threshold in force.
+         */
+        EvaluationMetrics: {
+            medianLeadTime: components["schemas"]["MedianLeadTime"];
+            /** Journeysensitivity */
+            journeySensitivity: components["schemas"]["JourneySensitivity"][];
+            /** Falsehighrates */
+            falseHighRates: components["schemas"]["LookAlikeFalseHighRate"][];
+            ppvAtPrevalence: components["schemas"]["ReweightedPpv"];
+            insufficientHistory: components["schemas"]["InsufficientHistoryCoverage"];
+            evidenceLinkCompleteness: components["schemas"]["EvidenceLinkCompletenessMetric"];
+        };
+        /**
+         * EvaluationRunAccepted
+         * @description The run is accepted; its figures are read by polling with `run_id`.
+         */
+        EvaluationRunAccepted: {
+            /** Runid */
+            runId: string;
+            /** Threshold */
+            threshold: number;
+            /** Status */
+            status: string;
+        };
+        /**
+         * EvaluationRunRead
+         * @description A polled evaluation run.
+         *
+         *     `status` is "queued", "running", "complete" or "failed". `metrics` and
+         *     `confusion_matrix` are None until the run is complete. `synthetic_label` and
+         *     `clinical_note` label every result (synthetic data; mechanical behaviour, not
+         *     clinical accuracy); `dataset_version` and `pack_version` trace it.
+         */
+        EvaluationRunRead: {
+            /** Runid */
+            runId: string;
+            /** Status */
+            status: string;
+            /** Threshold */
+            threshold: number;
+            /** Syntheticlabel */
+            syntheticLabel: string;
+            /** Clinicalnote */
+            clinicalNote: string;
+            /** Datasetversion */
+            datasetVersion: string;
+            /** Packversion */
+            packVersion: string;
+            /** Createdat */
+            createdAt: string;
+            metrics?: components["schemas"]["EvaluationMetrics"] | null;
+            confusionMatrix?: components["schemas"]["ConfusionMatrix"] | null;
+        };
+        /**
+         * EvaluationRunRequest
+         * @description Start a full-cohort evaluation at the chosen operating threshold (0 to 1).
+         */
+        EvaluationRunRequest: {
+            /** Threshold */
+            threshold: number;
+        };
         /** EvaluationStartRequest */
         EvaluationStartRequest: {
             /** Threshold */
@@ -1439,6 +1533,18 @@ export interface components {
              * @default []
              */
             counterEvidence: components["schemas"]["CounterEvidenceRule"][];
+        };
+        /**
+         * EvidenceLinkCompletenessMetric
+         * @description The share of evidence items with a resolvable source link.
+         */
+        EvidenceLinkCompletenessMetric: {
+            /** Total */
+            total: number;
+            /** Resolvable */
+            resolvable: number;
+            /** Percentage */
+            percentage?: number | null;
         };
         /**
          * EvidenceMatch
@@ -1538,6 +1644,20 @@ export interface components {
             startedAt: string;
         };
         /**
+         * InsufficientHistoryCoverage
+         * @description How many patients with too little history were given 'Insufficient history'.
+         */
+        InsufficientHistoryCoverage: {
+            /** Threshold */
+            threshold: number;
+            /** Coverage */
+            coverage?: number | null;
+            /** Thinpatients */
+            thinPatients: number;
+            /** Labelledinsufficient */
+            labelledInsufficient: number;
+        };
+        /**
          * IntakeAnswerRequest
          * @description One answer. Send `unknown` true for "I'm not sure" (stored as unknown, not as a No).
          *
@@ -1625,6 +1745,22 @@ export interface components {
             options: string[];
         };
         /**
+         * JourneySensitivity
+         * @description Sensitivity for one journey type: "strong", "weak" or "side_door".
+         */
+        JourneySensitivity: {
+            /** Journey */
+            journey: string;
+            /** Threshold */
+            threshold: number;
+            /** Sensitivity */
+            sensitivity?: number | null;
+            /** Positives */
+            positives: number;
+            /** Detected */
+            detected: number;
+        };
+        /**
          * LinkIssueRequest
          * @description Which kind of link to issue ("invite" or "share") and how long it stays valid.
          */
@@ -1710,6 +1846,37 @@ export interface components {
             sourceLinks: components["schemas"]["SourceLink"][];
         };
         /**
+         * LookAlikeFalseHighRate
+         * @description The share of one look-alike type (for example fibromyalgia) that scored High.
+         */
+        LookAlikeFalseHighRate: {
+            /** Lookaliketype */
+            lookAlikeType: string;
+            /** Threshold */
+            threshold: number;
+            /** Rate */
+            rate?: number | null;
+            /** Patients */
+            patients: number;
+            /** Falsehigh */
+            falseHigh: number;
+        };
+        /**
+         * MedianLeadTime
+         * @description Median lead time in days between the first flag and the simulated diagnosis date.
+         */
+        MedianLeadTime: {
+            /** Threshold */
+            threshold: number;
+            /** Mediandays */
+            medianDays?: number | null;
+            /**
+             * Patientscounted
+             * @default 0
+             */
+            patientsCounted: number;
+        };
+        /**
          * ModelScoresLoadReport
          * @description The outcome of a model score import.
          *
@@ -1754,14 +1921,14 @@ export interface components {
             datasetVersion?: string | null;
         };
         /**
-         * OutcomeCreateRequest
-         * @description The results of a workup done outside the tool (AC-111, AC-113).
+         * OutcomeCreate
+         * @description The workup results; `esr_result` is optional and, when given, is named in the update.
          *
-         *     `hla_b27_result`, `crp_result` and `si_joint_mri_result` are each required; a missing one
-         *     is refused with the result named. `crp_value_mg_l` is the CRP value and `workup_date` the
-         *     ISO date the workup was done.
+         *     A clinician may also state the overall outcome in words (`outcome`, for example 'negative
+         *     workup result'). That applies to all three results only when none of them is given; a
+         *     request that gives some results but not all is still refused with the missing one named.
          */
-        OutcomeCreateRequest: {
+        OutcomeCreate: {
             /** Hlab27Result */
             hlaB27Result?: ("positive" | "negative" | "equivocal" | "borderline") | null;
             /** Crpresult */
@@ -1772,6 +1939,10 @@ export interface components {
             siJointMriResult?: ("positive" | "negative" | "equivocal" | "borderline") | null;
             /** Workupdate */
             workupDate?: string | null;
+            /** Esrresult */
+            esrResult?: ("positive" | "negative" | "equivocal" | "borderline") | null;
+            /** Outcome */
+            outcome?: string | null;
         };
         /**
          * OutcomeRead
@@ -1983,6 +2154,8 @@ export interface components {
         ReplayResponse: {
             /** Label */
             label: string;
+            /** Domainassumption */
+            domainAssumption?: string | null;
             /** Patientid */
             patientId: string;
             /** Steps */
@@ -1995,6 +2168,10 @@ export interface components {
             simulatedDiagnosisDate?: string | null;
             /** Leadtimedays */
             leadTimeDays?: number | null;
+            /** Leadtimeyears */
+            leadTimeYears?: number | null;
+            /** Leadtimemonths */
+            leadTimeMonths?: number | null;
             /** Leadtimestatement */
             leadTimeStatement: string;
             /**
@@ -2024,6 +2201,21 @@ export interface components {
             evidence: components["schemas"]["DetectedSignal"][];
             /** Statement */
             statement: string;
+        };
+        /**
+         * ReweightedPpv
+         * @description Positive predictive value re-weighted to the stated prevalence (5%).
+         */
+        ReweightedPpv: {
+            /** Threshold */
+            threshold: number;
+            /**
+             * Prevalence
+             * @default 0.05
+             */
+            prevalence: number;
+            /** Ppv */
+            ppv?: number | null;
         };
         /** ScoreRequest */
         ScoreRequest: {
@@ -2404,6 +2596,8 @@ export interface components {
         WorklistResponse: {
             /** Label */
             label: string;
+            /** Domainassumption */
+            domainAssumption?: string | null;
             /** Orderingrule */
             orderingRule: string;
             /** Items */
@@ -3109,6 +3303,70 @@ export interface operations {
             };
         };
     };
+    start_evaluation_api_evaluation_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluationStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_evaluation_api_evaluation_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     score_api_patients__patient_id__score_post: {
         parameters: {
             query?: never;
@@ -3221,70 +3479,6 @@ export interface operations {
             header?: never;
             path: {
                 token: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    start_evaluation_api_evaluation_runs_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EvaluationStartRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": Record<string, never>;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_evaluation_api_evaluation_runs__run_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                run_id: string;
             };
             cookie?: never;
         };
@@ -3637,13 +3831,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DemoPersonasResponse"];
                 };
-            };
-            /** @description Sign in first. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description The persona must be one of synth-hero-01 to synth-hero-06. */
             422: {
