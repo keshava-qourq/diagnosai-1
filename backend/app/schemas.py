@@ -776,6 +776,8 @@ class ReplayResponse(ApiModel):
     earliest_qualifying_date: str | None = None
     simulated_diagnosis_date: str | None = None
     lead_time_days: int | None = None
+    lead_time_years: int | None = None
+    lead_time_months: int | None = None
     lead_time_statement: str
     unconnected_facts: list[UnconnectedFact] = []
 

@@ -1754,14 +1754,14 @@ export interface components {
             datasetVersion?: string | null;
         };
         /**
-         * OutcomeCreateRequest
-         * @description The results of a workup done outside the tool (AC-111, AC-113).
+         * OutcomeCreate
+         * @description The workup results; `esr_result` is optional and, when given, is named in the update.
          *
-         *     `hla_b27_result`, `crp_result` and `si_joint_mri_result` are each required; a missing one
-         *     is refused with the result named. `crp_value_mg_l` is the CRP value and `workup_date` the
-         *     ISO date the workup was done.
+         *     A clinician may also state the overall outcome in words (`outcome`, for example 'negative
+         *     workup result'). That applies to all three results only when none of them is given; a
+         *     request that gives some results but not all is still refused with the missing one named.
          */
-        OutcomeCreateRequest: {
+        OutcomeCreate: {
             /** Hlab27Result */
             hlaB27Result?: ("positive" | "negative" | "equivocal" | "borderline") | null;
             /** Crpresult */
@@ -1772,6 +1772,10 @@ export interface components {
             siJointMriResult?: ("positive" | "negative" | "equivocal" | "borderline") | null;
             /** Workupdate */
             workupDate?: string | null;
+            /** Esrresult */
+            esrResult?: ("positive" | "negative" | "equivocal" | "borderline") | null;
+            /** Outcome */
+            outcome?: string | null;
         };
         /**
          * OutcomeRead
@@ -1995,6 +1999,10 @@ export interface components {
             simulatedDiagnosisDate?: string | null;
             /** Leadtimedays */
             leadTimeDays?: number | null;
+            /** Leadtimeyears */
+            leadTimeYears?: number | null;
+            /** Leadtimemonths */
+            leadTimeMonths?: number | null;
             /** Leadtimestatement */
             leadTimeStatement: string;
             /**
@@ -3637,13 +3645,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DemoPersonasResponse"];
                 };
-            };
-            /** @description Sign in first. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description The persona must be one of synth-hero-01 to synth-hero-06. */
             422: {

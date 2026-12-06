@@ -1430,6 +1430,32 @@ export default function Screen() {
               </div>
             ))}
             <p data-lead-time>{live.leadTimeStatement}</p>
+            {live.leadTimeYears != null && live.leadTimeMonths != null && (
+              <p>
+                Lead time: {live.leadTimeYears} years {live.leadTimeMonths} months
+              </p>
+            )}
+            {(live.unconnectedFacts || []).length > 0 && (
+              <div>
+                <p>Facts nobody connected</p>
+                <ul>
+                  {live.unconnectedFacts.map((f, i) => (
+                    <li key={i}>
+                      {f.description}
+                      {(f.sourceLinks || []).map((s) => (
+                        <a
+                          key={s.sourceType + s.sourceRefId}
+                          href={`/api/sources/${s.sourceType}/${s.sourceRefId}`}
+                          style={{ marginLeft: 8 }}
+                        >
+                          {s.tag}
+                        </a>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
         )}
         {/* Header */}

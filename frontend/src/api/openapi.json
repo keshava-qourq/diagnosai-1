@@ -1562,9 +1562,6 @@
               }
             }
           },
-          "401": {
-            "description": "Sign in first."
-          },
           "422": {
             "description": "The persona must be one of synth-hero-01 to synth-hero-06."
           }
@@ -4144,7 +4141,7 @@
         "title": "ModelScoresLoadRequest",
         "description": "Which supplied file of pre-computed boosted-tree scores to import, read by its key.\n\nThe file holds one score per patient identifier. `model_name` and `model_version` are\nrecorded against every score; when omitted they are read from the file. Import only:\nnothing is trained (AC-036, AC-039)."
       },
-      "OutcomeCreateRequest": {
+      "OutcomeCreate": {
         "properties": {
           "hlaB27Result": {
             "anyOf": [
@@ -4218,11 +4215,39 @@
               }
             ],
             "title": "Workupdate"
+          },
+          "esrResult": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "negative",
+                  "equivocal",
+                  "borderline"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esrresult"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
           }
         },
         "type": "object",
-        "title": "OutcomeCreateRequest",
-        "description": "The results of a workup done outside the tool (AC-111, AC-113).\n\n`hla_b27_result`, `crp_result` and `si_joint_mri_result` are each required; a missing one\nis refused with the result named. `crp_value_mg_l` is the CRP value and `workup_date` the\nISO date the workup was done."
+        "title": "OutcomeCreate",
+        "description": "The workup results; `esr_result` is optional and, when given, is named in the update.\n\nA clinician may also state the overall outcome in words (`outcome`, for example 'negative\nworkup result'). That applies to all three results only when none of them is given; a\nrequest that gives some results but not all is still refused with the missing one named."
       },
       "OutcomeRead": {
         "properties": {
@@ -4745,6 +4770,28 @@
               }
             ],
             "title": "Leadtimedays"
+          },
+          "leadTimeYears": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leadtimeyears"
+          },
+          "leadTimeMonths": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leadtimemonths"
           },
           "leadTimeStatement": {
             "type": "string",

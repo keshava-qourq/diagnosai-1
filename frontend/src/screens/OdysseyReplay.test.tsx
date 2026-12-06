@@ -25,7 +25,14 @@ describe("OdysseyReplay", () => {
         ],
         leadTimeDays: 400,
         leadTimeStatement: "zzLead time 400 days",
-        unconnectedFacts: [],
+        leadTimeYears: 2,
+        leadTimeMonths: 3,
+        unconnectedFacts: [
+          {
+            description: "zzFact one",
+            sourceLinks: [{ tag: "Record", sourceType: "record", sourceRefId: "r1" }],
+          },
+        ],
       },
     } as never);
     render(
@@ -37,5 +44,8 @@ describe("OdysseyReplay", () => {
     expect(screen.getByText("Moderate: 2021-02-03")).toBeTruthy();
     expect(screen.getByText("zzHigh never reached")).toBeTruthy();
     expect(screen.getByText("zzLead time 400 days")).toBeTruthy();
+    expect(screen.getByText("Lead time: 2 years 3 months")).toBeTruthy();
+    expect(screen.getByText("zzFact one", { exact: false })).toBeTruthy();
+    expect(screen.getByText("Record").getAttribute("href")).toBe("/api/sources/record/r1");
   });
 });
