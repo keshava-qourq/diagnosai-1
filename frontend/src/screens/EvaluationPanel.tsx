@@ -41,8 +41,10 @@ export default function EvaluationPanel() {
       setError("The evaluation could not be started.");
       return;
     }
-    current.current = data.runId;
-    setRunId(data.runId);
+    // The generated spec types the 202 body as an empty object; it carries the run id.
+    const started = data as { runId: string };
+    current.current = started.runId;
+    setRunId(started.runId);
     setSeq((n) => n + 1);
     setRun(null);
   }, []);
@@ -64,9 +66,11 @@ export default function EvaluationPanel() {
         setError("The evaluation result could not be read.");
         return;
       }
-      setRun(data);
-      if (data.status === "failed") setError("The evaluation run failed.");
-      else if (data.status !== "complete") timer = setTimeout(poll, POLL_MS);
+      // The generated spec types the 200 body as an empty object; it is the run read model.
+      const read = data as Run;
+      setRun(read);
+      if (read.status === "failed") setError("The evaluation run failed.");
+      else if (read.status !== "complete") timer = setTimeout(poll, POLL_MS);
     };
     poll();
     return () => {
