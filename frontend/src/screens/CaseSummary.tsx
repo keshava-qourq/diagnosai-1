@@ -2313,6 +2313,11 @@ export default function Screen() {
               Synthetic demonstration data, not a clinical document
             </Pill>
           </div>
+          <p className="dx-lab" style={{ marginTop: 8 }}>
+            No energy-sector rule (NERC CIP, IEC 62443, meter data handling) has been applied. The
+            discovery intake tagged this project Energy &amp; Utilities, but the product is digital
+            health. Assumption awaiting the human to confirm or correct.
+          </p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
           <div style={{ minWidth: 220 }}>

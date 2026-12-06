@@ -770,6 +770,7 @@ class ReplayResponse(ApiModel):
     """
 
     label: str
+    domain_assumption: str | None = None
     patient_id: str
     steps: list[dict[str, object]]
     earliest_tiers: list[ReplayTier]
@@ -892,6 +893,7 @@ class CaseSummaryPageResponse(ApiModel):
     """
 
     label: str
+    domain_assumption: str | None = None
     patient_id: str
     patient_name: str | None = None
     tier: str
@@ -944,6 +946,7 @@ class WorklistResponse(ApiModel):
     """
 
     label: str
+    domain_assumption: str | None = None
     ordering_rule: str
     items: list[WorklistRow]
     matching_count: int

@@ -57,3 +57,15 @@ def test_ac079_reason_names_top_signals() -> None:
     assert text == (
         "Top signals: 6 back-pain visits before 45, repeat NSAID fills, one uveitis episode."
     )
+
+
+def test_ac155_worklist_flags_the_domain_assumption_and_labels_synthetic() -> None:
+    from app.case_summary_models import DOMAIN_ASSUMPTION
+    from app.worklist_service import build_worklist
+
+    out = build_worklist(None, None)  # type: ignore[arg-type]
+    assert out.matching_count == 0
+    assert "synthetic" in out.label.lower()
+    assert out.domain_assumption == DOMAIN_ASSUMPTION
+    assert "Energy & Utilities" in DOMAIN_ASSUMPTION
+    assert "confirm" in DOMAIN_ASSUMPTION

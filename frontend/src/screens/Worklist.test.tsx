@@ -54,6 +54,14 @@ describe("Worklist", () => {
     ).toBeTruthy();
   });
 
+  it("[AC-154] [AC-155] shows synthetic label and the energy-sector assumption flag", async () => {
+    renderScreen();
+    await screen.findByText("Marcus Hale");
+    expect(screen.getByText(/Synthetic demonstration data\./)).toBeTruthy();
+    expect(screen.getByText(/No energy-sector rule/)).toBeTruthy();
+    expect(screen.getByText(/awaiting the human to confirm or correct/)).toBeTruthy();
+  });
+
   it("[AC-076] shows the status of a thin-record patient as Insufficient history", async () => {
     renderScreen();
     await screen.findByText("Luis Moreno");

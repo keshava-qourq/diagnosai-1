@@ -762,6 +762,8 @@ export interface components {
         CaseSummaryCard: {
             /** Label */
             label: string;
+            /** Domainassumption */
+            domainAssumption?: string | null;
             /** Patientid */
             patientId: string;
             /** Patientname */
@@ -920,6 +922,8 @@ export interface components {
         CaseSummaryWithResult: {
             /** Label */
             label: string;
+            /** Domainassumption */
+            domainAssumption?: string | null;
             /** Patientid */
             patientId: string;
             /** Patientname */
@@ -2150,6 +2154,8 @@ export interface components {
         ReplayResponse: {
             /** Label */
             label: string;
+            /** Domainassumption */
+            domainAssumption?: string | null;
             /** Patientid */
             patientId: string;
             /** Steps */
@@ -2590,6 +2596,8 @@ export interface components {
         WorklistResponse: {
             /** Label */
             label: string;
+            /** Domainassumption */
+            domainAssumption?: string | null;
             /** Orderingrule */
             orderingRule: string;
             /** Items */

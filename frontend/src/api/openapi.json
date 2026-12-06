@@ -1797,6 +1797,17 @@
             "type": "string",
             "title": "Label"
           },
+          "domainAssumption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domainassumption"
+          },
           "patientId": {
             "type": "string",
             "title": "Patientid"
@@ -2162,6 +2173,17 @@
           "label": {
             "type": "string",
             "title": "Label"
+          },
+          "domainAssumption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domainassumption"
           },
           "patientId": {
             "type": "string",
@@ -5100,6 +5122,17 @@
             "type": "string",
             "title": "Label"
           },
+          "domainAssumption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domainassumption"
+          },
           "patientId": {
             "type": "string",
             "title": "Patientid"
@@ -6069,6 +6102,17 @@
           "label": {
             "type": "string",
             "title": "Label"
+          },
+          "domainAssumption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domainassumption"
           },
           "orderingRule": {
             "type": "string",

@@ -531,6 +531,11 @@ export default function Screen() {
             and none is a real person. Statuses are considerations for clinical review, not
             diagnoses.
           </p>
+          <p style={{ ...muted, maxWidth: 640 }} data-note="energy-assumption">
+            No energy-sector rule (NERC CIP, IEC 62443, meter data handling) has been applied. The
+            discovery intake tagged this project Energy &amp; Utilities, but the product is digital
+            health. Assumption awaiting the human to confirm or correct.
+          </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
             <button
               type="button"
