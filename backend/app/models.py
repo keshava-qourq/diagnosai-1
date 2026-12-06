@@ -253,6 +253,16 @@ class EvaluationRun(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False)
     result: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    dataset_version: Mapped[str] = mapped_column(
+        String(100), nullable=False, default="", server_default=""
+    )
+    pack_version: Mapped[str] = mapped_column(
+        String(100), nullable=False, default="", server_default=""
+    )
+    synthetic_label: Mapped[str] = mapped_column(
+        Text, nullable=False, default="", server_default=""
+    )
+    clinical_note: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
 
 
 class ModelScore(Base):

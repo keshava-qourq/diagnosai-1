@@ -193,6 +193,20 @@ OUTCOME_RESULT_MISSING = ApiError(
     message="A result is missing: HLA-B27, CRP and SI-joint MRI results are all required.",
 )
 
+# GET /api/evaluation/runs/{run_id}
+EVALUATION_RUN_NOT_FOUND = ApiError(
+    status=404,
+    code="evaluation_run_not_found",
+    message="No evaluation run was found for this identifier.",
+)
+
+# POST /api/evaluation/runs
+EVALUATION_THRESHOLD_INVALID = ApiError(
+    status=422,
+    code="evaluation_threshold_invalid",
+    message="The threshold must be a number between 0 and 1.",
+)
+
 # POST /api/patients/{patient_id}/score
 AS_OF_DATE_INVALID = ApiError(
     status=422,
